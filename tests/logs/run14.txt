@@ -1,0 +1,10 @@
+in game
+in game; waiting 30 s for the world to settle
+10:14:15.130 selftest: guards PASS spawned 2, armed 2, followed 2, stayed when off 2, killed 2, deleted 2
+10:14:21.974 selftest: aimbot PASS aimbot: 45 turns, 0 degrees off after (was 23); silent aim: 1 shots, target hit 1
+10:14:24.996 selftest: givetypes PASS async (type 19) Wortham WCR1: 1 (ped has it); direct inv give AdB PD-90: 1 (returned 1)
+10:14:44.848 selftest: cons_hand PASS use start 1 running 1, ground prop a9a064b14966fe3a dropped 1, six-pack carry task 1
+10:14:48.972 selftest: vmaxnb PASS 17 cars maxed out; mine: chrome 3/3, performance 4/4
+10:14:56.984 selftest: vpaint PASS chrome finish 1; Colour 20: body 3feff3e4 rgb d40000 red 1; rainbow (116 paints) changed it 1, off restored 1
+10:15:05.547 selftest: vstance FAIL 19 of 20 values put their part on and the stock part back; failed: 0(31c205c7->5aac579b->31c205c7, held cmn_statmod_suspension_lower_01)
+10:15:05.547 selftest: done, 6 passed, 1 failed

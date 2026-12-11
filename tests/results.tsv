@@ -1,0 +1,147 @@
+test	result	detail
+aimbot	PASS	aimbot: 45 turns, 0 degrees off after (was 23); silent aim: 1 shots, target hit 1
+allobj	PASS	list sane 1; prop_am_bike_ramp_01a spawned 1, right model 1, deleted 1
+alpha	PASS	alpha 50% -> 127, off -> 255, visible 1
+animal_attack	PASS	American Foxhound (dog): ended 1, bit 1, target health 115 -> 0
+animsync	PASS	pick flow 1, mine on me 1, partner's on the nearest ped 1
+anywhere	PASS	shot proofed ped 1, flag on 1, restored 1 (proofs ff, flag 0)
+armour	FAIL	vital slots (current/max): -1/-1 -1/-1 -1/-1 -1/-1 -1/-1 -1/-1; 0 of 0 full
+autoflip	PASS	turned upside down, 2.5 s later 0.00 -0.00
+bank	PASS	bank dollars 1883954, +bank 1000 -> 1884954 (txn 190000), -bank 1000 -> 1883954 (money item count 0 0 0)
+batch7_misc	PASS	anim, paint, spawn opt, remove ent, ent settings ran
+batch7_tp	PASS	waypoint/objective/nearest-type ran
+batch7_ui	PASS	layout, hotkeys, esp rows ran
+batch8	PASS	crimes_no_stars, trackers, revive, bodyguard controls ran
+body	PASS	No ragdoll, Infinite breath, Sweat, Lock sweat, Everyone ignores, Clean player ran
+body_shape	PASS	Build (10 items): 3d95302f -> 4515b980 worn 1, back to 3d95302f worn 1
+cashbag	PASS	bag out 1, taken 1, paid $1000, cash 0 -> 1000, money rain bags 4
+cattle	PASS	became Ufo Abduction Cattle (F) 1, back 1
+clear	PASS	stars before 2; after Clear wanted level: 2 s 0, 6 s 0
+clear_objects	PASS	167 clearable objects within 30 m, 366 deleted, 154 left, duffel gone
+cleararea	PASS	within 60 m: vehicles 1 -> 0, peds 0 -> 0, animals (not picked) 0 -> 0
+clock	PASS	Noon -> 12:00, +1 hour -> 13:00, -1 hour -> 12:00
+clouds	PASS	weather 124 of 168: clouds 16c0dd9e0 -> 16c0dd9e0 (want 16c0dd9e0) -> 16c0dd9e0, 2 entries set
+cons_hand	PASS	use start 1 running 1, ground prop a9a064b14966fe3a dropped 1, six-pack carry task 1
+consumables	PASS	2 of 4 landed: 9acf60dc 10->12; 69bc5388 11->13; d2801c3f 0->0; bfd0c5c4 0->0
+destroy	PASS	body health 1.00, after Destroy body 0.20
+drunk	PASS	drunk on=1.00 off=0.00
+dyn_blips	PASS	blip=25346 exists_add=1 exists_rem=0
+dyn_pages	PASS	27 dynamic pages populated and exercised
+dyn_tp	PASS	gunstore err=0.0
+effects	PASS	index none=-1, Access HighContrast=661 MODULE postfx exposure CAL=3531 Dense fog=3269 Mission IEUFOAbductionDamageFireRoom=805
+entanim	PASS	Play on 5 -> 1 target(s) (the entity 1), Play on 6 -> 0 of 0 spawned peds
+entattach	PASS	attached to me 1, after Detach 0, removed by "stuck on me" 1
+entedit	PASS	duplicate 1, teleport to it 1, move to me 1, snap to ground 1, visible off 0 on 1, delete 1
+entedit_props	PASS	Collision and Invincible off/on ran on a live entity 1 (can be damaged: invincible 0, after 1)
+entoutfit	PASS	entity page 11 rows (Worn first 1, -> 0x1a, 0x19 arg 0), player page 13 rows, target the player 1
+entplace	PASS	x 1645.64 -> 1647.64 (want +2), y 2271.47 -> 2271.47, yaw read back 1.57
+esp	PASS	ped nearby; NPC ESP: 75 lines, 15 circles; ped names 9 labels; vehicle names 7 labels; off 1
+esp_objects	PASS	duffel spawned, 16 hash labels, its own shown
+esp_opts	PASS	with every option changed: on 1, 50 lines, thickness 4 (slider 4); off 1
+extras	PASS	spawn animal 1, rained 4 alive (max 4), left after delete 0
+firstperson	PASS	on=1 off=0 gameplay_cam=1
+fly_ufo	PASS	attached 1, after off: state 0, UFO gone
+forcefield	PASS	Push: nearest vehicle moved 12.6 m in 1.5 s
+freecam	PASS	checks 1 (see log); camera gone after off 1 (at once 1, 1 s later 1)
+freeze	PASS	frozen 5 s: 720 -> 720 minutes; unfrozen 5 s: -> 721
+fun_nearby	PASS	all 12 nearby ped/veh rows ran
+fun_world	PASS	fun/world/water rows ran
+givew	PASS	Duke 1922 given: yes
+god	PASS	health 200/200 with God mode on (direct damage tests need a weapon; this checks the toggle runs)
+gore	PASS	game 1.00 1.00 0 0; no blood 1, extra gore 1, back 1
+guardatk	PASS	guard took the target 1, its health 135 -> 115
+guards	PASS	spawned 2, armed 2, followed 2, stayed when off 2, killed 2, deleted 2
+handling	PASS	model top speed modifier 0.0 -> +50 50.0 -> reset 0.0
+handling_mem	PASS	engine power 692.000 -> x2 1384.000 -> reset 692.000; ride height -0.030 -> +0.1 0.070 -> reset -0.030
+handling_more	PASS	6 of 6 read back scaled and restored (Brake force, Handbrake, Grip, Slide grip, Mass, Steering lock)
+heal	PASS	max 200, after damage 100, after Full heal 200
+hiddenw	PASS	Hauners H-AT Homing given: yes
+hotkeys	PASS	R3+Down god on 1, off again 1, ignored when Hotkeys Off 1 (2 hotkeys fired, menu open 0)
+infhealth	PASS	health set to 100, 0.3 s later with Infinite health 200/200
+invisible	PASS	visible with Invisible on: 0, off: 1
+jump	PASS	jump with Super jump (height 5) rose 6.4 m
+lang	PASS	loaded 2 (texts loaded: 2): God mode -> Tryb boga, Leonida blue -> Leonida blue, Heal -> Lećé (b), bad file -86 (language.json is not valid JSON (loader.log)
+lang_info	PASS	info row 1: "no language.json: English" (state "no language.json: English")
+layout	PASS	rows on screen 8 / 10 / 18, defaults back 1
+lock_outfit	PASS	50 worn: stored 1, changed 1, lock put it back 1 (1 restores)
+make_pv	PASS	blip 14c0c made 1 (in pool), again removed 1, pool now 0
+mapblips	PASS	blips with it on 3 (made 17), after off 0
+maploc	PASS	pool 3300; clubs 40 missions 11 stores 40 activities 40 all 40; teleported to 0 m (z 131.0)
+max	PASS	set 1 -> reads 1; back to Game -> reads 5
+media	PASS	sounds 68 blips 1609 animated 36, boot_flow: 43 textures, first img://-7516685272691561867/1897710456 (1024x2048   boot_flow, 1024x2048), select sound played,
+melee	PASS	one hit kill 1, super punch 1, explosive punch 1
+menu_sound	PASS	sound 0x45021b6f played through image+0x1d28d60
+menutime	PASS	slow motion held with the menu open 1, after closing 0
+misc_view	PASS	View / Screen Effects / Clear effect rows ran (checked in vfx_patches / view_cam)
+model	PASS	changed to Abe Gonzales yes, back yes
+money	PASS	money items 0, +cash 1000 -> 1000 (txn 170000), -cash 1000 -> 0 (ped money 0)
+move	PASS	Super run x3 and Slow motion 50% ran 2 s, both off again
+naked	PASS	clothing items before 4, after 0; requests applied 3 of 3
+natural	PASS	held Thunderstorm -> fa4d667f; Natural weather ran, Hold now 0, weather fa4d667f
+never	PASS	3 s after raising to 2 stars with Never wanted on: 0
+noclip	PASS	1 s forward moved 7.9 m (height 4.9 -> 4.9), 1 s up rose 7.7 m
+norecoil	PASS	11 of 11 records found, 11 zeroed, 11 put back
+notify	PASS	10 notification rows ran
+notify_game	PASS	help 1 ticker 1 toast id 36 banner id 37 central id 38 objective 1 ("Leonida self-test objective") clear 1
+objects	PASS	spawned yes, placed in front yes, deleted yes
+opresets_nearest	PASS	slot cleared 1; nearest ped (26 worn): random changed 1, no tattoos 1
+opresets_them	PASS	35 worn: random on them changed 1, slot loaded on them back 1
+outfit	PASS	27180 apparel items; top 01054c8c worn after picking 1; Undo: off 1, old top 2eb4cf52 back 1
+outfit_presets	PASS	52 worn; saved 1, random changed 1, undo back 1, load back 1, no tattoos 1
+outfit_worn	PASS	worn top 2eb4cf52: taken off 1, Undo put it back 1; Remove all tattoos ran (busy left 0)
+places	PASS	place ok, secret off by 0.0 m
+police	PASS	Police ignore me on 1 s, then off (no getter to check)
+possess	PASS	orig f533780d4550159f:200036b1c1ce7 -> possessed f533780d4550159f:2031b6b1c1cfa -> back f533780d4550159f:200036b1c1ce7
+preview	PASS	preview reset verified
+pv_list	PASS	listed 1 (row 0), back in the car after picking it 1
+rapid	PASS	25 shots in 2 s, target hit 1, shots when off 0
+ready_outfit	PASS	128 outfits; #77 (547648a4): applied 1, worn 52 -> 36 items, changed 1
+settings34	PASS	open combo 840 / 50 / a00, load-on-start file made 1 removed 1, after Disable all mods god 0, footer 1 -> 1
+shootguns	PASS	cars 8 (13.6 m), peds 6 (13.7 m)
+slider	PASS	Hour 6 Minute 30 -> 06:30
+softswap	PASS	Jason: on 1, slot -> body idx 1, GET_ENTITY_MODEL = protagonist 1; off: slot + model back 1; Lucia row refused (Jason off (load your save))
+spawn	PASS	async ped spawn tok=0x1320b0270 and 14 spawn rows ran
+spawnped	PASS	American Foxhound spawned, deleted yes
+stamina	PASS	max 68, after using half 5, 0.5 s later with Infinite stamina 68
+stance	PASS	stance & wheels 21 rows ran
+stars	PASS	Set wanted stars 3 -> 3, then 1 -> 1
+stats	PASS	lucia_hp=70 lucia_stam=80 jason_hp=100
+strip	PASS	clothing items before 6, after 0; requests applied 2 of 2
+suicide	PASS	health after Suicide 0
+teleport	PASS	fwd=20.0 up=+200 space=+4000 back_err=0.0
+time_sync	PASS	presets_ok=1 sync=09:58 local=09:58
+titlefont	PASS	24 fonts from $font7, picked 19 -> 19 (marked 1), back -> 25, Animations off 0 on 1
+tp_veh	PASS	in_veh=1 launch_dz=15.9
+undetect	PASS	Undetectable on 2 s (wanted level 1 after a raise), then off
+v_burst	PASS	tyres burst after Burst tyres (0..7): 11001111
+v_drive	PASS	14 vehicle driving/tuning rows ran
+v_engine	PASS	engine killed 0%, Fix engine -> 1.00
+v_explode	PASS	driveable after Explode vehicle 0
+v_flip	PASS	upside down 3.05 rad, after Flip upright 0.04 -0.02
+v_fuel	PASS	empty=0.00 full=1.00
+v_kill	PASS	engine after Kill engine 0.00
+v_lock	PASS	lock status with Lock doors on 2, off 1
+v_misc	PASS	Alarm, Open doors, Dirt, Lights, God mode, No visual damage, Boost, Wash ran
+v_repair	PASS	damaged: body 0.19 engine 0.00; after Repair body 1.00 engine 1.00
+v_tyres	PASS	tyres can burst with Bulletproof on 0, off 1
+vcust	PASS	picked 29 slots, 24 fitted now (put on 27); 3 taken by another queued part, 1 mount held, 1 packs, 0 not put on
+vcustomize	PASS	32 slots in 7 categories; picked part 3668b49b fitted 1; styles 18 (model 18); All parts: 111 slots
+vfx_patches	PASS	7 of 7 look rows patched and put back
+view_cam	PASS	FOV 65: camera rendering 1; Reset FOV: row 50, camera 0
+vmaxnb	PASS	17 cars maxed out; mine: chrome 3/3, performance 4/4
+vp_firstperson	PASS	VI-Patches First person: on=1 off=0
+vpaint	PASS	chrome finish 1; Colour 20: body 3feff3e4 rgb d40000 red 1; rainbow (116 paints) changed it 1, off restored 1
+vspawn	PASS	Emerus spawned and seated: yes; previous deleted: yes; delete last: yes
+vstance	FAIL	19 of 20 values put their part on and the stock part back; failed: 0(31c205c7->5aac579b->31c205c7, held cmn_statmod_suspension_lower_01)
+vstyle	PASS	model has 18 styles; picked d5613464, record says d5613464 (one of them 1)
+walls	PASS	1 s forward moved 4.0 m, height 4.9 -> 4.9
+wanted_more	PASS	wanted frozen at 2 after clear -> 2
+wardrobe_patches	PASS	model, outfits, softswap, strip, spawn_ent, vi-patches ran
+water	PASS	level 20 -> 20.0 (352 quads stretched, 61 cells), 0 -> 0.0, put back 1; look: entry found, weather 124 key ab6497ba -> 45c49d82 -> ab6497ba
+weap_inv	PASS	8 weapon/give rows ran
+weap_putback	PASS	37 items, holstered guns 1 -> 0, put back 1; Remove all one press armed only 1
+weapon	PASS	weapon in hand 362c337e: ammo type 743d4f54, max 100; No reload, Infinite ammo, Max ammo, Refill clip ran
+weapon_more	PASS	21 aimbot/bullets/fun guns rows ran
+weather	PASS	14/14 landed, 13 distinct: 57f53c65 cf3a0f21 744768b7 5ebc0df0 a3b49346 600eb461 9033ff87 1a537e25 45fe30ac 2f55e2be fa4d667f fa4d667f 03653f47 b17f6111
+wed	PASS	26 slots; Max out queued 7, fitted 1, slots changed 7; Reset queued 11, removable slots still filled 0 of 11
+world	PASS	blackout and clear area ran

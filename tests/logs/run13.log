@@ -1,0 +1,1987 @@
+09:54:59.781 Leonida v0.5b-xbox-dev: image 0x6fffee200000, 0xb06d000 bytes, VIctory mod api 1
+09:54:59.781 address table: 27 of 184 mapped (99 functions, 85 globals)
+09:54:59.781 hud: MovieImpl::Advance hooked (vtable slot 22)
+09:54:59.782 natives: 308 of 308 verified
+09:54:59.782 features: mode full
+09:54:59.782 features: start values: 72 rows set to the PS5's
+09:54:59.782 features: anims: 108114 nodes, 118834 clip names (built in)
+09:54:59.783 lang: language.json res -2
+09:54:59.783 features: media pages: 68 sounds, 1609 blips, 54 dictionaries, 887 textures, 36 animated
+09:54:59.783 features: script hook on PLAYER_PED_ID
+09:54:59.783 larp: title at 0x6fffee200000 (0xb06d000 bytes), TLS index 0; input hooks: keys on, pads on
+09:54:59.789 input: filter called (4 pad slots, connected 0x1)
+09:54:59.789 input: env VICTORY_KEYS="" VICTORY_KEYS_FILE=""
+09:54:59.789 input: connected 0x1 pad0 0x0 keys 0 (first 0x00)
+09:55:02.737 input: connected 0x1 pad0 0x0 keys 1 (first 0x0d)
+09:55:03.035 input: connected 0x1 pad0 0x0 keys 0 (first 0x00)
+09:55:13.050 input: connected 0x1 pad0 0x0 keys 1 (first 0x0d)
+09:55:13.333 input: connected 0x1 pad0 0x0 keys 0 (first 0x00)
+09:55:17.460 hud: HUD movie 0000000111D12090 seen in Advance (thread 620, 0 children)
+09:55:17.471 hud: HUD movie 00000001124CCD00 seen in Advance (thread 588, 0 children)
+09:55:17.471 hud: HUD movie 00000001124D5050 seen in Advance (thread 580, 0 children)
+09:55:17.471 hud: HUD movie 0000000112515EC0 seen in Advance (thread 572, 0 children)
+09:55:17.484 hud: drawing the menu on 0000000112515EC0 (thread 572)
+09:55:17.487 ui: built the menu panel (76 images)
+09:55:17.759 ui: dictionary f12c8d5e71c5119b streamed in (slot 0x1000056)
+09:55:17.760 ui: dictionary 97af5e91d0cf2a75 streamed in (slot 0x100002e)
+09:55:19.559 ui: img://8486224716504694811/-2089682202 loaded
+09:55:19.559 ui: img://8486224716504694811/59257064 loaded
+09:55:19.559 ui: img://8486224716504694811/-745006630 loaded
+09:55:19.581 features: tick in script thread 00006FFFF40A6120 id 0 (#1 seen)
+09:55:19.581 features: first tick, player ped f533780d4550159f:000200016b1c1ce5
+09:55:19.581 features: vehicle names from game text: 286 of 286 (e.g. "Emerus", "Furia")
+09:55:19.581 features: saved settings off (LEONIDA_SETTINGS=0)
+09:55:19.581 features: water level 0 m
+09:55:19.582 features: outfit presets: 0 slots read
+09:55:19.582 preview: side panel pictures on (registry 0x44f3010 / 0x44f9770 / 0x44fa790, draw buffer 0xa210d10)
+09:55:19.615 preview: draw buffer 0 -> 1 (frame 1)
+09:55:19.694 preview: draw buffer 1 -> 0 (frame 2)
+09:55:20.076 ui: img://-7516685272691561867/-1686559392 loaded
+09:55:20.076 ui: img://-7516685272691561867/65683156 loaded
+09:55:22.403 preview: draw buffer 0 -> 1 (frame 3)
+09:55:53.820 selftest: 128 test(s) queued
+09:55:53.820 selftest: running heal
+09:55:54.233 features: page 0x31 row 1 value 0: Healed
+09:55:54.646 selftest: heal PASS max 200, after damage 100, after Full heal 200
+09:55:55.165 selftest: running god
+09:55:55.165 features: page 0x31 row 0 value 1: God mode on
+09:55:55.489 features: page 0x31 row 0 value 0: God mode off
+09:55:55.489 features: page 0x31 row 0 value 1: God mode on
+09:55:55.791 selftest: god PASS health 200/200 with God mode on (direct damage tests need a weapon; this checks the toggle runs)
+09:55:55.791 features: page 0x31 row 0 value 0: God mode off
+09:55:56.314 selftest: running clear
+09:55:56.314 features: page 0x33 row 6 value 0
+09:55:56.314 features: page 0x31 row 0 value 1: God mode on
+09:56:04.356 features: heartbeat tick 1799, stage selftest_tick
+09:56:20.523 selftest: clear: 2 stars, incident 0
+09:56:20.523 features: page 0x33 row 5 value 0: Wanted level cleared
+09:56:26.545 features: page 0x31 row 0 value 0: God mode off
+09:56:26.545 selftest: clear PASS stars before 2; after Clear wanted level: 2 s 0, 6 s 0
+09:56:27.067 selftest: running never
+09:56:27.067 features: page 0x33 row 6 value 1
+09:56:30.079 selftest: never PASS 3 s after raising to 2 stars with Never wanted on: 0
+09:56:30.080 features: page 0x33 row 6 value 0
+09:56:30.597 selftest: running max
+09:56:30.597 features: page 0x33 row 8 value 2
+09:56:30.597 features: page 0x33 row 8 value 0
+09:56:30.796 selftest: max PASS set 1 -> reads 1; back to Game -> reads 5
+09:56:31.294 selftest: running stars
+09:56:31.294 features: page 0x33 row 4 value 3: Wanted level set to 3
+09:56:32.802 features: page 0x33 row 4 value 1: Wanted level set to 1
+09:56:34.330 features: wanted capped at 1, reads 1; max back to 5
+09:56:34.330 features: wanted level now 1
+09:56:37.818 selftest: stars PASS Set wanted stars 3 -> 3, then 1 -> 1
+09:56:37.819 features: page 0x33 row 4 value 0: Wanted level set to 0
+09:56:37.844 features: wanted level now 0
+09:56:38.343 selftest: running clock
+09:56:38.343 features: page 0x20 row 11 value 0: Time set to 12:00
+09:56:38.670 features: page 0x20 row 5 value 0
+09:56:38.991 features: page 0x20 row 6 value 0
+09:56:39.311 selftest: clock PASS Noon -> 12:00, +1 hour -> 13:00, -1 hour -> 12:00
+09:56:39.824 selftest: running freeze
+09:56:39.824 features: page 0x20 row 4 value 1
+09:56:44.831 features: page 0x20 row 4 value 0
+09:56:49.834 selftest: freeze PASS frozen 5 s: 720 -> 720 minutes; unfrozen 5 s: -> 721
+09:56:50.341 selftest: running slider
+09:56:50.342 features: page 0x20 row 2 value 6
+09:56:50.342 features: page 0x20 row 3 value 30
+09:56:50.642 selftest: slider PASS Hour 6 Minute 30 -> 06:30
+09:56:51.145 selftest: running invisible
+09:56:51.145 features: page 0xcf row 4 value 0
+09:56:51.145 features: page 0xcf row 3 value 1
+09:56:51.460 features: page 0xcf row 3 value 0
+09:56:51.522 features: invisible off but the player reads hidden: visible asked again
+09:56:51.663 features: invisible off but the player reads hidden: visible asked again
+09:56:51.775 selftest:   invisible: still hidden 300 ms after off, checking again at 1.3 s
+09:56:51.804 features: invisible off but the player reads hidden: visible asked again
+09:56:51.944 features: invisible off but the player reads hidden: visible asked again
+09:56:52.085 features: invisible off but the player reads hidden: visible asked again
+09:56:52.230 features: invisible off but the player reads hidden: visible asked again
+09:56:52.371 features: invisible off but the player reads hidden: visible asked again
+09:56:52.512 features: invisible off but the player reads hidden: visible asked again
+09:56:52.782 selftest: invisible PASS visible with Invisible on: 0, off: 1
+09:56:53.315 selftest: running alpha
+09:56:53.315 features: page 0xcf row 3 value 1
+09:56:53.315 features: page 0xcf row 4 value 50
+09:56:53.621 features: page 0xcf row 3 value 0
+09:56:53.621 features: page 0xcf row 4 value 0
+09:56:53.929 selftest: alpha PASS alpha 50% -> 127, off -> 255, visible 1
+09:56:54.437 selftest: running stamina
+09:56:54.437 features: page 0xcd row 6 value 1
+09:56:54.764 features: heartbeat tick 3599, stage selftest_tick
+09:56:54.943 features: page 0xcd row 6 value 0
+09:56:54.944 selftest: stamina PASS max 68, after using half 5, 0.5 s later with Infinite stamina 68
+09:56:55.463 selftest: running weather
+09:56:55.464 features: page 0x1e row 1 value 0
+09:56:55.464 features: page 0x1e row 5 value 0: Weather: SUNNY
+09:56:57.481 selftest: weather SUNNY: state 57f53c65, type prev 57f53c65 next 57f53c65 (picked 614a1f91)
+09:56:57.481 features: page 0x1e row 6 value 0: Weather: CLEAR
+09:56:59.509 selftest: weather CLEAR: state cf3a0f21, type prev cf3a0f21 next cf3a0f21 (picked 36a83d84)
+09:56:59.509 features: page 0x1e row 7 value 0: Weather: CLOUDS
+09:57:01.533 selftest: weather CLOUDS: state 744768b7, type prev 744768b7 next 744768b7 (picked 30fdaf5c)
+09:57:01.533 features: page 0x1e row 8 value 0: Weather: OVERCAST
+09:57:03.535 selftest: weather OVERCAST: state 5ebc0df0, type prev 5ebc0df0 next 5ebc0df0 (picked bb898d2d)
+09:57:03.535 features: page 0x1e row 9 value 0: Weather: OVERCASTDARK
+09:57:05.561 selftest: weather OVERCASTDARK: state a3b49346, type prev a3b49346 next a3b49346 (picked 19d4f1d9)
+09:57:05.562 features: page 0x1e row 10 value 0: Weather: MISTY
+09:57:07.576 selftest: weather MISTY: state 600eb461, type prev 600eb461 next 600eb461 (picked 5974e8e5)
+09:57:07.576 features: page 0x1e row 11 value 0: Weather: FOG
+09:57:09.593 selftest: weather FOG: state 9033ff87, type prev 9033ff87 next 9033ff87 (picked d61bde01)
+09:57:09.593 features: page 0x1e row 12 value 0: Weather: DRIZZLE
+09:57:11.606 selftest: weather DRIZZLE: state 1a537e25, type prev 1a537e25 next 1a537e25 (picked 995c7f44)
+09:57:11.606 features: page 0x1e row 13 value 0: Weather: SHOWER
+09:57:13.620 selftest: weather SHOWER: state 45fe30ac, type prev 45fe30ac next 45fe30ac (picked e72679d5)
+09:57:13.620 features: page 0x1e row 14 value 0: Weather: RAIN
+09:57:15.647 selftest: weather RAIN: state 2f55e2be, type prev 2f55e2be next 2f55e2be (picked 54a69840)
+09:57:15.647 features: page 0x1e row 15 value 0: Weather: THUNDER
+09:57:17.656 selftest: weather THUNDER: state fa4d667f, type prev fa4d667f next fa4d667f (picked b677829f)
+09:57:17.656 features: page 0x1e row 16 value 0: Weather: THUNDERSTORM
+09:57:19.657 selftest: weather THUNDERSTORM: state fa4d667f, type prev fa4d667f next fa4d667f (picked 7c1c4a13)
+09:57:19.657 features: page 0x1e row 17 value 0: Weather: HURRICANE
+09:57:21.670 selftest: weather HURRICANE: state 03653f47, type prev 03653f47 next 03653f47 (picked 320d0951)
+09:57:21.670 features: page 0x1e row 18 value 0: Weather: SANDSTORM
+09:57:23.701 selftest: weather SANDSTORM: state b17f6111, type prev b17f6111 next b17f6111 (picked b17f6111)
+09:57:23.701 selftest: weather PASS 14/14 landed, 13 distinct: 57f53c65 cf3a0f21 744768b7 5ebc0df0 a3b49346 600eb461 9033ff87 1a537e25 45fe30ac 2f55e2be fa4d667f fa4d667f 03653f47 b17f6111
+09:57:23.701 features: page 0x1e row 5 value 0: Weather: SUNNY
+09:57:23.701 selftest: weather left page 0x1e row 1 at 0: put back to 1
+09:57:23.701 features: page 0x1e row 1 value 1
+09:57:24.225 selftest: running natural
+09:57:24.226 features: page 0x1e row 1 value 1
+09:57:24.226 features: page 0x1e row 16 value 0: Weather: THUNDERSTORM
+09:57:27.249 features: page 0x1e row 0 value 0: Natural weather
+09:57:30.274 selftest: natural PASS held Thunderstorm -> fa4d667f; Natural weather ran, Hold now 0, weather fa4d667f
+09:57:30.274 selftest: natural left page 0x1e row 1 at 0: put back to 1
+09:57:30.275 features: page 0x1e row 1 value 1
+09:57:30.800 selftest: running weapon
+09:57:32.302 features: page 0x2e row 9 value 1
+09:57:32.302 features: page 0x2e row 8 value 1
+09:57:32.302 features: page 0x2e row 10 value 0: Ammo set to 100
+09:57:32.302 features: page 0x2e row 11 value 0: Clip refilled
+09:57:33.316 features: page 0x2e row 9 value 0
+09:57:33.316 features: page 0x2e row 8 value 0
+09:57:33.316 selftest: weapon PASS weapon in hand 362c337e: ammo type 743d4f54, max 100; No reload, Infinite ammo, Max ammo, Refill clip ran
+09:57:33.822 selftest: running body
+09:57:33.822 features: page 0xcd row 2 value 1
+09:57:33.822 features: page 0xcd row 3 value 1
+09:57:33.822 features: page 0xcd row 11 value 70
+09:57:33.822 features: page 0xcd row 10 value 1
+09:57:33.822 features: page 0xcf row 0 value 1
+09:57:35.358 features: page 0xcd row 9 value 0: Cleaned up
+09:57:35.358 features: page 0xcd row 2 value 0
+09:57:35.358 features: page 0xcd row 3 value 0
+09:57:35.358 features: page 0xcd row 10 value 0
+09:57:35.358 features: page 0xcd row 11 value 0
+09:57:35.358 features: page 0xcf row 0 value 0
+09:57:35.884 selftest: body PASS No ragdoll, Infinite breath, Sweat, Lock sweat, Everyone ignores, Clean player ran
+09:57:36.384 selftest: running move
+09:57:36.384 features: page 0xce row 3 value 1
+09:57:36.384 features: page 0xce row 2 value 1
+09:57:36.384 features: page 0xce row 4 value 2
+09:57:38.389 features: page 0xce row 4 value 0
+09:57:38.389 features: page 0xce row 2 value 0
+09:57:38.911 selftest: move PASS Super run x3 and Slow motion 50% ran 2 s, both off again
+09:57:39.425 selftest: running police
+09:57:39.425 features: page 0x33 row 10 value 1
+09:57:40.446 features: page 0x33 row 10 value 0
+09:57:40.446 selftest: police PASS Police ignore me on 1 s, then off (no getter to check)
+09:57:40.952 selftest: running vehicle
+09:57:40.952 features: warp into model 96e180fbd7265f71
+09:57:42.466 selftest: v_enter PASS player in a vehicle after SET_PED_INTO_VEHICLE: 1
+09:57:42.785 features: page 0x25 row 7 value 0: Vehicle repaired
+09:57:43.095 selftest: v_repair PASS damaged: body 0.19 engine 0.00; after Repair body 1.00 engine 1.00
+09:57:43.413 features: page 0x25 row 8 value 0: Engine fixed
+09:57:43.739 selftest: v_engine PASS engine killed 0%, Fix engine -> 1.00
+09:57:43.739 features: page 0x25 row 16 value 1
+09:57:44.045 features: page 0x25 row 16 value 0
+09:57:44.045 selftest: v_tyres PASS tyres can burst with Bulletproof on 0, off 1
+09:57:44.045 features: page 0x25 row 21 value 1
+09:57:44.363 features: page 0x25 row 21 value 0
+09:57:44.363 selftest: v_lock PASS lock status with Lock doors on 2, off 1
+09:57:44.363 features: page 0x25 row 44 value 1
+09:57:44.363 features: page 0x25 row 43 value 1
+09:57:44.363 features: page 0x25 row 41 value 80
+09:57:44.363 features: page 0x25 row 42 value 1
+09:57:44.363 features: page 0x25 row 13 value 1
+09:57:44.363 features: page 0x25 row 14 value 1
+09:57:44.363 features: page 0x25 row 25 value 0
+09:57:45.881 features: page 0x25 row 44 value 0
+09:57:45.881 features: page 0x25 row 43 value 0
+09:57:45.881 features: page 0x25 row 11 value 0
+09:57:45.881 features: page 0x25 row 42 value 0
+09:57:45.881 features: page 0x25 row 14 value 0
+09:57:45.881 features: page 0x25 row 13 value 0
+09:57:45.881 selftest: v_misc PASS Alarm, Open doors, Dirt, Lights, God mode, No visual damage, Boost, Wash ran
+09:57:46.196 features: page 0x25 row 10 value 0
+09:57:47.202 selftest: v_flip PASS upside down 3.05 rad, after Flip upright 0.04 -0.02
+09:57:47.202 features: page 0x25 row 13 value 1
+09:57:47.202 features: page 0x25 row 50 value 0
+09:57:48.209 selftest: v_burst PASS tyres burst after Burst tyres (0..7): 11001111
+09:57:48.209 features: page 0x25 row 48 value 0
+09:57:48.498 features: heartbeat tick 5399, stage selftest_tick
+09:57:48.728 selftest: v_kill PASS engine after Kill engine 0.00
+09:57:48.729 features: page 0x31 row 0 value 1: God mode on
+09:57:48.729 features: page 0x25 row 52 value 0
+09:57:50.749 selftest: v_explode PASS driveable after Explode vehicle 0
+09:57:50.749 features: page 0x31 row 0 value 0: God mode off
+09:57:51.251 selftest: running autoflip
+09:57:51.251 features: warp: leaving a wrecked vehicle first
+09:57:51.252 features: warp into model f1f7ff01f23fe089
+09:57:52.767 features: page 0x25 row 18 value 1
+09:57:55.290 features: page 0x25 row 18 value 0
+09:57:55.290 selftest: autoflip PASS turned upside down, 2.5 s later 0.00 -0.00
+09:57:55.807 selftest: running destroy
+09:57:57.323 features: page 0x25 row 51 value 0
+09:57:57.842 selftest: destroy PASS body health 1.00, after Destroy body 0.20
+09:57:57.842 features: page 0x25 row 7 value 0: Vehicle repaired
+09:57:58.369 selftest: running infhealth
+09:57:58.370 features: page 0xcd row 1 value 1
+09:57:58.669 features: page 0xcd row 1 value 0
+09:57:58.669 selftest: infhealth PASS health set to 100, 0.3 s later with Infinite health 200/200
+09:57:59.196 selftest: noclip: player in a vehicle, putting them back on foot where the run started
+09:58:01.211 selftest: running noclip
+09:58:01.211 features: page 0xce row 7 value 1
+09:58:01.212 features: page 0xce row 6 value 1
+09:58:03.835 features: page 0xce row 7 value 1
+09:58:03.835 selftest: noclip PASS 1 s forward moved 7.9 m (height 4.9 -> 4.9), 1 s up rose 7.7 m
+09:58:05.141 features: page 0xce row 6 value 0
+09:58:05.656 selftest: running walls
+09:58:05.657 features: page 0xce row 8 value 1
+09:58:06.983 features: page 0xce row 8 value 0
+09:58:06.983 selftest: walls PASS 1 s forward moved 4.0 m, height 4.9 -> 4.9
+09:58:07.495 selftest: running jump
+09:58:07.495 features: page 0xce row 1 value 5
+09:58:07.495 features: page 0xce row 0 value 1
+09:58:07.606 selftest: jump t+100ms z 7.44 jumping 0
+09:58:07.952 selftest: jump t+400ms z 11.36 jumping 0
+09:58:08.298 selftest: jump t+700ms z 11.36 jumping 0
+09:58:08.636 selftest: jump t+1000ms z 11.36 jumping 0
+09:58:08.976 selftest: jump t+1300ms z 11.36 jumping 0
+09:58:09.308 selftest: jump t+1600ms z 11.36 jumping 0
+09:58:09.639 selftest: jump t+1900ms z 11.36 jumping 0
+09:58:09.973 selftest: jump t+2200ms z 11.36 jumping 0
+09:58:10.307 selftest: jump t+2500ms z 11.36 jumping 0
+09:58:10.636 selftest: jump t+2800ms z 11.36 jumping 0
+09:58:10.856 features: page 0xce row 0 value 0
+09:58:10.856 selftest: jump PASS jump with Super jump (height 5) rose 6.4 m
+09:58:11.378 selftest: running undetect
+09:58:11.379 features: page 0xcf row 1 value 1
+09:58:13.383 features: page 0xcf row 1 value 0
+09:58:13.383 selftest: undetect PASS Undetectable on 2 s (wanted level 1 after a raise), then off
+09:58:13.905 selftest: running forcefield
+09:58:14.428 selftest:   forcefield target 5.0 m away (dz -0.0), dead 0
+09:58:14.428 features: page 0xd0 row 0 value 1
+09:58:14.428 selftest:   forcefield push hit 1
+09:58:15.942 features: page 0xd0 row 0 value 0
+09:58:15.942 selftest: forcefield PASS Push: nearest vehicle moved 12.6 m in 1.5 s
+09:58:16.447 selftest: running armour
+09:58:16.766 features: inv give a4d3299c x1: txn 0 (refused), have 0 -> 0 (inv 000000014E0787F0, [+0x198] 000000014E0787F0)
+09:58:16.766 features: inv give a4d3299c: item database entry 0000000C1670A470 (known item, the inventory had no place for it)
+09:58:16.766 features: page 0x31 row 2 value 0: Armour refill
+09:58:18.364 features: armour refill: 0 vital slots topped up
+09:58:19.612 selftest: armour SKIP no armour worn, nothing to refill (vital slots: -1/-1 -1/-1 -1/-1 -1/-1 -1/-1 -1/-1)
+09:58:20.125 selftest: running firstperson
+09:58:20.125 features: page 0x31 row 3 value 1: First person on
+09:58:20.946 features: page 0x31 row 3 value 0: First person off
+09:58:21.769 selftest: firstperson PASS on=1 off=0 gameplay_cam=1
+09:58:21.769 features: page 0xc0 row 7 value 1
+09:58:22.576 features: page 0xc0 row 7 value 0
+09:58:23.376 selftest: vp_firstperson PASS VI-Patches First person: on=1 off=0
+09:58:23.889 selftest: running possess
+09:58:23.890 features: page 0xd0 row 2 value 100
+09:58:23.890 features: page 0xd0 row 5 value 1
+09:58:23.890 features: page 0xd0 row 5 value 0
+09:58:23.891 features: page 0xd0 row 3 value 0: Possessed ped
+09:58:24.405 features: page 0xd0 row 4 value 0: Returned to character
+09:58:24.914 selftest: possess PASS orig f533780d4550159f:200036b1c1ce7 -> possessed f533780d4550159f:2031b6b1c1cfa -> back f533780d4550159f:200036b1c1ce7
+09:58:25.434 selftest: running wanted_more
+09:58:25.435 features: page 0x33 row 12 value 1
+09:58:25.435 features: page 0x33 row 12 value 2
+09:58:25.435 features: page 0x33 row 12 value 3
+09:58:25.435 features: page 0x33 row 12 value 4
+09:58:25.435 features: page 0x33 row 12 value 0
+09:58:25.937 features: page 0x33 row 7 value 1
+09:58:26.752 features: page 0x33 row 7 value 0
+09:58:26.753 selftest: wanted_more PASS wanted frozen at 2 after clear -> 2
+09:58:27.261 selftest: running time_sync
+09:58:27.261 features: page 0x20 row 8 value 0: Time set to 00:00
+09:58:27.261 features: page 0x20 row 9 value 0: Time set to 05:00
+09:58:27.261 features: page 0x20 row 10 value 0: Time set to 08:00
+09:58:27.261 features: page 0x20 row 11 value 0: Time set to 12:00
+09:58:27.261 features: page 0x20 row 12 value 0: Time set to 16:00
+09:58:27.261 features: page 0x20 row 13 value 0: Time set to 19:00
+09:58:27.261 features: page 0x20 row 14 value 0: Time set to 22:00
+09:58:27.262 features: page 0x20 row 0 value 1
+09:58:27.681 features: page 0x20 row 0 value 0
+09:58:27.681 selftest: time_sync PASS presets_ok=1 sync=09:58 local=09:58
+09:58:28.201 selftest: running teleport
+09:58:28.201 features: page 0x31 row 0 value 1: God mode on
+09:58:28.201 features: page 0xb row 12 value 0: Position saved
+09:58:28.201 features: page 0x59 row 1 value 20
+09:58:28.202 features: page 0x59 row 0 value 0
+09:58:28.476 features: page 0x59 row 3 value 200
+09:58:28.477 features: page 0x59 row 2 value 0
+09:58:28.749 features: page 0x59 row 4 value 0: Space!
+09:58:29.021 features: page 0xb row 13 value 0: Teleported to saved position
+09:58:29.021 features: page 0x59 row 5 value 0: Revealing map...
+09:58:29.378 features: page 0x31 row 0 value 0: God mode off
+09:58:29.378 selftest: teleport PASS fwd=20.0 up=+200 space=+4000 back_err=0.0
+09:58:29.886 selftest: running tp_veh
+09:58:29.886 features: page 0x58 row 2 value 0
+09:58:29.886 features: warp into model 81bdc927ee9c8d03
+09:58:29.887 features: page 0x58 row 0 value 0: Warped to vehicle
+09:58:31.403 features: page 0x58 row 5 value 0: Vehicle launched
+09:58:31.824 features: warp into model 81bdc927ee9c8d03
+09:58:31.824 features: page 0x58 row 3 value 0: Warped to last vehicle
+09:58:31.824 selftest: tp_veh PASS in_veh=1 launch_dz=15.9
+09:58:32.343 selftest: running world
+09:58:32.343 features: page 0x1d row 4 value 1
+09:58:32.343 features: page 0x56 row 0 value 30
+09:58:32.343 features: page 0x56 row 1 value 1
+09:58:32.343 features: page 0x56 row 2 value 1
+09:58:32.343 features: page 0x56 row 3 value 1
+09:58:32.343 features: page 0x56 row 4 value 1
+09:58:32.343 features: page 0x56 row 5 value 0: Clearing (0 vehicles, 0 peds, 0 animals so far)
+09:58:32.343 features: page 0x56 row 1 value 0
+09:58:32.343 features: page 0x56 row 2 value 0
+09:58:32.343 features: page 0x56 row 3 value 0
+09:58:32.343 features: page 0x56 row 4 value 0
+09:58:32.642 features: page 0x1d row 4 value 0
+09:58:32.642 selftest: world PASS blackout and clear area ran
+09:58:33.167 selftest: running fun_nearby
+09:58:33.167 features: page 0xd2 row 0 value 30
+09:58:33.167 features: page 0xd2 row 5 value 0: Hit 0 nearby
+09:58:33.167 features: page 0xd2 row 6 value 0: Hit 0 nearby
+09:58:33.167 features: page 0xd2 row 4 value 0: Hit 0 nearby
+09:58:33.167 features: page 0xd2 row 2 value 0: Hit 0 nearby
+09:58:33.167 features: page 0xd2 row 3 value 0: Hit 0 nearby
+09:58:33.167 features: page 0xd2 row 7 value 1
+09:58:33.167 features: page 0xd2 row 16 value 0: Hit 0 nearby
+09:58:33.167 features: page 0xd2 row 15 value 0: Hit 0 nearby
+09:58:33.167 features: page 0xd2 row 14 value 0: Hit 0 nearby
+09:58:33.167 features: page 0xd2 row 13 value 0: Hit 0 nearby
+09:58:33.167 features: page 0xd2 row 12 value 0: Hit 0 nearby
+09:58:33.167 features: page 0xd2 row 17 value 1
+09:58:33.587 features: page 0xd2 row 7 value 0
+09:58:33.587 features: page 0xd2 row 17 value 0
+09:58:33.587 selftest: fun_nearby PASS all 12 nearby ped/veh rows ran
+09:58:33.977 features: clear area done: 0 vehicles, 0 peds, 0 animals, 37 objects
+09:58:34.104 selftest: running consumables
+09:58:34.105 features: page 0x63 row 0 value 2
+09:58:34.105 features: inv give 9acf60dc x2: txn 150000, have 10 -> 12 (inv 000000014E0787F0, [+0x198] 000000014E0787F0)
+09:58:34.105 features: consumables: item registry code as expected
+09:58:34.105 features: page 0x66 row 2 value 0: Added x2 to inventory
+09:58:34.464 features: cons use 9acf60dc: have 12 can 0 info 0 tree 208050a0 hand 0 start 0
+09:58:36.617 features: inv give 69bc5388 x2: txn 160000, have 11 -> 13 (inv 000000014E0787F0, [+0x198] 000000014E0787F0)
+09:58:36.617 features: page 0x67 row 34 value 0: Added x2 to inventory
+09:58:36.986 features: cons use 69bc5388: have 13 can 0 info 0 tree bf00ae66 hand 0 start 0
+09:58:38.031 features: heartbeat tick 7199, stage selftest_tick
+09:58:44.246 selftest: consumables: player inventory id -1073741821, PS5 reason landed 0 of 2
+09:58:44.246 selftest: consumables PASS 2 of 4 landed: 9acf60dc 10->12; 69bc5388 11->13; d2801c3f 0->0; bfd0c5c4 0->0
+09:58:44.753 selftest: running stats
+09:58:44.754 features: page 0x32 row 1 value 3
+09:58:44.754 features: page 0x32 row 2 value 80
+09:58:44.754 features: page 0x32 row 4 value 1
+09:58:44.754 features: page 0x32 row 5 value 0
+09:58:44.754 features: page 0x32 row 6 value 70
+09:58:44.754 features: page 0x32 row 7 value 80
+09:58:44.754 features: page 0x32 row 8 value 90
+09:58:44.754 features: page 0x32 row 9 value 60
+09:58:44.754 features: page 0x32 row 12 value 1
+09:58:44.754 features: page 0x32 row 13 value 0
+09:58:44.754 features: page 0x32 row 18 value 0: Jason stats maxed
+09:58:45.019 features: page 0x32 row 10 value 0: Lucia stats maxed
+09:58:45.019 selftest: stats PASS lucia_hp=70 lucia_stam=80 jason_hp=100
+09:58:45.530 selftest: running v_drive
+09:58:46.150 features: page 0x25 row 15 value 1
+09:58:46.150 features: page 0x25 row 23 value 1
+09:58:46.150 features: page 0x25 row 24 value 1
+09:58:46.150 features: page 0x25 row 26 value 1
+09:58:46.150 features: page 0x25 row 28 value 150
+09:58:46.150 features: page 0x25 row 27 value 1
+09:58:46.150 features: page 0x25 row 29 value 1
+09:58:46.150 features: page 0x25 row 30 value 200
+09:58:46.151 features: page 0x25 row 31 value 1
+09:58:46.151 features: page 0x25 row 32 value 1
+09:58:46.151 features: page 0x25 row 33 value 1
+09:58:46.151 features: page 0x25 row 34 value 1
+09:58:46.151 features: page 0x25 row 36 value 1
+09:58:46.151 features: page 0x25 row 39 value 1
+09:58:46.504 features: page 0x25 row 15 value 0
+09:58:46.504 features: page 0x25 row 23 value 0
+09:58:46.504 features: page 0x25 row 24 value 0
+09:58:46.504 features: page 0x25 row 26 value 0
+09:58:46.504 features: page 0x25 row 27 value 0
+09:58:46.504 features: page 0x25 row 29 value 0
+09:58:46.504 features: page 0x25 row 30 value 0
+09:58:46.504 features: page 0x25 row 31 value 0
+09:58:46.504 features: page 0x25 row 32 value 0
+09:58:46.504 features: page 0x25 row 33 value 0
+09:58:46.504 features: page 0x25 row 34 value 0
+09:58:46.504 features: page 0x25 row 36 value 0
+09:58:46.504 features: page 0x25 row 39 value 0
+09:58:46.504 selftest: v_drive PASS 14 vehicle driving/tuning rows ran
+09:58:47.016 selftest: running preview
+09:58:47.016 features: page 0x4 row 1 value 1
+09:58:47.016 features: page 0x4 row 2 value 0
+09:58:47.016 features: page 0x4 row 4 value 5
+09:58:47.016 features: page 0x4 row 5 value 5
+09:58:47.016 features: page 0x4 row 6 value 5
+09:58:47.016 features: page 0x4 row 8 value 1
+09:58:47.016 features: page 0x4 row 10 value 0
+09:58:47.016 features: page 0x4 row 13 value 0: Preview reset
+09:58:47.016 features: page 0x5 row 0 value 1
+09:58:47.016 features: page 0x5 row 0 value 0
+09:58:47.016 selftest: preview PASS preview reset verified
+09:58:47.528 selftest: running drunk
+09:58:47.528 features: page 0x4e row 6 value 1
+09:58:47.856 features: page 0x4e row 6 value 0
+09:58:48.182 selftest: drunk PASS drunk on=1.00 off=0.00
+09:58:48.690 selftest: running fun_world
+09:58:48.690 features: page 0x4e row 7 value 1
+09:58:48.690 features: page 0xd1 row 0 value 1
+09:58:48.690 features: page 0xd1 row 1 value 5
+09:58:48.690 features: page 0xd1 row 2 value 1
+09:58:48.691 features: page 0xd1 row 5 value 0: Lightning strike
+09:58:48.691 features: page 0xd1 row 6 value 1
+09:58:48.691 features: page 0xd3 row 0 value 0: Launched everything
+09:58:48.691 features: page 0xd3 row 1 value 1
+09:58:48.691 features: page 0xd3 row 2 value 1
+09:58:48.691 features: page 0xd3 row 3 value 1
+09:58:48.691 features: page 0xd3 row 4 value 1
+09:58:48.691 features: page 0xd3 row 5 value 1
+09:58:48.691 features: page 0xd4 row 0 value 1
+09:58:48.691 features: page 0xd4 row 1 value 1
+09:58:48.691 features: page 0xd4 row 2 value 1
+09:58:48.691 features: page 0xd4 row 3 value 1: Money rain on
+09:58:48.691 features: page 0xd4 row 6 value 5
+09:58:48.691 features: page 0xd4 row 7 value 1
+09:58:48.691 features: page 0xd4 row 5 value 1
+09:58:48.691 features: page 0xbe row 7 value 0: Screen effects cleared
+09:58:48.691 features: page 0x1e row 2 value 2
+09:58:48.691 features: page 0x1e row 3 value 1
+09:58:48.691 features: page 0x24 row 0 value 0
+09:58:48.692 features: page 0x24 row 1 value 0
+09:58:48.692 features: page 0x24 row 2 value 5
+09:58:48.718 features: water look 0, wave 5: entry 45c49d82 rewritten
+09:58:48.719 features: blood & gore mode 1: 0.01, bytes 1 (were 1.00 1.00 0 0)
+09:58:48.719 features: ped chaos mode 1: 6 recruited (6 in all)
+09:58:48.719 features: page 0x1e row 15 value 0: Weather: THUNDER
+09:58:48.719 features: Chaos: Weather change
+09:58:48.946 features: cash bag create cc8b2ec5037e818d -> 1320b0010
+09:58:48.971 features: cash bag 7 out: $10000 (f533780d4550159f)
+09:58:49.051 features: page 0x4e row 7 value 0
+09:58:49.051 features: page 0xd1 row 0 value 0
+09:58:49.051 features: page 0xd1 row 2 value 0
+09:58:49.051 features: page 0xd1 row 6 value 0
+09:58:49.051 features: page 0xd3 row 1 value 0
+09:58:49.051 features: page 0xd3 row 2 value 0
+09:58:49.051 features: page 0xd3 row 3 value 0
+09:58:49.051 features: page 0xd3 row 4 value 0
+09:58:49.051 features: page 0xd4 row 0 value 0
+09:58:49.051 features: page 0xd4 row 1 value 0
+09:58:49.051 features: page 0xd4 row 2 value 0
+09:58:49.051 features: page 0xd4 row 3 value 0: Money rain off
+09:58:49.051 features: page 0xd4 row 5 value 0
+09:58:49.051 features: page 0x1e row 2 value 0
+09:58:49.051 features: page 0x1e row 3 value 0
+09:58:49.051 features: page 0x24 row 2 value 0
+09:58:49.051 selftest: fun_world PASS fun/world/water rows ran
+09:58:49.077 features: water look: entry 45c49d82 and the weather keys put back
+09:58:49.077 features: ped chaos: 6 peds put back
+09:58:49.078 features: page 0x1e row 0 value 0: Natural weather
+09:58:49.568 selftest: running weapon_more
+09:58:49.568 features: page 0xdd row 0 value 1
+09:58:49.568 features: page 0xdd row 1 value 1
+09:58:49.568 features: page 0xdd row 2 value 1
+09:58:49.568 features: page 0xdd row 3 value 1
+09:58:49.568 features: page 0xdd row 5 value 1
+09:58:49.568 features: page 0xdd row 6 value 1
+09:58:49.568 features: page 0xdd row 7 value 1
+09:58:49.568 features: page 0xdd row 9 value 1
+09:58:49.568 features: page 0xdd row 10 value 1
+09:58:49.568 features: page 0xde row 0 value 1
+09:58:49.568 features: page 0xde row 1 value 1
+09:58:49.568 features: page 0xde row 2 value 1
+09:58:49.568 features: page 0xdf row 0 value 1
+09:58:49.568 features: page 0xdf row 2 value 1
+09:58:49.568 features: page 0xdf row 3 value 1
+09:58:49.568 features: page 0xdf row 4 value 5
+09:58:49.568 features: page 0xdf row 6 value 1
+09:58:49.568 features: page 0xdf row 8 value 1
+09:58:49.568 features: page 0xdf row 9 value 5
+09:58:49.568 features: page 0xdf row 10 value 1
+09:58:49.568 features: page 0xdf row 11 value 1
+09:58:49.568 features: page 0xdd row 0 value 0
+09:58:49.568 features: page 0xdd row 9 value 0
+09:58:49.568 features: page 0xdd row 10 value 0
+09:58:49.569 features: page 0xdd row 1 value 0
+09:58:49.569 features: page 0xde row 0 value 0
+09:58:49.569 features: page 0xde row 1 value 0
+09:58:49.569 features: page 0xdf row 0 value 0
+09:58:49.569 features: page 0xdf row 2 value 0
+09:58:49.569 features: page 0xdf row 3 value 0
+09:58:49.569 features: page 0xdd row 5 value 0
+09:58:49.569 features: page 0xdd row 6 value 0
+09:58:49.569 features: page 0xdd row 7 value 0
+09:58:49.569 features: page 0xde row 2 value 0
+09:58:49.569 features: page 0xdf row 6 value 0
+09:58:49.569 features: page 0xdf row 8 value 0
+09:58:49.569 features: page 0xdf row 10 value 0
+09:58:49.569 features: page 0xdf row 11 value 0
+09:58:49.569 selftest: weapon_more PASS 21 aimbot/bullets/fun guns rows ran
+09:58:49.569 selftest: weapon_more left page 0xdd row 5 at 0: put back to 1
+09:58:49.569 features: page 0xdd row 5 value 1
+09:58:49.569 selftest: weapon_more left page 0xdd row 6 at 0: put back to 1
+09:58:49.569 features: page 0xdd row 6 value 1
+09:58:49.569 selftest: weapon_more left page 0xdd row 7 at 0: put back to 1
+09:58:49.569 features: page 0xdd row 7 value 1
+09:58:50.078 selftest: running misc_view
+09:58:50.078 features: page 0x21 row 4 value 1
+09:58:50.078 features: page 0x21 row 4 value 0
+09:58:50.078 features: page 0x60 row 0 value 65
+09:58:50.078 features: page 0x60 row 1 value 0: FOV back to the game's
+09:58:50.078 features: page 0x60 row 4 value 1
+09:58:50.078 features: page 0x60 row 4 value 0
+09:58:50.078 features: page 0x60 row 5 value 1
+09:58:50.078 features: page 0x60 row 5 value 0
+09:58:50.078 features: page 0x22 row 0 value 0: Screen effects cleared
+09:58:50.079 features: vx: screen effect code as expected
+09:58:50.079 features: vx: 0x496ab6 written
+09:58:50.079 features: vx: 0x496b51 written
+09:58:50.079 features: page 0x61 row 0 value 1: No vignette on
+09:58:50.079 features: vx: 0x123aeb2 written
+09:58:50.079 features: vx: depth of field object 15bdf3210 mode 2 -> 0
+09:58:50.079 features: page 0x61 row 1 value 1: No depth of field on
+09:58:50.079 features: vx: 0x162fa9a written
+09:58:50.079 features: vx: 0x162faa2 written
+09:58:50.079 features: vx: 0x162fac9 written
+09:58:50.079 features: vx: 0x162fadb written
+09:58:50.079 features: vx: 0x162fbb8 written
+09:58:50.079 features: vx: 0x162fbc6 written
+09:58:50.079 features: page 0x61 row 2 value 1: No dark edges on
+09:58:50.079 features: vx: 0x494f2d written
+09:58:50.079 features: vx: 0x494fb1 written
+09:58:50.079 features: page 0x61 row 3 value 1: No lens flare on
+09:58:50.079 features: vx: 0x496ab6 put back
+09:58:50.079 features: vx: 0x496b51 put back
+09:58:50.079 features: page 0x61 row 0 value 0: No vignette off
+09:58:50.080 features: vx: 0x123aeb2 put back
+09:58:50.080 features: page 0x61 row 1 value 0: No depth of field off
+09:58:50.080 features: vx: 0x162fa9a put back
+09:58:50.080 features: vx: 0x162faa2 put back
+09:58:50.080 features: vx: 0x162fac9 put back
+09:58:50.080 features: vx: 0x162fadb put back
+09:58:50.080 features: vx: 0x162fbb8 put back
+09:58:50.080 features: vx: 0x162fbc6 put back
+09:58:50.080 features: page 0x61 row 2 value 0: No dark edges off
+09:58:50.080 features: vx: 0x494f2d put back
+09:58:50.080 features: vx: 0x494fb1 put back
+09:58:50.080 features: page 0x61 row 3 value 0: No lens flare off
+09:58:50.080 selftest: misc_view PASS View / Screen Effects / Clear effect rows ran (checked in vfx_patches / view_cam)
+09:58:50.588 selftest: running notify
+09:58:50.588 features: notification 0 -> 1
+09:58:50.588 features: page 0x15 row 1 value 0
+09:58:50.588 features: notification 1 -> 1
+09:58:50.588 features: page 0x15 row 2 value 0
+09:58:50.588 features: notification 2 -> 1
+09:58:50.588 features: page 0x15 row 4 value 0
+09:58:50.588 features: notification 3 -> 14
+09:58:50.588 features: page 0x15 row 5 value 0
+09:58:50.588 features: notification 4 -> 15
+09:58:50.589 features: page 0x15 row 6 value 0
+09:58:50.589 features: notification 5 -> 16
+09:58:50.589 features: page 0x15 row 7 value 0
+09:58:50.589 features: notification 6 -> 17
+09:58:50.589 features: page 0x15 row 9 value 0
+09:58:50.589 features: notification 7 -> 18
+09:58:50.589 features: page 0x15 row 10 value 0
+09:58:50.589 features: notification 8 -> 1
+09:58:50.589 features: page 0x15 row 12 value 0
+09:58:50.589 features: notification 9 -> 1
+09:58:50.589 features: page 0x15 row 14 value 0
+09:58:50.589 selftest: notify PASS 10 notification rows ran
+09:58:51.092 selftest: running batch7_tp
+09:58:51.093 features: page 0xb row 0 value 0: No waypoint set
+09:58:51.093 features: page 0xb row 1 value 1
+09:58:51.093 features: page 0xb row 1 value 0
+09:58:51.098 features: page 0xb row 2 value 0: No objective on the map
+09:58:51.098 features: page 0x58 row 1 value 1
+09:58:51.098 features: page 0x58 row 1 value 0
+09:58:51.098 selftest: batch7_tp PASS waypoint/objective/nearest-type ran
+09:58:51.606 selftest: running batch7_ui
+09:58:51.607 features: page 0x3c row 20 value 0: Layout reset
+09:58:51.607 features: page 0x1c row 0 value 1
+09:58:51.607 features: page 0x1c row 0 value 0
+09:58:51.607 selftest: batch7_ui PASS layout, hotkeys, esp rows ran
+09:58:52.107 selftest: running batch7_misc
+09:58:52.107 features: page 0x3f row 0 value 0
+09:58:52.107 features: page 0x3f row 1 value 15
+09:58:52.108 features: page 0x3f row 4 value 1
+09:58:52.108 features: page 0x3f row 5 value 0
+09:58:52.108 features: page 0x3f row 6 value 0: Animation stopped
+09:58:52.108 features: page 0x3f row 7 value 0
+09:58:52.108 features: page 0x2a row 1 value 10
+09:58:52.108 features: page 0x2a row 2 value 1
+09:58:52.108 features: page 0x2a row 4 value 1
+09:58:52.108 features: page 0x2a row 4 value 0
+09:58:52.108 features: page 0x2a row 5 value 5
+09:58:52.108 features: page 0x5a row 2 value 1
+09:58:52.108 features: page 0x5a row 2 value 0
+09:58:52.108 features: page 0x5a row 3 value 0
+09:58:52.108 features: page 0x5c row 0 value 0: Nothing spawned
+09:58:52.108 features: page 0x5c row 1 value 0: Deleted 0
+09:58:52.108 features: page 0x5c row 2 value 0: Deleted 0
+09:58:52.108 features: blip release 15002: refs 0, after REMOVE_BLIP 0 (handle kept), its maker's handler unknown, refs now 0, still in the pool
+09:58:52.108 features: blip sweep: 15002 still in the pool, scaled to 0
+09:58:52.113 features: blip sweep: 0 leftover icons removed, 1 only hidden (2 blips within 50 m)
+09:58:52.113 features: page 0x5c row 3 value 0: Removed 0 leftover map icons
+09:58:52.113 features: page 0x5e row 0 value 1
+09:58:52.113 features: page 0x5e row 0 value 0
+09:58:52.113 features: page 0x5e row 1 value 1
+09:58:52.113 features: page 0x5e row 1 value 0
+09:58:52.113 selftest: batch7_misc PASS anim, paint, spawn opt, remove ent, ent settings ran
+09:58:52.114 selftest: batch7_misc left page 0x5e row 1 at 0: put back to 1
+09:58:52.114 features: page 0x5e row 1 value 1
+09:58:52.431 vparts: 52783 parts, 1270 paints in the colour slots
+09:58:52.612 selftest: running batch8
+09:58:52.612 features: page 0x33 row 11 value 1
+09:58:52.612 features: page 0x33 row 11 value 0
+09:58:52.612 features: page 0x25 row 19 value 1
+09:58:52.612 features: page 0x25 row 19 value 0
+09:58:52.612 features: page 0x25 row 20 value 0: Trackers removed: 18
+09:58:52.613 features: page 0x42 row 1 value 0: Deleted 0 bodyguards
+09:58:52.613 features: page 0x42 row 2 value 0: Killed 0 bodyguards
+09:58:52.613 features: page 0x42 row 3 value 0: Animation stopped
+09:58:52.613 features: page 0x42 row 5 value 0: Nobody dead within 10 m
+09:58:52.613 features: page 0x42 row 6 value 1
+09:58:52.613 features: page 0x42 row 6 value 0
+09:58:52.613 features: page 0x42 row 7 value 1
+09:58:52.613 features: page 0x42 row 7 value 0
+09:58:52.613 features: page 0x42 row 8 value 1
+09:58:52.613 features: page 0x42 row 8 value 0
+09:58:52.613 features: page 0x42 row 12 value 2
+09:58:52.613 features: page 0x42 row 13 value 0
+09:58:52.613 features: page 0x42 row 15 value 0
+09:58:52.613 features: page 0x42 row 16 value 3
+09:58:52.613 selftest: batch8 PASS crimes_no_stars, trackers, revive, bodyguard controls ran
+09:58:52.613 selftest: batch8 left page 0x25 row 19 at 0: put back to 1
+09:58:52.613 features: page 0x25 row 19 value 1
+09:58:52.613 selftest: batch8 left page 0x42 row 6 at 0: put back to 1
+09:58:52.613 features: page 0x42 row 6 value 1
+09:58:52.613 selftest: batch8 left page 0x42 row 7 at 0: put back to 1
+09:58:52.613 features: page 0x42 row 7 value 1
+09:58:52.613 selftest: batch8 left page 0x42 row 8 at 0: put back to 1
+09:58:52.613 features: page 0x42 row 8 value 1
+09:58:52.613 selftest: batch8 left page 0x42 row 13 at 0: put back to 4
+09:58:52.613 features: page 0x42 row 13 value 4
+09:58:53.119 selftest: running money
+09:58:53.119 features: money add cash $1000 (inventory 3221225475): txn 170000
+09:58:53.120 features: page 0x32 row 20 value 0: Cash +$1000
+09:58:54.630 features: money take cash $1000: 1 stacks, 1000 taken
+09:58:54.630 features: page 0x32 row 22 value 0: Cash -$1000
+09:58:56.135 features: money add bank $1000 (inventory 3221225475): txn 190000
+09:58:56.135 features: page 0x32 row 21 value 0: Bank +$1000
+09:58:57.740 features: money take bank $1000: 1 stacks, 1000 taken
+09:58:57.740 features: page 0x32 row 23 value 0: Bank -$1000
+09:58:59.259 selftest: money PASS money items 0, +cash 1000 -> 1000 (txn 170000), -cash 1000 -> 0 (ped money 0)
+09:58:59.259 selftest: bank PASS bank dollars 1883954, +bank 1000 -> 1884954 (txn 190000), -bank 1000 -> 1883954 (money item count 0 0 0)
+09:58:59.767 selftest: running spawn
+09:58:59.767 features: page 0xd0 row 7 value 0: Clone spawned
+09:58:59.768 features: page 0x42 row 0 value 0: Spawning 2 bodyguard(s)...
+09:58:59.768 features: page 0xd1 row 8 value 1
+09:58:59.768 features: page 0xd1 row 8 value 0
+09:58:59.768 features: page 0xd1 row 9 value 5
+09:58:59.768 features: page 0x5d row 1 value 1000
+09:58:59.768 features: cash bag request $1000 model cc8b2ec5037e818d
+09:58:59.768 features: page 0x5d row 2 value 0: Stash bag: $1000
+09:58:59.768 features: page 0xdf row 1 value 1
+09:58:59.768 features: page 0xdf row 1 value 0
+09:58:59.768 features: page 0xdf row 5 value 1
+09:58:59.768 features: page 0xdf row 5 value 0
+09:58:59.768 features: page 0xbe row 4 value 1: Fly UFO: spawning the heli...
+09:58:59.768 features: page 0xbe row 4 value 0: Fly UFO off
+09:58:59.824 features: cash bag create cc8b2ec5037e818d -> 1320b0010
+09:58:59.850 features: object create fbf1dae41545b75d -> 1320b0058
+09:58:59.850 features: cash bag 7 out: $1000 (f533780d4550159f)
+09:59:00.282 features: page 0xd0 row 8 value 0: Clones deleted: 0
+09:59:00.283 features: page 0x42 row 1 value 0: Deleted 0 bodyguards
+09:59:00.283 selftest: spawn PASS async ped spawn tok=0x1320b0270 and 14 spawn rows ran
+09:59:00.455 features: Bodyguard 1 ready f533780d4550159f:203726b1c1dc4
+09:59:00.455 features: map blip 11a03 for f533780d4550159f (entity)
+09:59:00.793 selftest: running v_fuel
+09:59:00.878 features: guards attack f533780d4550159f:2031b6b1c1cfa
+09:59:02.306 features: page 0x25 row 49 value 0: Fuel emptied
+09:59:02.626 features: page 0x25 row 9 value 0: Fuel refilled
+09:59:02.626 features: page 0x25 row 17 value 1
+09:59:02.626 features: page 0x25 row 17 value 0
+09:59:02.626 features: page 0x25 row 1 value 0
+09:59:02.928 selftest: v_fuel PASS empty=0.00 full=1.00
+09:59:03.448 selftest: running stance
+09:59:03.448 features: page 0x6e row 24 value 0: Stance reset to stock
+09:59:03.448 selftest: stance PASS stance & wheels 21 rows ran
+09:59:03.970 selftest: running weap_inv
+09:59:03.970 features: page 0xdc row 0 value 0: Weapons given
+09:59:03.970 features: page 0xdc row 1 value 0: Putting weapons back...
+09:59:03.970 features: page 0xdc row 2 value 0: Busy with the last weapon job
+09:59:03.970 features: page 0x2e row 1 value 0
+09:59:03.970 features: page 0xd1 row 3 value 0: Armed 9 nearby peds
+09:59:03.970 features: page 0x42 row 4 value 0
+09:59:03.970 features: page 0x42 row 11 value 0
+09:59:03.970 features: page 0x42 row 14 value 0
+09:59:03.970 selftest: weap_inv PASS 8 weapon/give rows ran
+09:59:04.001 weap put back: 0 of 35 items (kept 0)
+09:59:04.473 selftest: running wardrobe_patches
+09:59:04.473 features: page 0x13 row 2 value 0
+09:59:04.473 features: page 0x13 row 4 value 1
+09:59:04.473 features: page 0x13 row 5 value 1
+09:59:04.473 features: page 0x13 row 9 value 1
+09:59:04.473 features: page 0x13 row 4 value 0
+09:59:04.473 features: page 0x13 row 5 value 0
+09:59:04.473 features: page 0x13 row 9 value 0
+09:59:04.473 features: strip: 1 ped(s) queued (30 m)
+09:59:04.473 features: page 0xd2 row 8 value 0: Stripping 1 ped(s)
+09:59:04.473 features: strip: 1 ped(s) queued (30 m)
+09:59:04.473 features: page 0xd2 row 9 value 0: Stripping 1 ped(s)
+09:59:04.474 features: page 0xd2 row 10 value 1: Strip everyone on
+09:59:04.474 features: page 0xd2 row 10 value 0: Strip everyone off
+09:59:04.474 features: page 0xbe row 1 value 0: Loading Ufo Abduction Cattle (F)...
+09:59:04.474 features: page 0x5b row 3 value 0
+09:59:04.474 features: page 0x5b row 6 value 0
+09:59:04.474 features: freecam: raw cam rot 0.0848 0.0142 -2.0514; player heading 3.74; cam relative heading 0.4832
+09:59:04.474 features: freecam on, cam 3 at 1330.6 2261.3 5.8 fov 47
+09:59:04.474 features: page 0xc0 row 8 value 1: Freecam on (R3 + Left to leave)
+09:59:04.474 features: freecam off
+09:59:04.474 features: page 0xc0 row 8 value 0: Freecam off
+09:59:04.474 selftest: wardrobe_patches PASS model, outfits, softswap, strip, spawn_ent, vi-patches ran
+09:59:04.474 selftest: wardrobe_patches left page 0x13 row 5 at 0: put back to 1
+09:59:04.474 features: page 0x13 row 5 value 1
+09:59:04.506 features: strip f533780d4550159f: 37 items, 4 taken off; kept: Hair Styles Brows Lashes Leg Hair Category F87BA513 Eyes Teeth Heads Category 9D283797 Category 3817131D Category 44925BFD Category 5A52CDB7
+09:59:04.716 features: model change: Ufo Abduction Cattle (F) loaded with 24758 ms left, create -> 1320b00a0
+09:59:04.776 features: strip f533780d4550159f: applied 1 after 8 frames
+09:59:04.995 selftest: running model
+09:59:04.995 selftest: model: waiting for the change in progress (618) to end
+09:59:14.460 features: model change: 2 peds nearby, none of model 7b9ae43fd3812abc
+09:59:14.738 features: model change: Ufo Abduction Cattle (F) did not spawn
+09:59:14.738 features: page 0x12 row 0 value 2: Loading Abe Gonzales...
+09:59:14.810 features: model change: Abe Gonzales loaded with 24930 ms left, create -> 1320b06a8
+09:59:15.849 features: model change: Model: Abe Gonzales
+09:59:16.747 selftest: model Abe Gonzales fbf1dae41545b75d -> 7d5c1964d94f2d9d
+09:59:16.748 features: page 0x13 row 3 value 0: Character restored
+09:59:19.759 selftest: model PASS changed to Abe Gonzales yes, back yes
+09:59:20.272 selftest: running vspawn
+09:59:20.272 features: page 0x5a row 0 value 1
+09:59:20.272 features: page 0x5a row 1 value 0
+09:59:20.272 features: page 0x27 row 0 value 0: Spawning Emerus...
+09:59:20.299 features: vehicle create 53a3f4ae497e0c3b -> 1320b0048
+09:59:22.283 features: warp into model 53a3f4ae497e0c3b
+09:59:22.283 features: Spawned Emerus
+09:59:22.457 features: tracker bcd8a25f removed from f533780d4550159f
+09:59:29.293 features: page 0x5a row 1 value 1
+09:59:29.293 features: page 0x27 row 0 value 0: Spawning Emerus...
+09:59:29.316 features: vehicle create 53a3f4ae497e0c3b -> 1320b0010
+09:59:29.621 features: warp into model 53a3f4ae497e0c3b
+09:59:29.622 features: Spawned Emerus
+09:59:29.785 features: heartbeat tick 8999, stage selftest_tick
+09:59:29.955 features: tracker bcd8a25f removed from f533780d4550159f
+09:59:38.300 features: page 0x5a row 1 value 0
+09:59:38.300 features: page 0x5a row 4 value 0: Deleted the last spawned vehicle
+09:59:39.818 selftest: vspawn PASS Emerus spawned and seated: yes; previous deleted: yes; delete last: yes
+09:59:39.818 selftest: vspawn left page 0x5a row 1 at 0: put back to 1
+09:59:39.818 features: page 0x5a row 1 value 1
+09:59:40.351 selftest: running givew
+09:59:40.351 features: give Duke 1922 63701876 -> 1320b0238
+09:59:45.352 selftest: givew PASS Duke 1922 given: yes
+09:59:45.869 selftest: running places
+09:59:45.869 features: page 0xd row 0 value 825: Teleported: Barrage Gun Supply
+09:59:45.869 selftest: places -> Gun Stores / Barrage Gun Supply
+09:59:48.385 selftest: places place off by 0.0 m
+09:59:48.408 features: page 0xf row 0 value 538: Teleported: Aichi Condominiums Outdoor Gym (viewpoint, 126 m)
+09:59:48.408 selftest: places -> Viewpoints / Aichi Condominiums Outdoor Gym (viewpoint, 126 m)
+09:59:50.910 selftest: places PASS place ok, secret off by 0.0 m
+09:59:51.439 selftest: running effects
+09:59:51.756 features: page 0x23 row 0 value 0: Effect: Access HighContrast
+09:59:52.156 features: page 0x23 row 0 value 196: Effect: MODULE postfx exposure CAL
+09:59:52.572 features: page 0x23 row 0 value 369: Effect: Dense fog
+09:59:52.989 features: page 0x23 row 0 value 377: Effect: Mission IEUFOAbductionDamageFireRoom
+09:59:53.389 selftest: effects PASS index none=-1, Access HighContrast=661 MODULE postfx exposure CAL=3531 Dense fog=3269 Mission IEUFOAbductionDamageFireRoom=805
+09:59:53.889 selftest: running objects
+09:59:53.889 features: page 0x5c row 1 value 0: Deleted 0
+09:59:53.889 features: page 0x5c row 2 value 0: Deleted 0
+09:59:53.889 features: page 0x41 row 0 value 0: Spawning Bike ramp...
+09:59:54.006 features: object create 54fb846b4b7d7821 -> 1320b0048
+09:59:54.022 features: Spawned Bike ramp
+09:59:54.022 features: map blip 2b803 for f533780d4550159f (entity)
+09:59:54.406 selftest: objects spawned Bike ramp f533780d4550159f:200d86b1c1dfa
+09:59:54.406 features: page 0x4d row 5 value 0
+09:59:54.406 features: page 0x4d row 8 value 1
+09:59:55.205 selftest: objects moved to 0.0 m of the spot
+09:59:55.205 features: page 0x5c row 0 value 0: Deleted Bike ramp
+09:59:56.005 selftest: objects PASS spawned yes, placed in front yes, deleted yes
+09:59:56.522 selftest: running spawnped
+09:59:56.522 features: page 0x5c row 2 value 0: Deleted 0
+09:59:56.522 features: page 0x4b row 0 value 391: Spawning American Foxhound...
+09:59:56.672 features: object create f214beddcca5d317 -> 1320b0010
+09:59:57.105 features: Spawned American Foxhound
+09:59:57.105 features: map blip 2b804 for f533780d4550159f (entity)
+09:59:57.522 features: page 0x5c row 2 value 0: Deleted 1
+09:59:58.339 selftest: spawnped PASS American Foxhound spawned, deleted yes
+09:59:58.839 selftest: no car near for handling, spawning one
+09:59:58.855 features: vehicle create 53a3f4ae497e0c3b -> 1320b0010
+09:59:59.356 features: Spawned Emerus
+09:59:59.839 selftest: running handling
+09:59:59.839 features: warp into model 53a3f4ae497e0c3b
+09:59:59.994 features: tracker bcd8a25f removed from f533780d4550159f
+10:00:00.653 features: page 0x2d row 9 value 0
+10:00:00.969 features: page 0x2d row 8 value 50
+10:00:01.287 features: page 0x2d row 9 value 0
+10:00:01.603 selftest: handling PASS model top speed modifier 0.0 -> +50 50.0 -> reset 0.0
+10:00:02.121 selftest: running maploc
+10:00:02.126 features: page 0x45 row 0 value 0
+10:00:02.131 selftest: maploc Clubs & bars #0 da590e4c blip_ambient_bar (1572, 2594, 4) 93 m
+10:00:02.131 selftest: maploc Clubs & bars #1 7602fcd1 blip_store_bar (2001, 1886, 8) 906 m
+10:00:02.131 selftest: maploc Clubs & bars #2 7602fcd1 blip_store_bar (1965, 1858, 7) 910 m
+10:00:02.243 features: page 0x45 row 0 value 1
+10:00:02.243 selftest: maploc Missions #0 84ba40cc blip_mission_unknown (1345, 506, 4) 2132 m
+10:00:02.243 selftest: maploc Missions #1 fbc68663 blip_mission_tyrone (-813, 1421, 7) 2600 m
+10:00:02.243 selftest: maploc Missions #2 fa375633 blip_mission_abe (-549, 189, 3) 3181 m
+10:00:02.360 features: page 0x45 row 0 value 2
+10:00:02.360 selftest: maploc Stores #0 fbe40359 blip_ambient_store_kiosk (1561, 2749, 3) 137 m
+10:00:02.360 selftest: maploc Stores #1 40523e2e blip_store_paynspray (1484, 2147, 6) 486 m
+10:00:02.360 selftest: maploc Stores #2 6a226e4e blip_store_gas_station (936, 2898, 7) 612 m
+10:00:02.463 features: page 0x45 row 0 value 3
+10:00:02.463 selftest: maploc Activities #0 7ae756e4 blip_activity_gym (1479, 2641, 23) 12 m
+10:00:02.463 selftest: maploc Activities #1 56798970 blip_activity_racing_drone (1352, 2245, 5) 411 m
+10:00:02.463 selftest: maploc Activities #2 7ae756e4 blip_activity_gym (1408, 1765, 8) 871 m
+10:00:02.581 features: page 0x45 row 0 value 4
+10:00:02.581 selftest: maploc All map icons #0 7ae756e4 blip_activity_gym (1479, 2641, 23) 12 m
+10:00:02.581 selftest: maploc All map icons #1 99514bbe blip_ambient_bus_stop (1414, 2622, 3) 74 m
+10:00:02.581 selftest: maploc All map icons #2 b728736b BLIP_AMBIENT_ACTIVITY_KNIFE_FLIGHT (1535, 2564, 24) 84 m
+10:00:02.695 features: page 0x45 row 1 value 0: Teleported
+10:00:08.712 selftest: maploc PASS pool 3300; clubs 40 missions 11 stores 40 activities 40 all 40; teleported to 0 m (z 131.0)
+10:00:09.115 features: heartbeat tick 10799, stage selftest_tick
+10:00:09.233 selftest: running cleararea
+10:00:09.233 selftest: cleararea: nothing within 60 m, spawned a car to clear
+10:00:09.250 features: vehicle create 53a3f4ae497e0c3b -> 1320b0058
+10:00:09.681 features: Spawned Emerus
+10:00:12.235 selftest: running cleararea
+10:00:12.235 features: page 0x56 row 0 value 60
+10:00:12.235 features: page 0x56 row 1 value 1
+10:00:12.235 features: page 0x56 row 2 value 1
+10:00:12.235 features: page 0x56 row 3 value 0
+10:00:12.235 features: page 0x56 row 5 value 0: Clearing (1 vehicles, 0 peds, 0 animals so far)
+10:00:13.320 features: clear area done: 2 vehicles, 0 peds, 0 animals, 0 objects
+10:00:13.751 features: page 0x56 row 1 value 0
+10:00:13.751 features: page 0x56 row 2 value 0
+10:00:13.752 selftest: cleararea PASS within 60 m: vehicles 1 -> 0, peds 0 -> 0, animals (not picked) 0 -> 0
+10:00:14.262 selftest: running extras
+10:00:14.262 features: page 0x5c row 2 value 0: Deleted 0
+10:00:14.262 features: page 0x5d row 4 value 0
+10:00:14.262 features: page 0x5d row 5 value 0: Spawning Labrador Retriever (stray)...
+10:00:14.381 features: object create c9b1f3598f911cb1 -> 1320b0010
+10:00:14.618 features: Spawned Labrador Retriever (stray)
+10:00:14.619 features: map blip 14c08 for f533780d4550159f (entity)
+10:00:18.289 features: page 0x5d row 7 value 4
+10:00:18.289 features: page 0x5d row 6 value 1
+10:00:18.408 features: object create f3928feb8b3a9e6a -> 1320b0048
+10:00:19.035 features: Spawned Belgian Malinois (F)
+10:00:19.825 features: object create dbba7c3d07b76953 -> 1320b0110
+10:00:20.364 features: Spawned Border Collie
+10:00:21.340 features: object create f214beddcca5d317 -> 1320b0010
+10:00:21.710 features: Spawned American Foxhound
+10:00:22.877 features: object create 045ac109d9567a91 -> 1320b0040
+10:00:23.495 features: Spawned Zach
+10:00:24.327 features: blip release 2b805: refs 1, after REMOVE_BLIP 0 (handle cleared), its maker's handler didn't have it, refs now 0, still in the pool
+10:00:24.445 features: object create 530119ce2c8c2c7b -> 1320b0010
+10:00:24.821 features: Spawned American Foxhound (F)
+10:00:25.856 features: blip release 32009: refs 1, after REMOVE_BLIP 0 (handle cleared), its maker's handler didn't have it, refs now 0, still in the pool
+10:00:25.974 features: object create 567e5686ee64e605 -> 1320b0048
+10:00:26.592 features: Spawned Carolina Dog (stray)
+10:00:27.294 features: page 0x5d row 6 value 0
+10:00:27.294 features: page 0x5c row 2 value 0: Deleted 5
+10:00:27.901 selftest: extras PASS spawn animal 1, rained 4 alive (max 4), left after delete 0
+10:00:28.407 selftest: running guards
+10:00:28.407 features: page 0x42 row 1 value 0: Deleted 1 bodyguards
+10:00:28.407 features: page 0x42 row 12 value 2
+10:00:28.407 features: page 0x42 row 13 value 1
+10:00:28.407 features: page 0x42 row 15 value 2
+10:00:28.407 features: page 0x42 row 16 value 2
+10:00:28.407 features: page 0x42 row 7 value 1
+10:00:28.407 features: page 0x42 row 6 value 1
+10:00:28.407 features: page 0x42 row 8 value 0
+10:00:28.407 features: page 0x42 row 0 value 0: Spawning 2 bodyguard(s)...
+10:00:28.441 features: object create fbf1dae41545b75d -> 1320b0048
+10:00:28.804 features: Bodyguard 1 ready f533780d4550159f:2022d6b1c1e1c
+10:00:28.822 features: object create fbf1dae41545b75d -> 1320b0030
+10:00:29.251 features: Bodyguard 2 ready f533780d4550159f:2022e6b1c1e1c
+10:00:41.658 features: heartbeat tick 12599, stage selftest_tick
+10:00:44.775 selftest: guards: guard 0 walked 26.1 m from where it stood
+10:00:44.775 selftest: guards: guard 1 walked 0.0 m from where it stood
+10:00:44.775 selftest: guards following: 17.6 m, 28.1 m (guard target set: follow isn't renewed, 1 attacks so far)
+10:00:44.775 features: page 0x42 row 7 value 0
+10:00:50.792 selftest: guards not following: 24.2 m, 3.6 m
+10:00:50.792 features: page 0x42 row 2 value 0: Killed 2 bodyguards
+10:00:52.294 features: page 0x42 row 1 value 0: Deleted 2 bodyguards
+10:00:53.110 features: page 0x42 row 7 value 1
+10:00:53.111 features: page 0x42 row 6 value 0
+10:00:53.111 features: page 0x42 row 15 value 0
+10:00:53.111 selftest: guards FAIL spawned 2, armed 2, followed 0, stayed when off 1, killed 2, deleted 2
+10:00:53.111 selftest: guards left page 0x42 row 6 at 0: put back to 1
+10:00:53.111 features: page 0x42 row 6 value 1
+10:00:53.111 selftest: guards left page 0x42 row 8 at 0: put back to 1
+10:00:53.111 features: page 0x42 row 8 value 1
+10:00:53.111 selftest: guards left page 0x42 row 13 at 1: put back to 4
+10:00:53.111 features: page 0x42 row 13 value 4
+10:00:53.627 selftest: running melee
+10:00:53.627 features: page 0xdf row 11 value 1
+10:00:53.627 features: page 0xdf row 8 value 0
+10:00:53.627 features: page 0xdf row 9 value 10
+10:00:53.627 features: page 0xdf row 10 value 0
+10:00:53.627 selftest: melee round 0: target 1.0 m away, weapon 5595784f
+10:00:56.187 selftest: melee: target 0.7 m, hp 150, melee target it
+10:01:01.304 selftest: melee: target 6.1 m, hp 150, melee target it
+10:01:02.320 selftest: melee round 0: punch landed (button LT+B)
+10:01:04.331 selftest: melee round 0: target health 0, moved 0.8 m, player 200 -> 200
+10:01:05.847 features: page 0xdf row 11 value 0
+10:01:05.847 features: page 0xdf row 8 value 1
+10:01:05.847 features: page 0xdf row 9 value 10
+10:01:05.847 features: page 0xdf row 10 value 0
+10:01:05.848 selftest: melee round 1: target 1.0 m away, weapon 5595784f
+10:01:06.380 features: punch: target 1.0 m in front, health 150
+10:01:06.889 features: punch: target 1.0 m in front, health 150
+10:01:07.401 features: punch: target 1.0 m in front, health 150
+10:01:08.396 selftest: melee: target 0.6 m, hp 150, melee target it
+10:01:09.414 selftest: melee round 1: punch landed (button B)
+10:01:10.416 selftest: melee round 1: target health 149, moved 41.9 m, player 200 -> 200
+10:01:11.929 features: page 0x4b row 0 value 1412: Spawning Activewear Casual (M)...
+10:01:11.929 selftest: no ped near for melee, spawning Activewear Casual (M)
+10:01:11.992 features: object create 0323ea959daf6d5c -> 1320b0010
+10:01:12.682 features: Spawned Activewear Casual (M)
+10:01:12.949 features: page 0xdf row 11 value 0
+10:01:12.949 features: page 0xdf row 8 value 0
+10:01:12.949 features: page 0xdf row 9 value 10
+10:01:12.949 features: page 0xdf row 10 value 1
+10:01:12.949 selftest: melee round 2: target 1.0 m away, weapon 5595784f
+10:01:13.489 features: punch: target 1.0 m in front, health 150
+10:01:14.001 features: punch: target 1.0 m in front, health 150
+10:01:14.514 features: punch: target 1.0 m in front, health 150
+10:01:15.523 selftest: melee: target 0.7 m, hp 150, melee target it
+10:01:17.937 features: heartbeat tick 14399, stage selftest_tick
+10:01:18.096 selftest: melee round 2: punch landed (button RT)
+10:01:20.107 selftest: melee round 2: target health 0, moved 1.8 m, player 200 -> 200
+10:01:20.108 features: page 0xdf row 11 value 0
+10:01:20.108 features: page 0xdf row 8 value 0
+10:01:20.108 features: page 0xdf row 10 value 0
+10:01:20.108 features: page 0xdf row 9 value 1
+10:01:20.108 selftest: melee PASS one hit kill 1, super punch 1, explosive punch 1
+10:01:20.619 selftest: running shootguns
+10:01:22.136 selftest: shootguns: handgun 362c337e
+10:01:22.137 selftest: shootguns: weapon 362c337e
+10:01:22.137 features: page 0xdf row 1 value 1
+10:01:23.205 features: vehicle create da58f0e6efc40711 -> 1320b0030
+10:01:23.667 features: vehicle create da58f0e6efc40711 -> 1320b0030
+10:01:24.124 features: vehicle create da58f0e6efc40711 -> 1320b0258
+10:01:24.601 features: vehicle create da58f0e6efc40711 -> 1320b0030
+10:01:25.062 features: vehicle create da58f0e6efc40711 -> 1320b0030
+10:01:25.528 features: vehicle create da58f0e6efc40711 -> 1320b0030
+10:01:25.999 features: vehicle create da58f0e6efc40711 -> 1320b0258
+10:01:26.462 features: vehicle create da58f0e6efc40711 -> 1320b0030
+10:01:26.867 features: page 0xdf row 1 value 0
+10:01:27.881 selftest: shootguns: 8 cars fired, farthest 13.6 m
+10:01:27.881 features: page 0xdf row 5 value 2
+10:01:32.604 features: page 0xdf row 5 value 0
+10:01:33.614 selftest: shootguns: 6 peds fired, farthest 13.7 m
+10:01:33.614 selftest: shootguns PASS cars 8 (13.6 m), peds 6 (13.7 m)
+10:01:34.123 selftest: running anywhere
+10:01:34.123 selftest: anywhere: heading 3.05 blocked 8.1 m out
+10:01:34.123 selftest: anywhere: heading 3.84 blocked 4.7 m out
+10:01:34.123 selftest: anywhere: turned the camera to heading 2.27 (clear for 14 m)
+10:01:34.123 aimbot: turn 0: cam yaw 3.05 pitch -0.03, rel 0.05 -0.03; target yaw 2.46 pitch -0.02 -> set -0.53 -0.02
+10:01:35.628 selftest: anywhere: weapon 362c337e
+10:01:35.628 features: page 0xdf row 6 value 1
+10:01:36.332 selftest: anywhere: LT aiming at nothing (free aim; the feature uses the camera ray), ped f533780d4550159f:2018d6b1c1e00
+10:01:36.382 features: shoot anywhere: ray hit at 7.8 m, entity f533780d4550159f:2018d6b1c1e00 (exists 1), free aim 0, using f533780d4550159f
+10:01:36.799 aimbot: turn 1: cam yaw 2.46 pitch -0.02, rel -0.53 -0.02; target yaw 2.46 pitch -0.22 -> set -0.53 -0.22
+10:01:36.854 features: shoot anywhere: ray hit at 8.2 m, entity f533780d4550159f:2018d6b1c1e00 (exists 1), free aim 0, using f533780d4550159f
+10:01:37.264 aimbot: turn 2: cam yaw 2.47 pitch -0.21, rel -0.53 -0.21; target yaw 2.49 pitch -0.30 -> set -0.51 -0.30
+10:01:37.318 features: shoot anywhere: ray hit at 9.4 m, entity f533780d4550159f:2018d6b1c1e00 (exists 1), free aim 0, using f533780d4550159f
+10:01:37.736 aimbot: turn 3: cam yaw 2.49 pitch -0.30, rel -0.51 -0.30; target yaw 2.56 pitch -0.34 -> set -0.44 -0.34
+10:01:37.791 features: shoot anywhere: ray hit at 9.8 m, entity f533780d4550159f:2018d6b1c1e00 (exists 1), free aim 0, using f533780d4550159f
+10:01:38.206 aimbot: turn 4: cam yaw 2.56 pitch -0.34, rel -0.44 -0.34; target yaw 2.57 pitch -0.35 -> set -0.42 -0.35
+10:01:38.266 features: shoot anywhere: ray hit at 9.5 m, entity f533780d4550159f:2018d6b1c1e00 (exists 1), free aim 0, using f533780d4550159f
+10:01:38.662 aimbot: turn 5: cam yaw 2.58 pitch -0.35, rel -0.42 -0.34; target yaw 2.57 pitch -0.35 -> set -0.43 -0.35
+10:01:38.716 features: shoot anywhere: ray hit at 9.5 m, entity f533780d4550159f:2018d6b1c1e00 (exists 1), free aim 0, using f533780d4550159f
+10:01:39.130 aimbot: turn 6: cam yaw 2.58 pitch -0.35, rel -0.42 -0.35; target yaw 2.57 pitch -0.35 -> set -0.43 -0.35
+10:01:39.185 features: shoot anywhere: ray hit at 9.5 m, entity f533780d4550159f:2018d6b1c1e00 (exists 1), free aim 0, using f533780d4550159f
+10:01:39.601 selftest: anywhere: ped health 150 -> 0, proofs now 0, flag 214 1
+10:01:39.601 features: page 0xdf row 6 value 0
+10:01:40.122 selftest: anywhere PASS shot proofed ped 1, flag on 1, restored 1 (proofs ff, flag 0)
+10:01:40.624 selftest: running hotkeys
+10:01:40.624 features: page 0x3d row 0 value 0
+10:01:40.624 features: page 0x3d row 5 value 1
+10:01:40.652 features: page 0x31 row 0 value 1: God mode on
+10:01:40.652 features: hotkey 'God mode'
+10:01:41.655 features: page 0x31 row 0 value 0: God mode off
+10:01:41.655 features: hotkey 'God mode'
+10:01:42.646 features: page 0x3d row 0 value 1
+10:01:43.666 features: page 0x3d row 0 value 1
+10:01:43.666 features: page 0x3d row 5 value 1
+10:01:43.667 selftest: hotkeys PASS R3+Down god on 1, off again 1, ignored when Hotkeys Off 1 (2 hotkeys fired, menu open 0)
+10:01:44.169 features: page 0x4b row 0 value 1412: Spawning Activewear Casual (M)...
+10:01:44.170 selftest: no ped near for rapid, spawning Activewear Casual (M)
+10:01:44.197 features: object create 0323ea959daf6d5c -> 1320b00a0
+10:01:44.646 features: Spawned Activewear Casual (M)
+10:01:44.672 selftest: running rapid
+10:01:44.672 selftest: rapid: heading 3.00 blocked 2.7 m out
+10:01:44.672 selftest: rapid: heading 3.78 blocked 4.8 m out
+10:01:44.672 selftest: rapid: turned the camera to heading 2.21 (clear for 14 m)
+10:01:44.672 aimbot: turn 7: cam yaw 3.00 pitch -0.35, rel -0.00 -0.35; target yaw 2.42 pitch -0.10 -> set -0.58 -0.10
+10:01:46.177 selftest: rapid: weapon 362c337e, target placed
+10:01:46.177 features: page 0xde row 2 value 1
+10:01:48.485 features: page 0xde row 2 value 0
+10:01:49.807 selftest: rapid: 25 shots, target health 150 -> 0
+10:01:49.807 selftest: rapid PASS 25 shots in 2 s, target hit 1, shots when off 0
+10:01:50.330 features: page 0x4b row 0 value 1412: Spawning Activewear Casual (M)...
+10:01:50.330 selftest: no ped near for aimbot, spawning Activewear Casual (M)
+10:01:50.355 features: object create 0323ea959daf6d5c -> 1320b00a0
+10:01:51.412 features: Spawned Activewear Casual (M)
+10:01:51.888 selftest: running aimbot
+10:01:53.203 features: page 0xdd row 3 value 0
+10:01:53.203 features: page 0xdd row 6 value 1
+10:01:53.203 features: page 0xdd row 5 value 0
+10:01:53.203 features: page 0xdd row 7 value 0
+10:01:53.203 features: page 0xdd row 0 value 1
+10:01:53.203 selftest: aimbot: weapon 362c337e
+10:01:53.523 selftest: aimbot: before LT the camera is 29 degrees off the target
+10:01:53.549 aimbot: LT 1.00, tick 15763
+10:01:53.580 aimbot: LT 1.00, tick 15764
+10:01:53.607 aimbot: LT 1.00, tick 15765
+10:01:54.851 selftest: aimbot: 51 camera turns, now 25 degrees off (was 29), locked on it (0.0 m from it, in a vehicle 0)
+10:01:54.851 features: page 0xdd row 2 value 0
+10:01:54.851 features: page 0xdd row 1 value 1
+10:01:57.161 selftest: aimbot: silent aim 0 shots (0 knock-downs), target health 150 -> 150, last target it
+10:01:57.161 features: page 0xdd row 0 value 0
+10:01:57.161 features: page 0xdd row 1 value 0
+10:01:57.161 features: page 0xdd row 6 value 0
+10:01:57.161 selftest: aimbot FAIL aimbot: 51 turns, 25 degrees off after (was 29); silent aim: 0 shots, target hit 0
+10:01:57.161 selftest: aimbot left page 0xdd row 5 at 0: put back to 1
+10:01:57.161 features: page 0xdd row 5 value 1
+10:01:57.161 selftest: aimbot left page 0xdd row 6 at 0: put back to 1
+10:01:57.161 features: page 0xdd row 6 value 1
+10:01:57.161 selftest: aimbot left page 0xdd row 7 at 0: put back to 1
+10:01:57.161 features: page 0xdd row 7 value 1
+10:01:57.659 selftest: running givetypes
+10:01:57.659 selftest: givetypes: async give Scorpio Nipper .38 (inventory had 0) -> 1320b0238
+10:02:03.635 features: heartbeat tick 16199, stage selftest_tick
+10:02:05.817 selftest: givetypes: async Scorpio Nipper .38 after 8000 ms: ped has it 0, inventory 0 -> 0
+10:02:05.817 features: inv give 796a1f2a x1: txn 3c0000, have 0 -> 1 (inv 000000014E0787F0, [+0x198] 000000014E0787F0)
+10:02:05.818 selftest: givetypes: direct give Hawk &amp; Little Morgan -> 1
+10:02:07.837 features: inv give a0f6d6a7 x1: txn 3e0000, have 0 -> 1 (inv 000000014E0787F0, [+0x198] 000000014E0787F0)
+10:02:07.837 selftest: givetypes FAIL async (type 19) Scorpio Nipper .38: 0 (not given); direct inv give Hawk &amp; Little Morgan: 1 (returned 1)
+10:02:08.340 selftest: running guardatk
+10:02:08.340 features: page 0x42 row 1 value 0: Deleted 0 bodyguards
+10:02:08.340 features: page 0x42 row 12 value 1
+10:02:08.340 features: page 0x42 row 13 value 1
+10:02:08.340 features: page 0x42 row 7 value 1
+10:02:08.340 features: page 0x42 row 6 value 1
+10:02:08.340 features: page 0x42 row 8 value 1
+10:02:08.340 features: page 0x42 row 0 value 0: Spawning 1 bodyguard(s)...
+10:02:08.388 features: object create fbf1dae41545b75d -> 1320b0040
+10:02:08.821 features: Bodyguard 1 ready f533780d4550159f:203656b1c1e80
+10:02:09.860 selftest: guardatk: shot the target (health now 150)
+10:02:09.931 features: guards attack f533780d4550159f:203186b1c1e7a
+10:02:13.433 selftest: guardatk: 1 new targets, target is it 1, health 135 -> 115
+10:02:13.433 features: page 0x42 row 8 value 0
+10:02:13.433 features: page 0x42 row 1 value 0: Deleted 1 bodyguards
+10:02:13.433 selftest: guardatk PASS guard took the target 1, its health 135 -> 115
+10:02:13.434 selftest: guardatk left page 0x42 row 8 at 0: put back to 1
+10:02:13.434 features: page 0x42 row 8 value 1
+10:02:13.434 selftest: guardatk left page 0x42 row 13 at 1: put back to 4
+10:02:13.434 features: page 0x42 row 13 value 4
+10:02:13.935 selftest: running mapblips
+10:02:13.936 features: page 0x42 row 1 value 0: Deleted 0 bodyguards
+10:02:13.936 features: page 0x5e row 1 value 1
+10:02:13.936 features: page 0x42 row 12 value 1
+10:02:13.936 features: page 0x42 row 0 value 0: Spawning 1 bodyguard(s)...
+10:02:13.982 features: object create fbf1dae41545b75d -> 1320b0048
+10:02:14.251 features: Bodyguard 1 ready f533780d4550159f:203806b1c1e86
+10:02:16.467 features: map blips: 3 in the blip pool, DOES_BLIP_EXIST says 3
+10:02:16.467 features: page 0x5e row 1 value 0
+10:02:16.491 features: blip release 11a0b: refs 1, after REMOVE_BLIP 0 (handle cleared), its maker's handler didn't have it, refs now 0, still in the pool
+10:02:16.491 features: blip release 2b813: refs 1, after REMOVE_BLIP 0 (handle cleared), its maker's handler didn't have it, refs now 0, still in the pool
+10:02:16.491 features: blip release 1b00d: refs 1, after REMOVE_BLIP 0 (handle cleared), its maker's handler didn't have it, refs now 0, still in the pool
+10:02:17.477 features: map blips: 0 in the blip pool, DOES_BLIP_EXIST says 0
+10:02:17.477 features: page 0x42 row 1 value 0: Deleted 1 bodyguards
+10:02:17.477 selftest: mapblips PASS blips with it on 3 (made 17), after off 0
+10:02:17.477 selftest: mapblips left page 0x5e row 1 at 0: put back to 1
+10:02:17.477 features: page 0x5e row 1 value 1
+10:02:17.987 selftest: running strip
+10:02:18.494 features: strip: 1 ped(s) queued (30 m)
+10:02:18.494 features: page 0xd2 row 8 value 0: Stripping 1 ped(s)
+10:02:18.517 features: strip f533780d4550159f: 19 items, 6 taken off; kept: Lashes Brows Category 3817131D Category 44925BFD Eyes Teeth Category F87BA513 Heads Hair Styles Brows Colour Category 2B7F9BC8 Weight Lashes Colour
+10:02:18.699 features: strip f533780d4550159f: applied 1 after 6 frames
+10:02:34.933 selftest: strip PASS clothing items before 6, after 0; requests applied 2 of 2
+10:02:35.453 selftest: running naked
+10:02:35.957 features: page 0x3e row 6 value 0: Taking clothes off
+10:02:36.008 features: strip f533780d4550159f: 52 items, 4 taken off; kept: Brows Category DAFC38D7 Lashes Colour Heads Category 44925BFD Category 533A38D4 Leg Hair Colour Category 7B51B7C8 Category 4DB1720B Category 2B7F9BC8
+10:02:36.271 features: strip f533780d4550159f: applied 1 after 5 frames
+10:02:52.619 selftest: naked PASS clothing items before 4, after 0; requests applied 3 of 3
+10:02:52.619 features: page 0x3e row 9 value 0: Undoing...
+10:02:52.668 features: outfit: op 7 item 00000000 cat 00000000 group -1: 0 of 0 out, 4 of 4 in
+10:02:52.876 features: outfit: applied 1 after 6 frames
+10:02:53.131 selftest: naked: dressed again by Undo: 4 clothing items
+10:02:53.637 selftest: running ready_outfit
+10:02:53.637 features: ready outfits (player): model key fbf1dae41545b75d, 128 outfits
+10:02:53.662 features: ready outfit 547648a4: request ae2449ef547648a4/ff030404
+10:02:53.867 features: ready outfit 547648a4 applied 1 after 6 frames
+10:02:54.173 selftest: ready_outfit PASS 128 outfits; #77 (547648a4): applied 1, worn 52 -> 36 items, changed 1
+10:02:54.199 features: outfit: op 7 item 00000000 cat 00000000 group -1: 8 of 8 out, 24 of 24 in
+10:02:54.349 features: outfit: applied 1 after 5 frames
+10:02:55.190 selftest: running body_shape
+10:02:55.195 features: outfit: apparel map 00006FFFF8D566C8: 27180 items in 4096 groups
+10:02:55.196 features: body shape: 52 worn, build tag 1c2b2213
+10:02:55.216 features: outfit: op 6 item 4515b980 cat 1e047664 group 10: 1 of 1 out, 1 of 1 in
+10:02:55.372 features: outfit: applied 1 after 2 frames
+10:02:55.425 features: heartbeat tick 17999, stage selftest_tick
+10:02:55.831 features: outfit: op 6 item 3d95302f cat 1e047664 group 10: 1 of 1 out, 1 of 1 in
+10:02:55.960 features: outfit: applied 1 after 4 frames
+10:02:56.271 selftest: body_shape PASS Build (10 items): 3d95302f -> 4515b980 worn 1, back to 3d95302f worn 1
+10:02:56.813 selftest: running outfit_presets
+10:02:56.813 features: page 0x3e row 0 value 20
+10:02:56.813 features: page 0x3e row 2 value 0: Saved to slot 20 (52 items)
+10:02:56.813 features: page 0x3e row 7 value 0: Dressing...
+10:02:56.843 features: random outfit: 52 worn, 21 categories (0 added), sex 0: 21 off, 21 on
+10:02:56.843 features: outfit: op 5 item 3d95302f cat 00000000 group -1: 21 of 21 out, 21 of 21 in
+10:02:57.069 features: outfit: applied 1 after 7 frames
+10:02:57.329 features: page 0x3e row 9 value 0: Undoing...
+10:02:57.355 features: outfit: op 7 item 3d95302f cat 00000000 group -1: 20 of 20 out, 21 of 21 in
+10:02:57.612 features: outfit: applied 1 after 7 frames
+10:02:57.844 features: page 0x3e row 7 value 0: Dressing...
+10:02:57.874 features: random outfit: 52 worn, 21 categories (0 added), sex 0: 21 off, 21 on
+10:02:57.874 features: outfit: op 5 item 3d95302f cat 00000000 group -1: 21 of 21 out, 21 of 21 in
+10:02:58.100 features: outfit: applied 1 after 7 frames
+10:02:58.359 features: page 0x3e row 3 value 0: Dressing (slot 20)...
+10:02:58.385 features: outfit: op 7 item 3d95302f cat 00000000 group -1: 19 of 19 out, 21 of 21 in
+10:02:58.619 features: outfit: applied 1 after 7 frames
+10:02:58.900 features: page 0x3e row 8 value 0: Dressing...
+10:02:58.925 features: outfit: op 3 item 3d95302f cat 00000000 group -1: 2 of 2 out, 0 of 0 in
+10:02:59.002 features: outfit: applied 1 after 1 frames
+10:02:59.442 features: page 0x3e row 0 value 1
+10:02:59.442 selftest: outfit_presets PASS 52 worn; saved 1, random changed 1, undo back 1, load back 1, no tattoos 1
+10:02:59.954 selftest: running clear_objects
+10:02:59.978 features: object create cc8b2ec5037e818d -> 1320b0098
+10:03:00.005 features: Spawned duffel
+10:03:02.467 features: page 0x56 row 0 value 30
+10:03:02.467 features: page 0x56 row 1 value 0
+10:03:02.467 features: page 0x56 row 2 value 0
+10:03:02.467 features: page 0x56 row 3 value 0
+10:03:02.467 features: page 0x56 row 4 value 1
+10:03:02.467 features: page 0x56 row 5 value 0: Clearing (0 vehicles, 0 peds, 0 animals so far)
+10:03:04.516 features: clear area done: 0 vehicles, 0 peds, 0 animals, 366 objects
+10:03:05.466 features: page 0x56 row 4 value 0
+10:03:05.466 selftest: clear_objects PASS 167 clearable objects within 30 m, 366 deleted, 154 left, duffel gone
+10:03:05.975 selftest: running esp_objects
+10:03:06.000 features: object create cc8b2ec5037e818d -> 1320b0010
+10:03:06.027 features: Spawned duffel
+10:03:08.494 features: page 0x1c row 19 value 100
+10:03:08.494 features: page 0x1c row 4 value 1
+10:03:09.498 features: page 0x1c row 4 value 0
+10:03:09.498 selftest: esp_objects PASS duffel spawned, 16 hash labels, its own shown
+10:03:10.014 selftest: running water
+10:03:10.014 features: page 0x24 row 0 value 0
+10:03:10.014 features: page 0x24 row 1 value 0
+10:03:10.014 features: page 0x24 row 0 value 20
+10:03:10.014 features: water level: 352 quads stretched over their cells, 61 spare quads into empty cells
+10:03:10.014 features: water level 20 m
+10:03:10.014 features: page 0x24 row 0 value 0
+10:03:10.014 features: water level: 352 quads and 61 cells put back
+10:03:10.014 features: water level 0 m
+10:03:10.014 features: page 0x24 row 1 value 3
+10:03:10.014 features: water look 3, wave 0: entry 45c49d82 rewritten
+10:03:10.014 features: page 0x24 row 1 value 0
+10:03:10.014 features: water look: entry 45c49d82 and the weather keys put back
+10:03:10.014 features: page 0x24 row 0 value 0
+10:03:10.014 features: page 0x24 row 1 value 0
+10:03:10.014 selftest: water PASS level 20 -> 20.0 (352 quads stretched, 61 cells), 0 -> 0.0, put back 1; look: entry found, weather 124 key ab6497ba -> 45c49d82 -> ab6497ba
+10:03:10.559 selftest: running gore
+10:03:10.559 features: page 0xd3 row 5 value 0
+10:03:10.559 features: blood & gore: globals back (1.00 1.00 0 0)
+10:03:10.559 features: page 0xd3 row 5 value 1
+10:03:10.559 features: blood & gore mode 1: 0.01, bytes 1 (were 1.00 1.00 0 0)
+10:03:10.559 features: page 0xd3 row 5 value 2
+10:03:10.559 features: blood & gore: globals back (1.00 1.00 0 0)
+10:03:10.560 features: blood & gore mode 2: 2.00, bytes 0 (were 1.00 1.00 0 0)
+10:03:10.560 features: page 0xd3 row 5 value 0
+10:03:10.560 features: blood & gore: globals back (1.00 1.00 0 0)
+10:03:10.560 selftest: gore PASS game 1.00 1.00 0 0; no blood 1, extra gore 1, back 1
+10:03:11.078 selftest: running fly_ufo
+10:03:11.078 features: page 0xbe row 4 value 1: Fly UFO: spawning the heli...
+10:03:11.104 features: ufo on
+10:03:11.279 features: vehicle create 964e35f77d2e6f77 -> 1320b0010
+10:03:11.726 features: ufo: heli f533780d4550159f
+10:03:12.002 features: warp into model 964e35f77d2e6f77
+10:03:12.030 features: ufo: prop create -> 1320b03f8
+10:03:12.030 features: tracker 6cfddd3e removed from f533780d4550159f
+10:03:12.055 features: ufo attached f533780d4550159f to heli f533780d4550159f
+10:03:12.095 selftest: fly_ufo: state 4 after 1 s, attached 1
+10:03:12.095 features: page 0xbe row 4 value 0: Fly UFO off
+10:03:12.143 features: ufo off (st 4): row off
+10:03:13.611 selftest: fly_ufo PASS attached 1, after off: state 0, UFO gone
+10:03:14.111 selftest: running vfx_patches
+10:03:14.111 features: vx: 0x496ab6 written
+10:03:14.111 features: vx: 0x496b51 written
+10:03:14.111 features: page 0xc0 row 4 value 1: No vignette on
+10:03:14.111 features: vx: 0x496ab6 put back
+10:03:14.112 features: vx: 0x496b51 put back
+10:03:14.112 features: page 0xc0 row 4 value 0: No vignette off
+10:03:14.112 features: vx: 0x162fa9a written
+10:03:14.112 features: vx: 0x162faa2 written
+10:03:14.112 features: vx: 0x162fac9 written
+10:03:14.112 features: vx: 0x162fadb written
+10:03:14.112 features: vx: 0x162fbb8 written
+10:03:14.112 features: vx: 0x162fbc6 written
+10:03:14.112 features: page 0xc0 row 2 value 1: No dark edges on
+10:03:14.112 features: vx: 0x162fa9a put back
+10:03:14.112 features: vx: 0x162faa2 put back
+10:03:14.112 features: vx: 0x162fac9 put back
+10:03:14.112 features: vx: 0x162fadb put back
+10:03:14.112 features: vx: 0x162fbb8 put back
+10:03:14.112 features: vx: 0x162fbc6 put back
+10:03:14.112 features: page 0xc0 row 2 value 0: No dark edges off
+10:03:14.112 features: vx: 0x494f2d written
+10:03:14.112 features: vx: 0x494fb1 written
+10:03:14.112 features: page 0xc0 row 6 value 1: No lens flare on
+10:03:14.112 features: vx: 0x494f2d put back
+10:03:14.112 features: vx: 0x494fb1 put back
+10:03:14.112 features: page 0xc0 row 6 value 0: No lens flare off
+10:03:14.112 features: vx: 0x494f2d written
+10:03:14.112 features: vx: 0x494fd7 written
+10:03:14.112 features: page 0xc0 row 1 value 1: No Bloom on
+10:03:14.112 features: vx: 0x494f2d put back
+10:03:14.112 features: vx: 0x494fd7 put back
+10:03:14.113 features: page 0xc0 row 1 value 0: No Bloom off
+10:03:14.113 features: vx: 0x578689e written
+10:03:14.113 features: vx: 0x57869ae written
+10:03:14.113 features: vx: motion blur 0.200 0.200 -> 0
+10:03:14.113 features: page 0xc0 row 3 value 1: No motion blur on
+10:03:14.113 features: vx: 0x578689e put back
+10:03:14.113 features: vx: 0x57869ae put back
+10:03:14.113 features: page 0xc0 row 3 value 0: No motion blur off
+10:03:14.113 features: vx: 0x123aeb2 written
+10:03:14.113 features: vx: depth of field object 15bdf3210 mode 2 -> 0
+10:03:14.113 features: page 0xc0 row 5 value 1: No depth of field on
+10:03:14.113 features: vx: 0x123aeb2 put back
+10:03:14.113 features: page 0xc0 row 5 value 0: No depth of field off
+10:03:14.113 features: vx: 0x2213036 written
+10:03:14.113 features: vx: region flags 0x1002 -> 0x1002
+10:03:14.113 features: page 0xc0 row 11 value 1: Uncensored on
+10:03:14.113 features: vx: 0x2213036 put back
+10:03:14.113 features: page 0xc0 row 11 value 0: Uncensored off
+10:03:14.113 selftest: vfx_patches PASS 7 of 7 look rows patched and put back
+10:03:14.613 selftest: running view_cam
+10:03:14.613 features: page 0x60 row 0 value 65
+10:03:14.638 features: fov on: cam 613, FOV row 65, driving camera 0, fov 66.7
+10:03:16.132 features: page 0x60 row 1 value 0: FOV back to the game's
+10:03:16.159 features: fov off (rows back to game)
+10:03:17.147 selftest: view_cam PASS FOV 65: camera rendering 1; Reset FOV: row 50, camera 0
+10:03:17.648 selftest: running media
+10:03:17.648 selftest: media PASS sounds 68 blips 1609 animated 36, boot_flow: 43 textures, first img://-7516685272691561867/1897710456 (1024x2048   boot_flow, 1024x2048), select sound played, 
+10:03:18.171 selftest: running lang
+10:03:18.172 lang: 1 translation(s) without the menu's name (Leonida, AlexZero...) left in English
+10:03:18.173 lang: 2 texts (45 bytes)
+10:03:18.174 lang: language.json: not valid JSON at line 1, column 7 (menu stays English)
+10:03:18.174 lang: language.json res -86
+10:03:18.174 lang: language.json res -2
+10:03:18.174 selftest: lang PASS loaded 2 (texts loaded: 2): God mode -> Tryb boga, Leonida blue -> Leonida blue, Heal -> Lećé (b), bad file -86 (language.json is not valid JSON (loader.log)
+10:03:18.174 selftest: lang_info PASS info row 1: "no language.json: English" (state "no language.json: English")
+10:03:18.717 selftest: running weap_putback
+10:03:18.717 features: page 0xdc row 0 value 0: Weapons given
+10:03:21.263 features: page 0xdc row 1 value 0: Putting weapons back...
+10:03:21.419 weap put back: 1 of 37 items (kept 0)
+10:03:21.761 features: page 0xdc row 2 value 0: Press again to remove all weapons you own and their ammo
+10:03:21.761 selftest: weap_putback PASS 37 items, holstered guns 1 -> 0, put back 1; Remove all one press armed only 1
+10:03:22.316 selftest: running norecoil
+10:03:22.316 features: page 0xdd row 9 value 1
+10:03:22.316 features: page 0xdd row 10 value 1
+10:03:22.343 no recoil: record 588d49f4 at 0000000167878530 (vtable image+0x6640b18) +0x30 = 4 (recoil)
+10:03:22.343 no recoil: record 9b40cfec at 0000000167878570 (vtable image+0x6640b18) +0x30 = 4 (recoil)
+10:03:22.343 no recoil: record b1466f77 at 0000000167878630 (vtable image+0x6640b18) +0x30 = 4 (recoil)
+10:03:22.343 no recoil: record e9008ddd at 00000001678784F0 (vtable image+0x6640b18) +0x30 = 4 (recoil)
+10:03:22.343 no recoil: record 25e81695 at 0000000167878470 (vtable image+0x6640b18) +0x30 = 4 (recoil)
+10:03:22.343 no recoil: record d6187df6 at 00000001678785F0 (vtable image+0x6640b18) +0x30 = 4 (recoil)
+10:03:22.343 no recoil: record ec4b1c5e at 0000000167878370 (vtable image+0x6640b18) +0x30 = 5 (recoil)
+10:03:22.343 no recoil: record 82065ddf at 0000000167878330 (vtable image+0x6640b18) +0x30 = 4 (recoil)
+10:03:22.343 no recoil: record e1233cf9 at 0000000167878670 (vtable image+0x6640b18) +0x30 = 4 (recoil)
+10:03:22.343 no recoil: record 9c63898a at 0000000167878E70 (vtable image+0x6640b18) +0x30 = 7 (recoil)
+10:03:22.343 no recoil: record d4c691cb at 0000000167877B30 (vtable image+0x6640b18) +0x30 = 5 (sway)
+10:03:22.734 features: page 0xdd row 9 value 0
+10:03:22.734 features: page 0xdd row 10 value 0
+10:03:22.759 no recoil: record 588d49f4 +0x30 back to 4
+10:03:22.759 no recoil: record 9b40cfec +0x30 back to 4
+10:03:22.759 no recoil: record b1466f77 +0x30 back to 4
+10:03:22.759 no recoil: record e9008ddd +0x30 back to 4
+10:03:22.759 no recoil: record 25e81695 +0x30 back to 4
+10:03:22.760 no recoil: record d6187df6 +0x30 back to 4
+10:03:22.760 no recoil: record ec4b1c5e +0x30 back to 5
+10:03:22.760 no recoil: record 82065ddf +0x30 back to 4
+10:03:22.760 no recoil: record e1233cf9 +0x30 back to 4
+10:03:22.760 no recoil: record 9c63898a +0x30 back to 7
+10:03:22.760 no recoil: record d4c691cb +0x30 back to 5
+10:03:23.149 selftest: norecoil PASS 11 of 11 records found, 11 zeroed, 11 put back
+10:03:23.651 selftest: running pv_list
+10:03:24.484 pv coords blip 1b011 at 1648,2258
+10:03:24.485 pv slot 0: vehicle f533780d4550159f blip 1b011
+10:03:24.485 features: page 0x25 row 46 value 0
+10:03:25.701 selftest: pv_list: row 0 "vehicle" of 1
+10:03:26.572 features: warp into model 964e35f77d2e6f77
+10:03:26.572 features: page 0x10 row 0 value 3866624: Into your vehicle
+10:03:29.107 pv removed (again): blip 1b011
+10:03:29.107 features: page 0x25 row 46 value 0: No longer a personal vehicle
+10:03:29.107 selftest: pv_list PASS listed 1 (row 0), back in the car after picking it 1
+10:03:29.613 selftest: running cashbag
+10:03:29.614 features: page 0x5d row 1 value 1000
+10:03:29.614 features: cash bag request $1000 model cc8b2ec5037e818d
+10:03:29.614 features: page 0x5d row 2 value 0: Stash bag: $1000
+10:03:29.642 features: cash bag create cc8b2ec5037e818d -> 1320b0048
+10:03:29.693 features: cash bag 7 out: $1000 (f533780d4550159f)
+10:03:33.688 features: cash bag 7 taken: $1000
+10:03:33.689 features: money add cash $1000 (inventory 3221225475): txn 510000
+10:03:33.689 features: cash bag pay $1000: $1000 added
+10:03:37.684 features: page 0xd4 row 3 value 1: Money rain on
+10:03:37.735 features: cash bag create cc8b2ec5037e818d -> 1320b0088
+10:03:37.761 features: cash bag 7 out: $1000 (f533780d4550159f)
+10:03:39.278 features: cash bag create cc8b2ec5037e818d -> 1320b0048
+10:03:39.305 features: cash bag 6 out: $1000 (f533780d4550159f)
+10:03:40.772 features: cash bag create cc8b2ec5037e818d -> 1320b0010
+10:03:40.800 features: cash bag 5 out: $1000 (f533780d4550159f)
+10:03:42.314 features: cash bag create cc8b2ec5037e818d -> 1320b0010
+10:03:42.341 features: cash bag 4 out: $1000 (f533780d4550159f)
+10:03:43.707 features: page 0xd4 row 3 value 0: Money rain off
+10:03:43.708 features: page 0x5d row 1 value 1000
+10:03:43.708 selftest: cashbag PASS bag out 1, taken 1, paid $1000, cash 0 -> 1000, money rain bags 4
+10:03:44.226 selftest: running cons_hand
+10:03:44.226 selftest: cons_hand: weapon in hand 5595784f, holstering
+10:03:45.042 features: page 0x63 row 1 value 0
+10:03:45.043 features: page 0x63 row 2 value 1
+10:03:45.043 features: inv give 9323dac4 x2: txn 0 (refused), have 1 -> 1 (inv 000000014E0787F0, [+0x198] 000000014E0787F0)
+10:03:45.043 features: inv give 9323dac4: item database entry 0000000C166DAE60 (known item, the inventory had no place for it)
+10:03:45.043 features: page 0x66 row 0 value 0: Refused by game
+10:03:45.400 features: cons use 9323dac4: have 1 can 0 info 0 tree 208050a0 hand 1 start 0
+10:03:52.639 selftest: cons_hand: Ground with item 1 (ef98fd0e), prop a9a064b14966fe3a
+10:03:52.639 features: page 0x63 row 1 value 1
+10:03:52.639 features: cons drop ef98fd0e: model a9a064b14966fe3a queued 1
+10:03:52.639 features: page 0x66 row 1 value 0: Spawning Consumable...
+10:03:53.051 features: object create a9a064b14966fe3a -> 1320b0048
+10:03:53.077 features: Spawned Consumable
+10:03:56.168 features: heartbeat tick 19799, stage selftest_tick
+10:03:56.666 selftest: cons_hand: ground prop listed 1, still there 1
+10:03:56.666 features: page 0x63 row 1 value 0
+10:03:56.666 features: inv give a97b9828 x2: txn 520000, have 2 -> 4 (inv 000000014E0787F0, [+0x198] 000000014E0787F0)
+10:03:56.666 features: cons carry a97b9828: model 669133015ee23d27 known 1 queued 1
+10:03:56.667 features: page 0x67 row 9 value 0: Spawning Six-pack...
+10:03:56.919 features: object create 669133015ee23d27 -> 1320b0140
+10:03:56.943 features: Spawned Six-pack
+10:03:56.943 features: cons carry a97b9828: prop f533780d4550159f config 54715e90
+10:03:57.025 features: cons carry a97b9828: task config 54715e90 loaded 1 slot e4b1cf68 flags 8
+10:04:03.693 features: page 0x63 row 2 value 0
+10:04:03.693 features: page 0x63 row 1 value 0
+10:04:03.694 selftest: cons_hand FAIL use start 0 running 0, ground prop a9a064b14966fe3a dropped 1, six-pack carry task 1
+10:04:04.212 selftest: running softswap
+10:04:04.212 features: player model: model map / store code as expected
+10:04:04.239 features: model change: Activewear Casual (M) loaded with 24972 ms left, create -> 1320b02f0
+10:04:04.849 features: model change: Model: Activewear Casual (M)
+10:04:05.273 features: soft swap voice: info +174 (4 B) 6844780a -> 72b3ff4
+10:04:05.273 features: soft swap voice: info +17c (4 B) 0 -> 9a842847
+10:04:05.273 features: soft swap ON: Jason fbf1dae41545b75d -> body 323ea959daf6d5c
+10:04:05.273 features: soft swap ON: map slot 177087f78 b00122e -> b000b6c, info 13520f940 +0x60 323ea959daf6d5c -> fbf1dae41545b75d, protagonist info 13532b680
+10:04:05.273 features: page 0xd5 row 6 value 1: Soft swap ON for Jason: now load a save
+10:04:06.091 features: page 0xd5 row 7 value 1: Keeps the model's walk & voice
+10:04:06.091 features: page 0xd5 row 7 value 0: Takes the protagonist's voice
+10:04:06.091 features: soft swap undo: map slot 177087f78 b000b6c -> b00122e, info 13520f940 +0x60 fbf1dae41545b75d -> 323ea959daf6d5c
+10:04:06.091 features: soft swap off: Jason
+10:04:06.091 features: page 0xd5 row 6 value 0: Soft swap Jason off (load your save)
+10:04:06.907 features: soft swap refused: Lucia not found: change model from her (info 13520f940 +0x60 323ea959daf6d5c, model 323ea959daf6d5c)
+10:04:06.907 features: page 0xd5 row 5 value 1: Soft swap: Lucia not found: change model from her
+10:04:06.907 features: page 0x13 row 3 value 0: Character restored
+10:04:06.908 selftest: softswap PASS Jason: on 1, slot -> body idx 1, GET_ENTITY_MODEL = protagonist 1; off: slot + model back 1; Lucia row refused (Jason off (load your save))
+10:04:07.410 selftest: running lock_outfit
+10:04:07.410 features: page 0x13 row 9 value 0
+10:04:07.410 features: page 0x13 row 9 value 1
+10:04:07.432 features: lock outfit: look stored (50 items, hash 412593dd)
+10:04:09.955 features: random outfit: 50 worn, 21 categories (0 added), sex 0: 20 off, 20 on
+10:04:09.956 features: outfit: op 5 item 3d95302f cat 00000000 group -1: 20 of 20 out, 19 of 20 in
+10:04:10.145 features: outfit: applied 1 after 7 frames
+10:04:10.457 features: lock outfit: the game changed the look (412593dd -> d62bc60a)
+10:04:10.457 features: lock outfit: its own look back (50 items, try 1)
+10:04:10.481 features: outfit: op 7 item 3d95302f cat 00000000 group -1: 19 of 19 out, 20 of 20 in
+10:04:10.673 features: outfit: applied 1 after 7 frames
+10:04:10.939 features: page 0x13 row 9 value 0
+10:04:10.939 selftest: lock_outfit PASS 50 worn: stored 1, changed 1, lock put it back 1 (1 restores)
+10:04:11.453 selftest: running animal_attack
+10:04:11.453 selftest: animal_attack: changing to American Foxhound (Loading American Foxhound...), in a vehicle 0
+10:04:11.479 features: model change: American Foxhound loaded with 24975 ms left, create -> 1320b0010
+10:04:12.168 features: model change: Model: American Foxhound
+10:04:12.536 selftest: animal_attack: target f533780d4550159f (was 4 m away) put 4 m in front
+10:04:13.340 features: page 0x13 row 5 value 1
+10:04:13.364 features: animal attack f533780d4550159f at 40 dm: dog, dict 84fc10a2, from the front; charge given, target health 115
+10:04:15.432 features: animal charge reached it at 34 dm after 2066 ms
+10:04:16.690 features: animal clips 84fc10a2/d043287d on player, 58fbeb8e on target (dog, front) at 24 dm
+10:04:17.733 features: animal bite at 1040 ms phase 27%: health 115 -> 0 (now 0)
+10:04:20.320 features: animal attack end (clip done) after 6953 ms
+10:04:20.529 features: page 0x13 row 5 value 1
+10:04:20.530 features: page 0x13 row 3 value 0: Character restored
+10:04:20.530 selftest: animal_attack PASS American Foxhound (dog): ended 1, bit 1, target health 115 -> 0
+10:04:21.037 features: page 0x4b row 0 value 1412: Spawning Activewear Casual (M)...
+10:04:21.037 selftest: no ped near for opresets_nearest, spawning Activewear Casual (M)
+10:04:21.062 features: object create 0323ea959daf6d5c -> 1320b0000
+10:04:21.368 features: Spawned Activewear Casual (M)
+10:04:21.554 selftest: running opresets_nearest
+10:04:21.555 features: outfit presets test: file backed up
+10:04:21.555 features: page 0x3e row 0 value 20
+10:04:21.555 features: page 0x3e row 2 value 0: Saved to slot 20 (50 items)
+10:04:21.555 features: page 0x3e row 4 value 0: Slot 20 cleared
+10:04:21.556 features: outfit presets test: file put back
+10:04:21.556 features: page 0x3e row 0 value 1
+10:04:21.556 features: page 0x3e row 11 value 0: Dressing the nearest ped...
+10:04:21.589 features: random outfit: 26 worn, 13 categories (0 added), sex 0: 12 off, 12 on
+10:04:21.589 features: outfit: op 5 item 3d95302f cat 00000000 group -1: 12 of 12 out, 12 of 12 in
+10:04:21.793 features: outfit: applied 1 after 7 frames
+10:04:22.061 features: page 0x3e row 12 value 0: Dressing the nearest ped...
+10:04:22.088 features: outfit: op 3 item 3d95302f cat 00000000 group -1: 1 of 1 out, 0 of 0 in
+10:04:22.170 features: outfit: applied 1 after 2 frames
+10:04:22.572 selftest: opresets_nearest PASS slot cleared 1; nearest ped (26 worn): random changed 1, no tattoos 1
+10:04:22.599 features: outfit: op 7 item 3d95302f cat 00000000 group -1: 12 of 12 out, 13 of 13 in
+10:04:22.812 features: outfit: applied 1 after 7 frames
+10:04:23.079 selftest: running opresets_them
+10:04:23.110 features: random outfit: 35 worn, 14 categories (0 added), sex 1: 11 off, 11 on
+10:04:23.110 features: outfit: op 5 item 3d95302f cat 00000000 group -1: 11 of 11 out, 11 of 11 in
+10:04:23.346 features: outfit: applied 1 after 8 frames
+10:04:23.585 features: outfit presets test: file backed up
+10:04:23.585 features: page 0x3e row 0 value 20
+10:04:23.585 features: page 0x3e row 15 value 0: Dressing them (slot 20)...
+10:04:23.610 features: outfit: op 7 item 3d95302f cat 00000000 group -1: 11 of 11 out, 11 of 11 in
+10:04:23.852 features: outfit: applied 1 after 8 frames
+10:04:24.096 features: outfit presets test: file put back
+10:04:24.096 features: page 0x3e row 0 value 1
+10:04:24.096 selftest: opresets_them PASS 35 worn: random on them changed 1, slot loaded on them back 1
+10:04:24.600 selftest: running vcust
+10:04:24.600 features: page 0x5a row 3 value 1
+10:04:24.627 features: vehicle create 53a3f4ae497e0c3b -> 1320b0000
+10:04:24.997 features: warp into model 53a3f4ae497e0c3b
+10:04:24.998 features: Spawned Emerus
+10:04:25.205 vparts: part list cached, 52783 parts
+10:04:25.207 vparts: customize mode 1: 29 slots picked, 27 parts put on, paint 26822664
+10:04:25.207 vparts: spawn customized: 27 parts put on
+10:04:26.627 selftest: vcust: slot Body kit picked 399ebf85, was 00000000, now 00000000, mount 658: a pack: the game fits its 4 member parts instead (3 of them on now)
+10:04:26.627 selftest: vcust: slot Exhaust picked 8528f748, was 00000000, now 064f7647, mount 544: another queued part took the slot
+10:04:26.627 selftest: vcust: slot Lights roof picked 272b7307, was 00000000, now 00000000, mount 140: its mount is held
+10:04:26.628 selftest: vcust: slot Engine picked 11edcf6b, was 00000000, now ad4b8624, mount 74: another queued part took the slot
+10:04:26.628 selftest: vcust: slot Transmission picked 31ca7ef5, was 00000000, now fb581211, mount 9: another queued part took the slot
+10:04:26.628 features: page 0x5a row 3 value 0
+10:04:26.628 selftest: vcust PASS picked 29 slots, 24 fitted now (put on 27); 3 taken by another queued part, 1 mount held, 1 packs, 0 not put on
+10:04:26.628 selftest: vcust left page 0x5a row 1 at 0: put back to 1
+10:04:26.628 features: page 0x5a row 1 value 1
+10:04:27.138 selftest: running vcustomize
+10:04:27.166 features: vehicle create 53a3f4ae497e0c3b -> 1320b0000
+10:04:27.728 features: warp into model 53a3f4ae497e0c3b
+10:04:27.729 features: Spawned Emerus
+10:04:29.685 vparts: Customize: 32 slots in 7 categories
+10:04:29.687 vparts: Customize slot 0: 502 parts
+10:04:29.687 vparts: Customize: slot Rims 568675d0 -> 3668b49b
+10:04:29.687 selftest: vcustomize: 32 slots, slot Rims: 502 parts, fitting 3668b49b (Rim Highend 8) over 568675d0
+10:04:30.487 vparts: Customize slot -1: 18 parts
+10:04:30.487 features: page 0x25 row 38 value 1
+10:04:30.487 vparts: Customize: 111 slots in 7 categories
+10:04:30.487 features: page 0x25 row 38 value 0
+10:04:30.487 selftest: vcustomize PASS 32 slots in 7 categories; picked part 3668b49b fitted 1; styles 18 (model 18); All parts: 111 slots
+10:04:30.487 selftest: vcustomize left page 0x5a row 1 at 0: put back to 1
+10:04:30.487 features: page 0x5a row 1 value 1
+10:04:30.993 selftest: running vmaxnb
+10:04:31.021 features: vehicle create 53a3f4ae497e0c3b -> 1320b0000
+10:04:31.050 features: warp into model 53a3f4ae497e0c3b
+10:04:31.051 features: Spawned Emerus
+10:04:33.030 features: page 0x25 row 37 value 0
+10:04:33.060 vparts: customize mode 2: 4 slots picked, 9 parts put on, paint e99c8fa2
+10:04:33.088 vparts: customize mode 2: 19 slots picked, 23 parts put on, paint e99c8fa2
+10:04:33.116 vparts: customize mode 2: 4 slots picked, 10 parts put on, paint e99c8fa2
+10:04:33.145 vparts: customize mode 2: 4 slots picked, 10 parts put on, paint e99c8fa2
+10:04:33.175 vparts: customize mode 2: 25 slots picked, 28 parts put on, paint e99c8fa2
+10:04:33.205 vparts: customize mode 2: 25 slots picked, 29 parts put on, paint e99c8fa2
+10:04:33.234 vparts: customize mode 2: 17 slots picked, 23 parts put on, paint e99c8fa2
+10:04:33.263 vparts: customize mode 2: 22 slots picked, 27 parts put on, paint e99c8fa2
+10:04:33.292 vparts: customize mode 2: 25 slots picked, 29 parts put on, paint e99c8fa2
+10:04:33.321 vparts: customize mode 2: 22 slots picked, 28 parts put on, paint e99c8fa2
+10:04:33.351 vparts: customize mode 2: 27 slots picked, 31 parts put on, paint e99c8fa2
+10:04:33.379 vparts: customize mode 2: 26 slots picked, 30 parts put on, paint e99c8fa2
+10:04:33.407 vparts: customize mode 2: 8 slots picked, 14 parts put on, paint e99c8fa2
+10:04:33.435 vparts: customize mode 2: 7 slots picked, 13 parts put on, paint e99c8fa2
+10:04:33.465 vparts: customize mode 2: 27 slots picked, 31 parts put on, paint e99c8fa2
+10:04:33.493 vparts: customize mode 2: 25 slots picked, 27 parts put on, paint e99c8fa2
+10:04:33.520 vparts: customize mode 2: 25 slots picked, 29 parts put on, paint e99c8fa2
+10:04:33.551 vparts: customize mode 2: 25 slots picked, 31 parts put on, paint e99c8fa2
+10:04:33.581 vparts: customize mode 2: 25 slots picked, 29 parts put on, paint e99c8fa2
+10:04:33.610 vparts: customize mode 2: 29 slots picked, 32 parts put on, paint e99c8fa2
+10:04:33.639 vparts: customize mode 2: 29 slots picked, 32 parts put on, paint e99c8fa2
+10:04:33.669 vparts: customize mode 2: 17 slots picked, 23 parts put on, paint e99c8fa2
+10:04:33.698 vparts: customize mode 2: 29 slots picked, 19 parts put on, paint e99c8fa2
+10:04:33.726 max out nearby: 23 cars
+10:04:34.057 selftest: vmaxnb FAIL 23 cars maxed out; mine: chrome 3/3, performance 3/4
+10:04:34.057 selftest: vmaxnb left page 0x5a row 1 at 0: put back to 1
+10:04:34.057 features: page 0x5a row 1 value 1
+10:04:34.580 selftest: running handling_mem
+10:04:35.407 features: page 0x2d row 9 value 0
+10:04:35.731 handling: Engine power 200 on 000000017CCBAC00 (1 values, 692.000 -> 1384.000)
+10:04:35.731 features: page 0x2d row 0 value 200
+10:04:36.032 handling: Ride height 10 on 000000017E5D4800 (2 values, -0.030 -> 0.070)
+10:04:36.032 features: page 0x2d row 6 value 10
+10:04:36.354 handling: Brake force 200 on 0000000179F0C530 (1 values, 0.490 -> 0.979)
+10:04:36.354 features: page 0x2d row 1 value 200
+10:04:36.354 handling: Handbrake 200 on 0000000179F0C530 (1 values, 0.360 -> 0.720)
+10:04:36.354 features: page 0x2d row 2 value 200
+10:04:36.354 handling: Grip 200 on 0000000179F0C530 (2 values, 2.510 -> 5.020)
+10:04:36.354 features: page 0x2d row 3 value 200
+10:04:36.355 handling: Slide grip 200 on 0000000179F0C530 (2 values, 2.120 -> 4.240)
+10:04:36.355 features: page 0x2d row 4 value 200
+10:04:36.355 handling: Mass 200 on 0000000177D0D600 (1 values, 1465.000 -> 2930.000)
+10:04:36.355 features: page 0x2d row 5 value 200
+10:04:36.355 handling: Steering lock 150 on 0000000179F0C530 (1 values, 0.690 -> 1.035)
+10:04:36.355 features: page 0x2d row 7 value 150
+10:04:36.682 handling: Engine power restored on 000000017CCBAC00 (692.000)
+10:04:36.682 handling: Brake force restored on 0000000179F0C530 (0.490)
+10:04:36.682 handling: Handbrake restored on 0000000179F0C530 (0.360)
+10:04:36.682 handling: Grip restored on 0000000179F0C530 (2.510)
+10:04:36.682 handling: Slide grip restored on 0000000179F0C530 (2.120)
+10:04:36.682 handling: Mass restored on 0000000177D0D600 (1465.000)
+10:04:36.682 handling: Ride height restored on 000000017E5D4800 (-0.030)
+10:04:36.682 handling: Steering lock restored on 0000000179F0C530 (0.690)
+10:04:36.682 features: page 0x2d row 9 value 0
+10:04:37.006 selftest: handling_mem PASS engine power 692.000 -> x2 1384.000 -> reset 692.000; ride height -0.030 -> +0.1 0.070 -> reset -0.030
+10:04:37.006 selftest: handling_more: x2 (Steering lock x1.5), then Reset; Brake force 0.490 -> 0.979 -> 0.490; Handbrake 0.360 -> 0.720 -> 0.360; Grip 2.510 -> 5.020 -> 2.510; Slide grip 2.120 -> 4.240 -> 2.120; Mass 1465.000 -> 2930.000 -> 1465.000; Steering lock 0.690 -> 1.035 -> 0.690
+10:04:37.006 selftest: handling_more PASS 6 of 6 read back scaled and restored (Brake force, Handbrake, Grip, Slide grip, Mass, Steering lock)
+10:04:37.506 selftest: running make_pv
+10:04:38.326 pv coords blip 14c0c at 1645,2268
+10:04:38.326 pv slot 0: vehicle f533780d4550159f blip 14c0c
+10:04:38.326 features: page 0x25 row 46 value 0
+10:04:38.652 pv removed (again): blip 14c0c
+10:04:38.652 features: page 0x25 row 46 value 0: No longer a personal vehicle
+10:04:38.975 selftest: make_pv PASS blip 14c0c made 1 (in pool), again removed 1, pool now 0
+10:04:39.475 selftest: running notify_game
+10:04:39.475 selftest: notify_game PASS help 1 ticker 1 toast id 36 banner id 37 central id 38 objective 1 ("Leonida self-test objective") clear 1
+10:04:39.997 selftest: running menu_sound
+10:04:39.997 selftest: menu_sound PASS sound 0x45021b6f played through image+0x1d28d60
+10:04:40.516 selftest: running clouds
+10:04:40.516 features: page 0x1e row 3 value 0
+10:04:40.516 features: page 0x1e row 3 value 3
+10:04:40.516 features: page 0x1e row 3 value 0
+10:04:40.516 selftest: clouds PASS weather 124 of 168: clouds 16c0dd9e0 -> 16c0dd9e0 (want 16c0dd9e0) -> 16c0dd9e0, 2 entries set
+10:04:41.043 selftest: running entplace
+10:04:41.043 features: page 0x5c row 1 value 0: Deleted 0
+10:04:41.043 features: page 0x5c row 2 value 0: Deleted 3
+10:04:41.043 features: page 0x41 row 0 value 0: Spawning Bike ramp...
+10:04:41.073 features: object create 54fb846b4b7d7821 -> 1320b0000
+10:04:41.102 features: Spawned Bike ramp
+10:04:41.555 features: page 0x5f row 1 value 200
+10:04:41.555 features: page 0x5f row 6 value 90
+10:04:42.160 selftest: entplace PASS x 1645.64 -> 1647.64 (want +2), y 2271.47 -> 2271.47, yaw read back 1.57
+10:04:42.161 features: page 0x5c row 1 value 0: Deleted 1
+10:04:42.685 selftest: running entattach
+10:04:42.686 features: page 0x5c row 1 value 0: Deleted 0
+10:04:42.686 features: page 0x5c row 2 value 0: Deleted 0
+10:04:42.686 features: page 0x41 row 0 value 0: Spawning Bike ramp...
+10:04:42.714 features: object create 54fb846b4b7d7821 -> 1320b0000
+10:04:42.741 features: Spawned Bike ramp
+10:04:43.190 features: entity: attach took (PS5 cells)
+10:04:43.190 features: entity: attach to 1 bone 0 (-1) col 0 off 0 0 0
+10:04:43.190 features: page 0x62 row 0 value 1
+10:04:43.804 features: page 0x62 row 3 value 0: Detached
+10:04:44.408 features: entity: attach took (PS5 cells)
+10:04:44.408 features: entity: attach to 1 bone 0 (-1) col 0 off 0 0 0
+10:04:44.408 features: page 0x62 row 0 value 1
+10:04:45.033 features: entity: 1 spooner props on the player deleted
+10:04:45.033 features: page 0x62 row 4 value 0: 1 spooner props on the player deleted
+10:04:45.636 selftest: entattach PASS attached to me 1, after Detach 0, removed by "stuck on me" 1
+10:04:45.636 features: page 0x5c row 1 value 0: Deleted 0
+10:04:46.144 selftest: running entanim
+10:04:46.144 features: page 0x5c row 1 value 0: Deleted 0
+10:04:46.144 features: page 0x5c row 2 value 0: Deleted 0
+10:04:46.144 features: page 0x41 row 0 value 0: Spawning Bike ramp...
+10:04:46.173 features: object create 54fb846b4b7d7821 -> 1320b0000
+10:04:46.202 features: Spawned Bike ramp
+10:04:47.273 selftest: entanim PASS Play on 5 -> 1 target(s) (the entity 1), Play on 6 -> 0 of 0 spawned peds
+10:04:47.273 features: page 0x5c row 1 value 0: Deleted 1
+10:04:47.802 selftest: running entoutfit
+10:04:47.802 selftest: entoutfit PASS entity page 11 rows (Worn first 1, -> 0x1a, 0x19 arg 0), player page 13 rows, target the player 1
+10:04:48.325 features: page 0x4b row 0 value 1412: Spawning Activewear Casual (M)...
+10:04:48.325 selftest: no ped near for animsync, spawning Activewear Casual (M)
+10:04:48.355 features: heartbeat tick 21599, stage selftest_tick
+10:04:48.355 features: object create 0323ea959daf6d5c -> 1320b0000
+10:04:49.075 features: Spawned Activewear Casual (M)
+10:04:49.349 selftest: running animsync
+10:04:49.349 features: anim sync: mine fede5fb8/00000000, partner fede5fb8/00000000
+10:04:49.349 selftest: animsync: first "Sync: now pick the partner's animation", second ""
+10:04:49.472 features: anims: clip names at clip +0x28
+10:04:49.472 features: anim fede5fb8: clip 0 -> 44e21c90 "base" (1 clips)
+10:04:49.473 features: anim fede5fb8/44e21c90 facial 0 on 1
+10:04:49.504 features: anim sync: partner fede5fb8/44e21c90 on 1
+10:04:49.848 selftest: animsync PASS pick flow 1, mine on me 1, partner's on the nearest ped 1
+10:04:50.353 selftest: running settings34
+10:04:50.353 features: page 0x34 row 18 value 2: Open menu: D-pad Up + RB
+10:04:50.353 features: page 0x34 row 19 value 3: Open menu: D-pad Up + X
+10:04:50.353 features: page 0x34 row 18 value 0: Open menu: D-pad Right + X
+10:04:50.353 features: page 0x34 row 19 value 1: Open menu: D-pad Right + RB
+10:04:50.354 features: page 0x34 row 15 value 0
+10:04:50.354 features: page 0x34 row 15 value 1
+10:04:50.355 features: page 0x31 row 0 value 1: God mode on
+10:04:50.355 features: page 0x13 row 5 value 0
+10:04:50.355 features: page 0x1c row 6 value 0
+10:04:50.355 features: page 0x1c row 7 value 0
+10:04:50.355 features: page 0x1c row 8 value 0
+10:04:50.355 features: page 0x1c row 9 value 0
+10:04:50.355 features: page 0x1c row 18 value 0
+10:04:50.355 features: page 0x25 row 19 value 0
+10:04:50.355 features: page 0x31 row 0 value 0: God mode off
+10:04:50.355 features: page 0x3f row 4 value 0
+10:04:50.355 features: page 0x42 row 6 value 0
+10:04:50.355 features: page 0x42 row 7 value 0
+10:04:50.355 features: page 0x42 row 8 value 0
+10:04:50.355 features: page 0x5a row 0 value 0
+10:04:50.355 features: page 0x5a row 1 value 0
+10:04:50.355 features: page 0x5e row 1 value 0
+10:04:50.355 features: page 0xd4 row 7 value 0
+10:04:50.356 features: page 0xdd row 5 value 0
+10:04:50.356 features: page 0xdd row 6 value 0
+10:04:50.356 features: page 0xdd row 7 value 0
+10:04:50.356 features: disable all mods: done (19 rows)
+10:04:50.356 features: page 0x34 row 0 value 0: Disabled all mods (19 rows)
+10:04:50.356 features: page 0x13 row 5 value 1
+10:04:50.356 features: page 0x1c row 6 value 1
+10:04:50.356 features: page 0x1c row 7 value 1
+10:04:50.356 features: page 0x1c row 8 value 1
+10:04:50.356 features: page 0x1c row 9 value 1
+10:04:50.356 features: page 0x1c row 18 value 1
+10:04:50.356 features: page 0x25 row 19 value 1
+10:04:50.356 features: page 0x3f row 4 value 1
+10:04:50.356 features: page 0x42 row 6 value 1
+10:04:50.356 features: page 0x42 row 7 value 1
+10:04:50.356 features: page 0x42 row 8 value 1
+10:04:50.356 features: page 0x5a row 0 value 1
+10:04:50.356 features: page 0x5a row 1 value 1
+10:04:50.356 features: page 0x5e row 1 value 1
+10:04:50.356 features: page 0xd4 row 7 value 1
+10:04:50.356 features: page 0xdd row 5 value 1
+10:04:50.356 features: page 0xdd row 6 value 1
+10:04:50.356 features: page 0xdd row 7 value 1
+10:04:50.356 selftest: settings34: 18 rows Disable all mods changed put back
+10:04:50.356 selftest: settings34 PASS open combo 840 / 50 / a00, load-on-start file made 1 removed 1, after Disable all mods god 0, footer 1 -> 1
+10:04:50.854 selftest: running titlefont
+10:04:50.854 features: page 0x2 row 12 value 19: Title font: $font19
+10:04:50.854 features: page 0x2 row 18 value 25: Title font: $font25
+10:04:50.854 features: page 0x3c row 19 value 0
+10:04:50.854 features: page 0x3c row 19 value 1
+10:04:50.854 selftest: titlefont PASS 24 fonts from $font7, picked 19 -> 19 (marked 1), back -> 25, Animations off 0 on 1
+10:04:51.381 selftest: running vpaint
+10:04:51.411 features: vehicle create 53a3f4ae497e0c3b -> 1320b0050
+10:04:51.442 features: warp into model 53a3f4ae497e0c3b
+10:04:51.444 features: Spawned Emerus
+10:04:51.891 selftest: running vpaint
+10:04:52.702 features: page 0x2a row 2 value 0
+10:04:52.702 features: page 0x2a row 1 value 0
+10:04:53.601 features: page 0x2a row 2 value 6
+10:04:54.502 features: page 0x2a row 1 value 20
+10:04:55.432 features: page 0x2a row 5 value 10
+10:04:55.433 features: page 0x2a row 4 value 1
+10:04:57.467 features: page 0x2a row 4 value 0
+10:04:58.394 features: page 0x2a row 2 value 0
+10:04:58.394 selftest: vpaint FAIL chrome finish 1; Colour 20: body 00000000 rgb 000000 red 0; rainbow (116 paints) changed it 0, off restored 1
+10:04:58.394 selftest: vpaint left page 0x5a row 1 at 0: put back to 1
+10:04:58.394 features: page 0x5a row 1 value 1
+10:04:58.917 selftest: running vstyle
+10:04:58.917 features: page 0x5a row 2 value 1
+10:04:58.944 features: vehicle create 53a3f4ae497e0c3b -> 1320b0000
+10:04:58.977 features: warp into model 53a3f4ae497e0c3b
+10:04:58.978 features: Spawned Emerus
+10:04:59.171 vparts: random style d5613464
+10:05:00.939 features: page 0x5a row 2 value 0
+10:05:00.939 selftest: vstyle PASS model has 18 styles; picked d5613464, record says d5613464 (one of them 1)
+10:05:00.939 selftest: vstyle left page 0x5a row 1 at 0: put back to 1
+10:05:00.939 features: page 0x5a row 1 value 1
+10:05:01.476 selftest: running vstance
+10:05:01.508 features: vehicle create 53a3f4ae497e0c3b -> 1320b0000
+10:05:01.542 features: warp into model 53a3f4ae497e0c3b
+10:05:01.543 features: Spawned Emerus
+10:05:01.978 selftest: running vstance
+10:05:02.777 features: page 0x6e row 1 value 0
+10:05:02.777 features: page 0x6e row 2 value 0
+10:05:02.777 features: page 0x6e row 3 value 0
+10:05:02.777 features: page 0x6e row 4 value 0
+10:05:02.777 features: page 0x6e row 5 value 0
+10:05:02.777 features: page 0x6e row 6 value 0
+10:05:02.777 features: page 0x6e row 8 value 0
+10:05:02.777 features: page 0x6e row 9 value 0
+10:05:02.777 features: page 0x6e row 10 value 0
+10:05:02.777 features: page 0x6e row 11 value 0
+10:05:02.777 features: page 0x6e row 12 value 0
+10:05:02.777 features: page 0x6e row 13 value 0
+10:05:02.777 features: page 0x6e row 14 value 0
+10:05:02.777 features: page 0x6e row 15 value 0
+10:05:02.777 features: page 0x6e row 16 value 0
+10:05:02.777 features: page 0x6e row 17 value 0
+10:05:02.777 features: page 0x6e row 18 value 0
+10:05:02.777 features: page 0x6e row 19 value 0
+10:05:02.777 features: page 0x6e row 23 value 0
+10:05:02.777 features: page 0x6e row 22 value 0
+10:05:03.677 features: page 0x6e row 1 value 4
+10:05:03.677 features: page 0x6e row 4 value 4
+10:05:03.677 features: page 0x6e row 8 value 4
+10:05:03.677 features: page 0x6e row 11 value 4
+10:05:03.677 features: page 0x6e row 14 value 4
+10:05:03.677 features: page 0x6e row 17 value 4
+10:05:03.677 features: page 0x6e row 23 value 2
+10:05:03.678 features: page 0x6e row 22 value 3
+10:05:03.712 vparts: stance 0 = 4: 31c205c7 -> 6a52d3b9 (cmn_statmod_suspension_raise_04)
+10:05:03.712 vparts: stance 3 = 4: 00000000 -> b0b2794e (cmn_statmod_wheel_camber_increase_04)
+10:05:03.712 vparts: stance 6 = 4: 00000000 -> f7fdef5a (cmn_statmod_wheel_spacing_increase_04)
+10:05:03.712 vparts: stance 9 = 4: e37716cd -> 7f8f4e97 (cmn_statmod_rim_size_increase_04)
+10:05:03.713 vparts: stance 12 = 4: 00000000 -> 391fe107 (cmn_statmod_wheel_size_increase_04)
+10:05:03.713 vparts: stance 15 = 4: 00000000 -> 2646bf95 (cmn_statmod_wheel_width_increase_04)
+10:05:03.713 vparts: stance 18 = 2: 701cdf46 -> 701cdf46 (light_tint_front_red_01)
+10:05:03.713 vparts: stance 19 = 3: 00000000 -> 24de9186 (light_tint_rear_black_30)
+10:05:04.578 features: page 0x6e row 1 value 0
+10:05:04.578 features: page 0x6e row 4 value 0
+10:05:04.578 features: page 0x6e row 8 value 0
+10:05:04.578 features: page 0x6e row 11 value 0
+10:05:04.579 features: page 0x6e row 14 value 0
+10:05:04.579 features: page 0x6e row 17 value 0
+10:05:04.579 features: page 0x6e row 23 value 0
+10:05:04.579 features: page 0x6e row 22 value 0
+10:05:04.610 vparts: stance 0 = 0: 5aac579b -> 31c205c7 (stock)
+10:05:04.611 vparts: stance 3 = 0: b0b2794e -> 00000000 (stock)
+10:05:04.611 vparts: stance 6 = 0: f7fdef5a -> 00000000 (stock)
+10:05:04.611 vparts: stance 9 = 0: 7f8f4e97 -> e37716cd (stock)
+10:05:04.611 vparts: stance 12 = 0: 391fe107 -> 00000000 (stock)
+10:05:04.611 vparts: stance 15 = 0: 2646bf95 -> 00000000 (stock)
+10:05:04.611 vparts: stance 18 = 0: 701cdf46 -> 701cdf46 (stock)
+10:05:04.611 vparts: stance 19 = 0: 24de9186 -> 00000000 (stock)
+10:05:05.620 features: page 0x6e row 2 value 4
+10:05:05.620 features: page 0x6e row 5 value 4
+10:05:05.621 features: page 0x6e row 9 value 4
+10:05:05.621 features: page 0x6e row 12 value 4
+10:05:05.621 features: page 0x6e row 15 value 4
+10:05:05.621 features: page 0x6e row 18 value 4
+10:05:05.652 vparts: stance 1 = 4: 00000000 -> 5e279035 (cmn_statmod_suspension_front_raise_04)
+10:05:05.652 vparts: stance 4 = 4: 00000000 -> 6fc5c07e (cmn_statmod_wheel_camber_front_increase_04)
+10:05:05.652 vparts: stance 7 = 4: 00000000 -> 4b6c956f (cmn_statmod_wheel_spacing_front_increase_04)
+10:05:05.653 vparts: stance 10 = 4: 00000000 -> f470934b (cmn_statmod_rim_size_front_increase_04)
+10:05:05.653 vparts: stance 13 = 4: 00000000 -> 0e717334 (cmn_statmod_wheel_size_front_increase_04)
+10:05:05.653 vparts: stance 16 = 4: 00000000 -> 4002785e (cmn_statmod_wheel_width_front_increase04)
+10:05:06.531 features: page 0x6e row 2 value 0
+10:05:06.531 features: page 0x6e row 5 value 0
+10:05:06.531 features: page 0x6e row 9 value 0
+10:05:06.531 features: page 0x6e row 12 value 0
+10:05:06.531 features: page 0x6e row 15 value 0
+10:05:06.531 features: page 0x6e row 18 value 0
+10:05:06.565 vparts: stance 1 = 0: 5e279035 -> 00000000 (stock)
+10:05:06.565 vparts: stance 4 = 0: 6fc5c07e -> 00000000 (stock)
+10:05:06.565 vparts: stance 7 = 0: 4b6c956f -> 00000000 (stock)
+10:05:06.565 vparts: stance 10 = 0: f470934b -> 00000000 (stock)
+10:05:06.566 vparts: stance 13 = 0: 0e717334 -> 00000000 (stock)
+10:05:06.566 vparts: stance 16 = 0: 4002785e -> 00000000 (stock)
+10:05:07.535 features: page 0x6e row 3 value 4
+10:05:07.535 features: page 0x6e row 6 value 4
+10:05:07.535 features: page 0x6e row 10 value 4
+10:05:07.535 features: page 0x6e row 13 value 4
+10:05:07.535 features: page 0x6e row 16 value 4
+10:05:07.535 features: page 0x6e row 19 value 4
+10:05:07.569 vparts: stance 2 = 4: 00000000 -> 0572ec75 (cmn_statmod_suspension_rear_raise_04)
+10:05:07.569 vparts: stance 5 = 4: 00000000 -> 231a7be6 (cmn_statmod_wheel_camber_rear_increase_04)
+10:05:07.569 vparts: stance 8 = 4: 00000000 -> 76af6f8c (cmn_statmod_wheel_spacing_rear_increase_04)
+10:05:07.569 vparts: stance 11 = 4: 00000000 -> ad145442 (cmn_statmod_rim_size_rear_increase_04)
+10:05:07.569 vparts: stance 14 = 4: 00000000 -> a6b5ee81 (cmn_statmod_wheel_size_rear_increase_04)
+10:05:07.569 vparts: stance 17 = 4: 00000000 -> 4dec0388 (cmn_statmod_wheel_width_rear_increase04)
+10:05:08.448 features: page 0x6e row 3 value 0
+10:05:08.448 features: page 0x6e row 6 value 0
+10:05:08.448 features: page 0x6e row 10 value 0
+10:05:08.448 features: page 0x6e row 13 value 0
+10:05:08.448 features: page 0x6e row 16 value 0
+10:05:08.448 features: page 0x6e row 19 value 0
+10:05:08.481 vparts: stance 2 = 0: 0572ec75 -> 00000000 (stock)
+10:05:08.481 vparts: stance 5 = 0: 231a7be6 -> 00000000 (stock)
+10:05:08.481 vparts: stance 8 = 0: 76af6f8c -> 00000000 (stock)
+10:05:08.481 vparts: stance 11 = 0: ad145442 -> 00000000 (stock)
+10:05:08.481 vparts: stance 14 = 0: a6b5ee81 -> 00000000 (stock)
+10:05:08.481 vparts: stance 17 = 0: 4dec0388 -> 00000000 (stock)
+10:05:09.498 selftest: vstance FAIL 19 of 20 values put their part on and the stock part back; failed: 0(31c205c7->5aac579b->31c205c7)
+10:05:09.498 selftest: vstance left page 0x5a row 1 at 0: put back to 1
+10:05:09.498 features: page 0x5a row 1 value 1
+10:05:10.026 selftest: running allobj
+10:05:10.026 selftest: allobj 13412 props in 103 categories (sum 13412), 254 of 254 sampled valid, ramp 9540 in Other b-b (367)
+10:05:10.026 features: page 0x5c row 1 value 0: Deleted 0
+10:05:10.026 features: page 0x49 row 136 value 9540: Spawning prop_am_bike_ramp_01a...
+10:05:10.059 features: object create 54fb846b4b7d7821 -> 1320b0030
+10:05:10.091 features: Spawned prop_am_bike_ramp_01a
+10:05:10.580 features: page 0x5c row 0 value 0: Deleted prop_am_bike_ramp_01a
+10:05:11.439 selftest: allobj PASS list sane 1; prop_am_bike_ramp_01a spawned 1, right model 1, deleted 1
+10:05:11.941 selftest: running cattle
+10:05:11.941 features: page 0xbe row 1 value 0: Loading Ufo Abduction Cattle (F)...
+10:05:11.976 features: model change: Ufo Abduction Cattle (F) loaded with 24966 ms left, create -> 1320b00a0
+10:05:12.046 features: model change: Model: Ufo Abduction Cattle (F)
+10:05:12.952 features: page 0xbe row 2 value 0: Character restored
+10:05:15.958 selftest: cattle PASS became Ufo Abduction Cattle (F) 1, back 1
+10:05:16.489 selftest: running hiddenw
+10:05:16.489 features: give Hauners H-AT Homing 5ddf8e20 -> 1320b0048
+10:05:16.489 features: page 0x30 row 0 value 111: Giving Hauners H-AT Homing...
+10:05:21.502 selftest: hiddenw PASS Hauners H-AT Homing given: yes
+10:05:22.008 selftest: running layout
+10:05:22.008 features: page 0x3c row 3 value 8
+10:05:22.008 features: page 0x3c row 3 value 18
+10:05:22.008 features: page 0x3c row 1 value 150
+10:05:22.008 features: page 0x3c row 5 value 80
+10:05:22.008 features: page 0x3c row 20 value 0: Layout reset
+10:05:22.008 selftest: layout PASS rows on screen 8 / 10 / 18, defaults back 1
+10:05:22.543 selftest: running esp
+10:05:22.605 features: page 0x1c row 0 value 0
+10:05:22.605 features: page 0x1c row 2 value 0
+10:05:22.605 features: page 0x1c row 3 value 0
+10:05:22.605 features: page 0x1c row 6 value 0
+10:05:22.605 features: page 0x1c row 7 value 0
+10:05:22.605 features: page 0x1c row 8 value 0
+10:05:22.605 features: page 0x1c row 9 value 0
+10:05:22.605 features: page 0x1c row 16 value 0
+10:05:22.605 features: page 0x1c row 17 value 0
+10:05:22.605 features: page 0x1c row 18 value 0
+10:05:22.605 features: page 0x1c row 22 value 0
+10:05:22.605 features: page 0x1c row 19 value 100
+10:05:22.605 features: page 0x1c row 14 value 2
+10:05:22.605 features: page 0x1c row 6 value 1
+10:05:22.605 features: page 0x1c row 7 value 1
+10:05:22.605 features: page 0x1c row 8 value 1
+10:05:22.605 features: page 0x1c row 9 value 1
+10:05:22.605 features: page 0x1c row 0 value 1
+10:05:22.675 features: esp: bone index head -1 foot -1 -> skeleton off (bone ids differ in this build)
+10:05:23.404 selftest: esp: 23 peds near, ours 5.9 m away, on screen 1 (0.50 0.38), cam yaw 3.08 heading 3.65
+10:05:23.404 features: page 0x1c row 0 value 0
+10:05:23.404 features: page 0x1c row 2 value 1
+10:05:24.019 selftest: esp: 24 vehicles nearby, one put in front
+10:05:24.019 features: page 0x1c row 2 value 0
+10:05:24.019 features: page 0x1c row 3 value 1
+10:05:24.650 features: page 0x1c row 3 value 0
+10:05:24.650 features: page 0x1c row 11 value 3
+10:05:24.650 features: page 0x1c row 12 value 4
+10:05:24.650 features: page 0x1c row 13 value 5
+10:05:24.650 features: page 0x1c row 14 value 4
+10:05:24.650 features: page 0x1c row 16 value 1
+10:05:24.650 features: page 0x1c row 17 value 1
+10:05:24.650 features: page 0x1c row 18 value 1
+10:05:24.650 features: page 0x1c row 19 value 50
+10:05:24.650 features: page 0x1c row 22 value 5
+10:05:24.650 features: page 0x1c row 0 value 1
+10:05:25.504 features: page 0x1c row 0 value 0
+10:05:25.505 features: page 0x1c row 2 value 0
+10:05:25.505 features: page 0x1c row 3 value 0
+10:05:25.505 features: page 0x1c row 6 value 1
+10:05:25.505 features: page 0x1c row 7 value 1
+10:05:25.505 features: page 0x1c row 8 value 1
+10:05:25.505 features: page 0x1c row 9 value 1
+10:05:25.505 features: page 0x1c row 11 value 0
+10:05:25.505 features: page 0x1c row 12 value 1
+10:05:25.505 features: page 0x1c row 13 value 0
+10:05:25.505 features: page 0x1c row 14 value 2
+10:05:25.505 features: page 0x1c row 16 value 0
+10:05:25.505 features: page 0x1c row 17 value 0
+10:05:25.505 features: page 0x1c row 18 value 1
+10:05:25.505 features: page 0x1c row 19 value 100
+10:05:25.505 features: page 0x1c row 22 value 10
+10:05:26.127 selftest: esp PASS ped nearby; NPC ESP: 75 lines, 15 circles; ped names 9 labels; vehicle names 7 labels; off 1
+10:05:26.127 selftest: esp_opts PASS with every option changed: on 1, 50 lines, thickness 4 (slider 4); off 1
+10:05:26.645 selftest: running entedit
+10:05:26.645 features: page 0x5c row 1 value 0: Deleted 0
+10:05:26.645 features: page 0x5c row 2 value 0: Deleted 1
+10:05:26.645 features: page 0x41 row 0 value 0: Spawning Bike ramp...
+10:05:26.680 features: object create 54fb846b4b7d7821 -> 1320b0048
+10:05:26.714 features: Spawned Bike ramp
+10:05:27.167 features: page 0x4d row 5 value 0
+10:05:27.167 features: page 0x4d row 1 value 0: Spawning Bike ramp...
+10:05:27.195 features: object create 54fb846b4b7d7821 -> 1320b0030
+10:05:27.224 features: Spawned Bike ramp
+10:05:27.672 features: page 0x4d row 3 value 0
+10:05:28.883 features: page 0x4d row 4 value 0
+10:05:29.529 features: page 0x4d row 5 value 0
+10:05:29.529 features: page 0x4d row 8 value 1
+10:05:30.561 features: page 0x4d row 6 value 0: Snapped to ground
+10:05:31.175 selftest: entedit: snap to ground 6.34 -> 2.10
+10:05:31.175 features: page 0x4d row 8 value 0
+10:05:31.175 features: page 0x4d row 10 value 0
+10:05:31.589 features: page 0x4d row 10 value 1
+10:05:31.998 features: page 0x4d row 9 value 0
+10:05:31.998 features: page 0x4d row 11 value 1
+10:05:32.404 features: page 0x4d row 9 value 1
+10:05:32.404 features: page 0x4d row 11 value 0
+10:05:32.404 features: page 0x4d row 2 value 0: Deleted Bike ramp
+10:05:33.011 features: page 0x5c row 1 value 0: Deleted 1
+10:05:33.011 selftest: entedit PASS duplicate 1, teleport to it 1, move to me 1, snap to ground 1, visible off 0 on 1, delete 1
+10:05:33.011 selftest: entedit_props PASS Collision and Invincible off/on ran on a live entity 1 (can be damaged: invincible 0, after 1)
+10:05:33.592 selftest: running menutime
+10:05:34.115 features: page 0x21 row 4 value 1
+10:05:34.115 menu: open
+10:05:34.938 menu: closed
+10:05:35.770 features: page 0x21 row 4 value 0
+10:05:35.770 selftest: menutime PASS slow motion held with the menu open 1, after closing 0
+10:05:36.271 selftest: running wed
+10:05:39.307 features: wed: weapon 362c337e def c164c0a50 kit slot 8fc3c407 kit c4eef685 inv 3221225475
+10:05:39.315 features: wed: kit c4eef685, 26 slots with a choice
+10:05:39.321 features: wed: action on page 0x64 value 3145738: 7 to change, 11 slots ranked
+10:05:39.321 selftest: wed: 26 slots; Max out: Fitting 7 parts...
+10:05:39.342 features: wed: Optic = 92dbc9d2
+10:05:39.403 features: wed: Iron sights = d9e83dc4
+10:05:39.466 features: wed: Muzzle = 50c0e27c
+10:05:39.528 features: wed: Magazine = 5f5bc59f
+10:05:39.593 features: wed: Magwell = 97083091
+10:05:39.653 features: wed: Grip = bc8a0eee
+10:05:39.715 features: wed: Accessory = 1032c0e4
+10:05:40.123 features: wed: weapon 362c337e def c164c0a50 kit slot 8fc3c407 kit c4eef685 inv 3221225475
+10:05:40.131 features: wed: kit c4eef685, 26 slots with a choice
+10:05:40.312 features: wed: action on page 0x64 value 3145737: 11 to change, 0 slots ranked
+10:05:40.312 selftest: wed: Max out changed 7 slots; Reset: Fitting 11 parts...
+10:05:40.345 features: wed: Optic = 00000000
+10:05:40.375 features: wed: Iron sights = 00000000
+10:05:40.403 features: wed: Muzzle = 00000000
+10:05:40.435 features: wed: Barrel = 00000000
+10:05:40.467 features: wed: Slide = 00000000
+10:05:40.497 features: wed: Frame = 00000000
+10:05:40.528 features: wed: Magazine = 00000000
+10:05:40.558 features: wed: Magwell = 00000000
+10:05:40.590 features: wed: Trigger = 00000000
+10:05:40.620 features: wed: Grip = 00000000
+10:05:40.651 features: wed: Accessory = 00000000
+10:05:41.058 features: wed: weapon 362c337e def c164c0a50 kit slot 8fc3c407 kit c4eef685 inv 3221225475
+10:05:41.066 features: wed: kit c4eef685, 26 slots with a choice
+10:05:41.342 selftest: wed PASS 26 slots; Max out queued 7, fitted 1, slots changed 7; Reset queued 11, removable slots still filled 0 of 11
+10:05:41.843 selftest: running outfit
+10:05:41.846 selftest: outfit: 27180 apparel items; worn top 2eb4cf52; trying 01054c8c
+10:05:41.873 features: outfit: op 1 item 01054c8c cat 1b3e549c group 3: 1 of 1 out, 1 of 1 in
+10:05:42.124 features: outfit: applied 1 after 7 frames
+10:05:42.408 features: outfit: op 2 item 01054c8c cat 00000000 group 3: 1 of 1 out, 1 of 1 in
+10:05:42.653 features: outfit: applied 1 after 7 frames
+10:05:42.904 selftest: outfit PASS 27180 apparel items; top 01054c8c worn after picking 1; Undo: off 1, old top 2eb4cf52 back 1
+10:05:42.936 features: outfit: op 4 item 2eb4cf52 cat 1b3e549c group 3: 1 of 1 out, 0 of 0 in
+10:05:43.029 features: outfit: applied 1 after 2 frames
+10:05:43.460 features: outfit: op 2 item 2eb4cf52 cat 00000000 group 3: 0 of 0 out, 1 of 1 in
+10:05:43.707 features: outfit: applied 1 after 7 frames
+10:05:44.474 selftest: outfit_worn PASS worn top 2eb4cf52: taken off 1, Undo put it back 1; Remove all tattoos ran (busy left 0)
+10:05:44.990 selftest: running freecam
+10:05:44.990 features: freecam: raw cam rot -0.1284 0.0000 2.8962; player heading 0.01; cam relative heading 2.8884
+10:05:44.990 features: freecam on, cam 617 at 1646.4 2279.8 4.3 fov 51
+10:05:44.991 features: page 0xc0 row 8 value 1: Freecam on (R3 + Left to leave)
+10:05:45.019 features: freecam: set rot -0.128 0.000 2.896; cam rot -0.1284 0.0000 2.8962; rendered -0.1284 0.0000 2.8962
+10:05:45.540 features: freecam: set rot -0.128 0.000 2.896; cam rot -0.1284 -0.0000 2.8962; rendered -0.1284 -0.0000 2.8962
+10:05:46.063 features: freecam: set rot -0.128 0.000 2.896; cam rot -0.1284 0.0000 2.8962; rendered -0.1284 0.0000 2.8962
+10:05:46.517 features: freecam test: SET_CAM_ROT z 100 -> GET_CAM_ROT -0.1284 0.0000 2.8962
+10:05:46.580 features: freecam: set rot -0.128 0.000 2.896; cam rot -0.1284 0.0000 2.8962; rendered -0.1284 0.0000 2.8962
+10:05:47.088 features: freecam: set rot -0.128 0.000 2.896; cam rot -0.1284 0.0000 2.8962; rendered -0.1284 0.0000 2.8962
+10:05:47.593 features: freecam: set rot -0.128 0.000 2.896; cam rot -0.1284 0.0000 2.8962; rendered -0.1284 0.0000 2.8962
+10:05:48.112 features: freecam: set rot -0.128 0.000 2.896; cam rot -0.1284 0.0000 2.8962; rendered -0.1284 0.0000 2.8962
+10:05:48.635 features: freecam: set rot -0.128 0.000 2.896; cam rot -0.1284 0.0000 2.8962; rendered -0.1284 0.0000 2.8962
+10:05:49.026 features: freecam test: cam 617 made 1 rendering 1; moved 17.6 m, rose 15.5 m; cam at our point (off 0.00); player drift 0.00
+10:05:49.026 features: freecam off
+10:05:49.026 features: page 0xc0 row 8 value 0: Freecam off
+10:05:50.027 selftest: freecam PASS checks 1 (see log); camera gone after off 1 (at once 1, 1 s later 1)
+10:05:50.028 selftest: done, 136 passed, 7 failed

@@ -1,0 +1,7 @@
+# Local paths for this machine (copy config.example.env)
+config.env
+# Build output, logs and the menu's saved settings
+xbox/build/
+__pycache__/
+# Editor flags, written by xbox/build.sh with this machine's paths
+xbox/compile_flags.txt
