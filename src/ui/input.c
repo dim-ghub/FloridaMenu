@@ -22,9 +22,9 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
-#include "input.h"
-#include "log.h"
-#include "menu.h"
+#include "ui/input.h"
+#include "core/log.h"
+#include "ui/menu.h"
 
 typedef struct mod_pad {
     uint32_t buttons;

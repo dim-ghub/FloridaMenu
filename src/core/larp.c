@@ -25,9 +25,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <shellapi.h>
-#include "larp.h"
-#include "log.h"
-#include "input.h"
+#include "core/larp.h"
+#include "core/log.h"
+#include "ui/input.h"
 
 /* XInput, declared here so the build needs no xinput import library. */
 typedef struct {

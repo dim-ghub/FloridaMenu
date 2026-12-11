@@ -1,7 +1,7 @@
 #include <windows.h>
 #include <string.h>
-#include "log.h"
-#include "natives.h"
+#include "core/log.h"
+#include "core/natives.h"
 
 typedef struct nat_ctx {
     uint64_t *args;

@@ -25,7 +25,7 @@ outfit, prop and animation names. It's all in `src/data/`.
      differ, the feature turns itself off and logs why.
 3. **Running.** The menu hooks the game's `PLAYER_PED_ID` native, so it runs
    once per game script tick on the script thread, where natives are safe to
-   call (`features/script_hook.c`, `features/tick.c`).
+   call (`features/base/script_hook.c`, `features/base/tick.c`).
 4. **Drawing.** The panel is drawn in the game's own HUD (a Scaleform movie)
    through a hook on its update (`hud.c`, `ui.c`), using the game's fonts and
    textures, so it looks like the PS5 version.
@@ -34,16 +34,27 @@ outfit, prop and animation names. It's all in `src/data/`.
 
 ### Source layout
 
-| File | What it does |
-|---|---|
-| `src/leonida.c`, `larp.c` | DLL entry, finding the game under larp |
-| `src/natives.c` | The native table and the handler checks |
-| `src/menu.c` | Pages, rows, values, saved settings, translation |
-| `src/ui.c`, `hud.c`, `gfx.c` | Drawing the panel on the game's HUD |
-| `src/input.c` | Keyboard and pad |
-| `src/features.c` | Includes every file in `features/` in a fixed order (one compile unit) |
-| `src/features/*.c` | The features, one file per menu area, plus the self-tests |
-| `src/data/` | Menu pages, vehicle, weapon, outfit and other lists, made once from the PS5 menu's data |
+```
+src/
+  leonida.c       DLL entry
+  leonida.rc      builds data/anims.bin into the DLL
+  core/           larp.c (finding the game), natives.c (native table and checks),
+                  game.c (game addresses), hook.c, log.c
+  ui/             menu.c (pages, rows, values, saved settings, translation),
+                  ui.c / hud.c / gfx.c (drawing on the game's HUD), input.c
+  debug/          scan.c, prof.c: diagnostics, off unless asked for
+  data/           tables made once from the PS5 menu: pages, vehicles,
+                  outfits, props, animations
+  features/
+    features.c    includes every piece below in a fixed order (one compile unit)
+    base/         shared helpers (common.c), the per-tick loop (tick.c),
+                  the script hook (script_hook.c)
+    player/       Self, Player Model, Animations, Weapons
+    vehicles/     Spawn, Handling, Paint, Stance, Customize
+    world/        World, Entities, Teleport, ESP, Fun
+    menu/         Settings, screen effects and View & Camera, side panel pictures
+    selftest/     the self-tests
+```
 
 `features.c` builds all of `features/` as one unit because the pieces share
 hundreds of small helpers. Each piece notes at the top what it holds.
@@ -120,7 +131,7 @@ settings (F10) cover resolution, aspect ratio and frame rate.
 
 ## Testing
 
-The menu has a built-in self-test for nearly every row (`features/selftest*.c`).
+The menu has a built-in self-test for nearly every row (`src/features/selftest/`).
 `scripts/autotest.sh` starts the game in a hidden window, runs the tests, and
 prints the results. `scripts/gen_checklist.py` turns the results into
 [FEATURES.md](FEATURES.md).

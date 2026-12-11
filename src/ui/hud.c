@@ -11,11 +11,11 @@
  */
 #include <windows.h>
 #include <string.h>
-#include "gfx.h"
-#include "hook.h"
-#include "hud.h"
-#include "log.h"
-#include "ui.h"
+#include "ui/gfx.h"
+#include "core/hook.h"
+#include "ui/hud.h"
+#include "core/log.h"
+#include "ui/ui.h"
 
 #define RVA_MOVIEIMPL_VT 0x6636ac0u
 #define SLOT_ADVANCE 22

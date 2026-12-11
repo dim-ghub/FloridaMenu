@@ -16,8 +16,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "log.h"
-#include "prof.h"
+#include "core/log.h"
+#include "debug/prof.h"
 
 #define STACK_COPY 2048
 #define MAX_RET 48

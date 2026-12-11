@@ -9,15 +9,15 @@
  */
 #include <windows.h>
 #include <stdint.h>
-#include "game.h"
-#include "hook.h"
-#include "log.h"
-#include "scan.h"
-#include "gfx.h"
-#include "hud.h"
-#include "prof.h"
-#include "features.h"
-#include "larp.h"
+#include "core/game.h"
+#include "core/hook.h"
+#include "core/log.h"
+#include "debug/scan.h"
+#include "ui/gfx.h"
+#include "ui/hud.h"
+#include "debug/prof.h"
+#include "features/features.h"
+#include "core/larp.h"
 
 #define LEONIDA_VERSION "v0.5b-xbox-dev"
 #define VICTORY_MOD_API 1

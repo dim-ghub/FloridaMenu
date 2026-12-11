@@ -21,11 +21,11 @@
 #include <windows.h>
 #include <stdio.h>
 #include <string.h>
-#include "game.h"
-#include "gfx.h"
-#include "log.h"
-#include "menu.h"
-#include "ui.h"
+#include "core/game.h"
+#include "ui/gfx.h"
+#include "core/log.h"
+#include "ui/menu.h"
+#include "ui/ui.h"
 
 /* The geometry above for the default layout; layout_apply() recomputes it
  * from Settings > Layout the way the PS5's FUN_00154c28 does (style 0). */

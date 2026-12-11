@@ -10,8 +10,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "log.h"
-#include "menu.h"
+#include "core/log.h"
+#include "ui/menu.h"
 
 typedef struct row {
     const char *label;

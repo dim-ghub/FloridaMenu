@@ -1,7 +1,7 @@
 #include <string.h>
-#include "gfx.h"
-#include "game.h"
-#include "log.h"
+#include "ui/gfx.h"
+#include "core/game.h"
+#include "core/log.h"
 
 /* PS5 addresses: the menu's names for these (from the original PS5 menu). */
 typedef uint8_t (*get_variable_fn)(void *root, gfx_value *out, const char *path);                 /* 0x91df110 */

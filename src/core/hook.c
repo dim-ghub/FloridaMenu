@@ -1,7 +1,7 @@
 #include <windows.h>
 #include <string.h>
-#include "hook.h"
-#include "log.h"
+#include "core/hook.h"
+#include "core/log.h"
 
 static void abs_jump(uint8_t *p, uintptr_t to) { /* jmp [rip+0]; dq to */
     p[0] = 0xff; p[1] = 0x25; p[2] = p[3] = p[4] = p[5] = 0;

@@ -1,6 +1,6 @@
-#include "game.h"
+#include "core/game.h"
 #include "data/game_addresses.h"
-#include "log.h"
+#include "core/log.h"
 
 uintptr_t g_image_base;
 size_t g_image_size;

@@ -15,9 +15,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "game.h"
-#include "log.h"
-#include "scan.h"
+#include "core/game.h"
+#include "core/log.h"
+#include "debug/scan.h"
 
 #define RVA_TEXT_LO 0x1000u
 #define RVA_RDATA_LO 0x5f41000u

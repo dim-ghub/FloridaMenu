@@ -22,29 +22,29 @@
  *           Explode vehicle
  */
 
-/* features.c is one translation unit split over the files in features/, by
- * menu area. They share hundreds of file-static helpers and the row table r,
+/* features.c is one translation unit split over the files in the folders
+ * next to it, by menu area. They share hundreds of file-static helpers and the row table r,
  * so they are #included here, in this order, rather than compiled one by one:
  * nothing has to leave file scope, and each file may use what the files
  * before it define (a few forward declarations cover the rest). build.sh and
- * check.sh compile the .c files directly in src/, so the pieces are compiled
+ * check.sh skip the folders under src/features, so the pieces are compiled
  * through this file and never on their own. */
-#include "features/core.c"
-#include "features/entities.c"
-#include "features/self.c"
-#include "features/vehicle.c"
-#include "features/vehicle_parts.c"
-#include "features/teleport.c"
-#include "features/world.c"
-#include "features/weapons.c"
-#include "features/model.c"
-#include "features/anim.c"
-#include "features/settings.c"
-#include "features/fun.c"
-#include "features/misc.c"
-#include "features/esp.c"
-#include "features/preview.c"
-#include "features/tick.c"
-#include "features/selftest.c"
-#include "features/selftest_steps.c"
-#include "features/script_hook.c"
+#include "base/common.c"
+#include "world/entities.c"
+#include "player/self.c"
+#include "vehicles/vehicle.c"
+#include "vehicles/vehicle_parts.c"
+#include "world/teleport.c"
+#include "world/world.c"
+#include "player/weapons.c"
+#include "player/model.c"
+#include "player/anim.c"
+#include "menu/settings.c"
+#include "world/fun.c"
+#include "menu/misc.c"
+#include "world/esp.c"
+#include "menu/preview.c"
+#include "base/tick.c"
+#include "selftest/selftest.c"
+#include "selftest/selftest_steps.c"
+#include "base/script_hook.c"

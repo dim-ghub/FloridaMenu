@@ -36,8 +36,8 @@ Full instructions: [docs/SETUP.md](docs/SETUP.md).
 
 | Folder | What's in it |
 |---|---|
-| `src` | The menu's code: loading, natives, menu, drawing, input |
-| `src/features` | Every menu feature, one file per menu area, plus the self-tests |
+| `src/core`, `src/ui` | Loading, natives and game access; the menu, drawing and input |
+| `src/features` | The features, in folders by menu area (player, vehicles, world, menu), plus the self-tests |
 | `src/data` | Tables made from the PS5 menu: pages, vehicles, outfits, props, animations |
 | `scripts` | Build, install, headless test runner, checklist generator |
 | `docs` | Setup, how the port works, the feature checklist, developer notes |

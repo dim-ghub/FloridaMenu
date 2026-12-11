@@ -2,7 +2,7 @@
 #include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
-#include "log.h"
+#include "core/log.h"
 
 static HANDLE g_log = INVALID_HANDLE_VALUE;
 static SRWLOCK g_lock = SRWLOCK_INIT;

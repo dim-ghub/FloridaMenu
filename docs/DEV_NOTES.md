@@ -10,7 +10,7 @@ Paths in older entries may point at files that are no longer in the project:
 `tools/xbox` (`xpe.py`, `gen_*_data.py`, `add_native.py`). Those were moved out
 with the PS5 material when the project was cleaned up. `features.c` was later
 split into `src/features/`, and the project was flattened: `xbox/src` is now
-`src` (generated tables in `src/data`), `xbox/*.sh` and `tools/xbox` are now `scripts`.
+`src` (grouped into `core`, `ui`, `debug`, `data` and `features/<area>`), `xbox/*.sh` and `tools/xbox` are now `scripts`.
 
 ## Xbox exe findings (no PS5 eboot)
 

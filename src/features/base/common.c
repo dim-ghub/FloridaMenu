@@ -5,19 +5,19 @@
 #include <math.h>
 #include <intrin.h>
 #include <string.h>
-#include "larp.h"
-#include "features.h"
-#include "hook.h"
-#include "input.h"
-#include "ui.h"
-#include "log.h"
-#include "menu.h"
-#include "natives.h"
+#include "core/larp.h"
+#include "features/features.h"
+#include "core/hook.h"
+#include "ui/input.h"
+#include "ui/ui.h"
+#include "core/log.h"
+#include "ui/menu.h"
+#include "core/natives.h"
 #include "data/model_data.h"
 #include "data/spawn_data.h"
 #include "data/page_data.h"
 #include "data/preview_data.h"
-#include "game.h"
+#include "core/game.h"
 
 enum {
     PG_PREVIEW = 0x04,
