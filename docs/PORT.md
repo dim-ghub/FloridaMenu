@@ -7,8 +7,7 @@ menu's code and matched to the Xbox game's code.
 
 The PS5 binaries and decompiled PS5 code aren't part of this project. What
 came across is data: the menu's pages and labels, and lists such as vehicle,
-outfit, prop and animation names. It's in `xbox/src/*_data.h`,
-`menu_pages.h` and `xbox/data/anims.bin`.
+outfit, prop and animation names. It's all in `src/data/`.
 
 ## How it works
 
@@ -37,14 +36,14 @@ outfit, prop and animation names. It's in `xbox/src/*_data.h`,
 
 | File | What it does |
 |---|---|
-| `xbox/src/leonida.c`, `larp.c` | DLL entry, finding the game under larp |
-| `xbox/src/natives.c` | The native table and the handler checks |
-| `xbox/src/menu.c` | Pages, rows, values, saved settings, translation |
-| `xbox/src/ui.c`, `hud.c`, `gfx.c` | Drawing the panel on the game's HUD |
-| `xbox/src/input.c` | Keyboard and pad |
-| `xbox/src/features.c` | Includes every file in `features/` in a fixed order (one compile unit) |
-| `xbox/src/features/*.c` | The features, one file per menu area, plus the self-tests |
-| `xbox/src/*_data.h`, `menu_pages.h` | Menu pages, vehicle, weapon, outfit and other lists, made once from the PS5 menu's data |
+| `src/leonida.c`, `larp.c` | DLL entry, finding the game under larp |
+| `src/natives.c` | The native table and the handler checks |
+| `src/menu.c` | Pages, rows, values, saved settings, translation |
+| `src/ui.c`, `hud.c`, `gfx.c` | Drawing the panel on the game's HUD |
+| `src/input.c` | Keyboard and pad |
+| `src/features.c` | Includes every file in `features/` in a fixed order (one compile unit) |
+| `src/features/*.c` | The features, one file per menu area, plus the self-tests |
+| `src/data/` | Menu pages, vehicle, weapon, outfit and other lists, made once from the PS5 menu's data |
 
 `features.c` builds all of `features/` as one unit because the pieces share
 hundreds of small helpers. Each piece notes at the top what it holds.
@@ -122,8 +121,8 @@ settings (F10) cover resolution, aspect ratio and frame rate.
 ## Testing
 
 The menu has a built-in self-test for nearly every row (`features/selftest*.c`).
-`tools/xbox/autotest.sh` starts the game in a hidden window, runs the tests, and
-prints the results. `tools/xbox/gen_checklist.py` turns the results into
+`scripts/autotest.sh` starts the game in a hidden window, runs the tests, and
+prints the results. `scripts/gen_checklist.py` turns the results into
 [FEATURES.md](FEATURES.md).
 
 The last full run (`tests/logs/run13.log`) passed 136 of 143 tests. A rerun

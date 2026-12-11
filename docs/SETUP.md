@@ -29,11 +29,11 @@
 2. Build and install:
 
    ```bash
-   tools/xbox/install.sh
+   scripts/install.sh
    ```
 
-   This builds `xbox/build/leonida.dll` and links larp's mods folder
-   (`target/x86_64-pc-windows-msvc/release/mods`) to `xbox/build`, so every
+   This builds `build/leonida.dll` and links larp's mods folder
+   (`target/x86_64-pc-windows-msvc/release/mods`) to `build`, so every
    rebuild is picked up without copying.
 
 3. Start the game with larp as usual. larp's log should say
@@ -52,7 +52,7 @@ The open buttons can be changed in the menu's Settings.
 
 ## Files the menu writes
 
-They all go next to the DLL, in `xbox/build/`:
+They all go next to the DLL, in `build/`:
 
 | File | What it is |
 |---|---|
@@ -64,9 +64,9 @@ They all go next to the DLL, in `xbox/build/`:
 
 ## Updating
 
-- **After changing the source:** run `xbox/build.sh`, or `tools/xbox/install.sh`
+- **After changing the source:** run `scripts/build.sh`, or `scripts/install.sh`
   again, then restart the game.
-- **After updating or re-cloning larp:** run `tools/xbox/install.sh` again. A
+- **After updating or re-cloning larp:** run `scripts/install.sh` again. A
   fresh larp clone or `cargo clean` deletes larp's build folder, and the
   mods link with it.
 
@@ -74,8 +74,8 @@ They all go next to the DLL, in `xbox/build/`:
 
 **The menu doesn't open.**
 - Check larp's log for `Mod leonida loaded`. If it's missing, run
-  `tools/xbox/install.sh` again.
-- Check `xbox/build/leonida_boot.log`: it should end with
+  `scripts/install.sh` again.
+- Check `build/leonida_boot.log`: it should end with
   `victory_mod_init returned 0`.
 
 **`leonida.log` says something like `natives: 0 of 308 verified`.**
@@ -93,17 +93,17 @@ That's a larp issue, not the menu's: see larp's own troubleshooting.
 
 ## Developing
 
-- `xbox/check.sh`: compiles everything without writing a DLL. It's safe while
+- `scripts/check.sh`: compiles everything without writing a DLL. It's safe while
   the game is running.
-- `xbox/build.sh`: builds the DLL. Don't rebuild while the game is running
+- `scripts/build.sh`: builds the DLL. Don't rebuild while the game is running
   from it.
-- `tools/xbox/autotest.sh [tests...]`: runs the menu's self-tests in a
+- `scripts/autotest.sh [tests...]`: runs the menu's self-tests in a
   headless game (needs `sway`). With no arguments it runs all of them, which
   takes about 15 minutes.
-- `tools/xbox/headless.sh`: starts, drives and stops that headless game by
+- `scripts/headless.sh`: starts, drives and stops that headless game by
   hand.
-- `tools/xbox/gen_checklist.py tests/logs/*.log`: rebuilds
+- `scripts/gen_checklist.py tests/logs/*.log`: rebuilds
   `docs/FEATURES.md` from the self-test logs.
 
-To keep a test run's log, copy `xbox/build/leonida.log` into `tests/logs/`
+To keep a test run's log, copy `build/leonida.log` into `tests/logs/`
 before the next run.

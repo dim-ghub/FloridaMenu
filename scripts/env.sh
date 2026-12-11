@@ -1,8 +1,8 @@
-# Shared settings for the scripts in tools/xbox and xbox/: sourced, not run.
+# Shared settings for the scripts in scripts/: sourced, not run.
 # Reads config.env at the project root (see config.example.env); variables
 # already set in the environment win over the file.
-ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
-BUILD=$ROOT/xbox/build
+ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+BUILD=$ROOT/build
 
 if [ -f "$ROOT/config.env" ]; then
   # Keep anything the caller set explicitly.

@@ -1,3 +1,3 @@
 // anims.bin (the animation browser's tree and clip names) built into the DLL,
 // so the DLL is all a mods\ folder needs. features.c: anims_load.
-ANIMS RCDATA "../data/anims.bin"
+ANIMS RCDATA "data/anims.bin"

@@ -35,7 +35,7 @@ typedef struct page {
     int count;
 } page;
 
-#include "menu_pages.h"
+#include "data/menu_pages.h"
 
 enum { P_MAIN = 0 };
 

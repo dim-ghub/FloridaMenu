@@ -447,7 +447,7 @@ static int strip_peds(nat_ref me, float radius, int only_nearest) {
  * Not ported: the PS5's outfit_repair (re-adds parts other models lose,
  * reads the ped's component list) and outfit_unkit (kits, game table
  * 0xe95fc40, not mapped). Only the player is dressed. */
-#include "outfit_data.h"
+#include "data/outfit_data.h"
 #define PG_OC 0x16
 #define PG_OC_ITEMS 0x17
 #define PG_OC_SEX 0x18

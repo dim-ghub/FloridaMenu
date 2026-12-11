@@ -3,8 +3,8 @@
 # starts the game under larp in a headless sway (headless.sh), waits for the
 # script hook to tick, runs the tests, prints the results and quits.
 #
-#   tools/xbox/autotest.sh [tests...]      default: all
-#   KEEP=1 tools/xbox/autotest.sh ...      leave the game running afterwards
+#   scripts/autotest.sh [tests...]      default: all
+#   KEEP=1 scripts/autotest.sh ...      leave the game running afterwards
 #
 # Tests are the names features.c knows (heal god clear never max stars ...).
 set -uo pipefail

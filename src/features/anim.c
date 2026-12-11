@@ -253,7 +253,7 @@ static int anim_top_cat(int node) {
     return -1;
 }
 
-#include "anim_quick.h"
+#include "data/anim_quick.h"
 #define ANIM_QUICK_N ((int)(sizeof anim_quick / sizeof *anim_quick))
 #define ANIM_QUICK_ARG 0x100000 /* page 0x46's arg for Quick list k (the PS5's) */
 #define ANIM_QUICK_VAL 0x200000 /* an event value: ANIM_QUICK_VAL + place in quick_order */

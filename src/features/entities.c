@@ -750,7 +750,7 @@ static void entity_event(nat_ref ped, const menu_event *e, char *note, size_t n)
  * categories, 13412 props): 0x48 lists the
  * categories, 0x49 a category's props by name; picking one spawns it in
  * front of the player like Favourite objects. */
-#include "object_data.h"
+#include "data/object_data.h"
 #define PG_ALL_OBJ 0x48
 #define PG_ALL_OBJ_LIST 0x49
 #define UFO_CATTLE 0x26a /* models[] index the PS5's "Ufo Abduction Cattle" row changes into */

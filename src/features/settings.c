@@ -70,7 +70,7 @@ static void layout_event(const menu_event *e, char *note, size_t n) {
  * from the PS5 table 0x1896b0 with snd_play.
  * Language file (PS5 row 0x34 / 9, var 0x19f054, on by default): loads
  * language.json next to the DLL into menu.c's lang_tr table. */
-#include "media_data.h"
+#include "data/media_data.h"
 #define PG_MEDIA_SOUNDS 0x03
 #define PG_MEDIA_BLIPS 0x07
 #define PG_MEDIA_DICTS 0x08

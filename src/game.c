@@ -1,5 +1,5 @@
 #include "game.h"
-#include "game_addresses.h"
+#include "data/game_addresses.h"
 #include "log.h"
 
 uintptr_t g_image_base;

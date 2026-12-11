@@ -72,7 +72,7 @@ static void weapon_give(nat_ref ped, int idx, char *note, size_t n) {
  *    has its item taken out; then the gun is put away and drawn again;
  *  - "Max out" picks the rarest part (registry PS5 0xe0f0030, Xbox
  *    0xabb9aa8: +0x30 entries of 0x28, value record 0x7c407083). */
-#include "wed_data.h"
+#include "data/wed_data.h"
 #define PG_WED 0x64
 #define PG_WED_ITEMS 0x65
 #define PG_WED_GROUP 0x6b

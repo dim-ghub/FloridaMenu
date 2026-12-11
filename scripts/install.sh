@@ -1,10 +1,10 @@
 #!/bin/bash
 # Builds the menu and puts it where larp loads mods from: larp's release
-# folder gets a mods/ link to xbox/build, so every rebuild is picked up
+# folder gets a mods/ link to build, so every rebuild is picked up
 # without copying. Safe to run again (for example after a fresh larp clone or
 # `cargo clean`, which wipe that link).
 #
-#   tools/xbox/install.sh
+#   scripts/install.sh
 set -euo pipefail
 . "$(dirname "$(readlink -f "$0")")/env.sh"
 need_larp
@@ -12,7 +12,7 @@ need_larp
 release=$(larp_release)
 [ -f "$release/larp.exe" ] || { echo "no larp.exe in $release: build larp first (its linux/build.sh)"; exit 1; }
 
-"$ROOT/xbox/build.sh"
+"$ROOT/scripts/build.sh"
 
 mods=$release/mods
 if [ -L "$mods" ]; then

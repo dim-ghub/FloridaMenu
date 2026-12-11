@@ -24,7 +24,7 @@ You need larp already set up and running the game. Then:
 
 ```bash
 cp config.example.env config.env     # set LARP_DIR to your larp folder
-tools/xbox/install.sh                # builds the menu and adds it to larp's mods
+scripts/install.sh                # builds the menu and adds it to larp's mods
 ```
 
 Start the game with larp as usual. Open the menu with **F4**, or **RB + D-pad
@@ -36,10 +36,10 @@ Full instructions: [docs/SETUP.md](docs/SETUP.md).
 
 | Folder | What's in it |
 |---|---|
-| `xbox/src` | The menu's source (C) |
-| `xbox/src/features` | Every menu feature, one file per menu area |
-| `xbox/data` | Data built into the DLL (the animation list) |
-| `tools/xbox` | Install, headless test runner, feature checklist generator |
+| `src` | The menu's code: loading, natives, menu, drawing, input |
+| `src/features` | Every menu feature, one file per menu area, plus the self-tests |
+| `src/data` | Tables made from the PS5 menu: pages, vehicles, outfits, props, animations |
+| `scripts` | Build, install, headless test runner, checklist generator |
 | `docs` | Setup, how the port works, the feature checklist, developer notes |
 | `tests` | Latest self-test results and logs |
 

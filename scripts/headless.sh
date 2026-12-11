@@ -2,14 +2,14 @@
 # Runs the game with the mod in a headless sway (no window on the desktop,
 # no sound) and gives commands to drive it.
 #
-#   tools/xbox/headless.sh start [MODE]   build, start sway + game (MODE: leonida_mode.txt, default full;
-#                                         NOBUILD=1 runs the DLL already in xbox/build)
-#   tools/xbox/headless.sh enter          hold Enter (gets past "press A")
-#   tools/xbox/headless.sh key KEY [MS]   hold a key (Enter Esc Tab Back Space Shift Up Down Left Right, letters, digits)
-#   tools/xbox/headless.sh shot FILE      screenshot of the headless output
-#   tools/xbox/headless.sh ingame [SECS]  wait until the script hook ticks (presses Enter while waiting)
-#   tools/xbox/headless.sh alive          exit 0 while the game runs
-#   tools/xbox/headless.sh stop           quit game and sway
+#   scripts/headless.sh start [MODE]   build, start sway + game (MODE: leonida_mode.txt, default full;
+#                                         NOBUILD=1 runs the DLL already in build)
+#   scripts/headless.sh enter          hold Enter (gets past "press A")
+#   scripts/headless.sh key KEY [MS]   hold a key (Enter Esc Tab Back Space Shift Up Down Left Right, letters, digits)
+#   scripts/headless.sh shot FILE      screenshot of the headless output
+#   scripts/headless.sh ingame [SECS]  wait until the script hook ticks (presses Enter while waiting)
+#   scripts/headless.sh alive          exit 0 while the game runs
+#   scripts/headless.sh stop           quit game and sway
 set -uo pipefail
 . "$(dirname "$(readlink -f "$0")")/env.sh"
 root=$ROOT
@@ -35,8 +35,8 @@ start)
   sway_up && { echo "already running (headless.sh stop first)"; exit 1; }
   need_larp
   command -v sway >/dev/null || { echo "headless runs need sway (the Wayland compositor) installed"; exit 1; }
-  [ -L "$(larp_release)/mods" ] || [ -e "$(larp_release)/mods/leonida.dll" ] || { echo "the menu isn't in larp's mods folder: run tools/xbox/install.sh first"; exit 1; }
-  [ -n "${NOBUILD:-}" ] || "$root/xbox/build.sh" >/dev/null || { echo "build failed"; exit 1; }
+  [ -L "$(larp_release)/mods" ] || [ -e "$(larp_release)/mods/leonida.dll" ] || { echo "the menu isn't in larp's mods folder: run scripts/install.sh first"; exit 1; }
+  [ -n "${NOBUILD:-}" ] || "$root/scripts/build.sh" >/dev/null || { echo "build failed"; exit 1; }
   if [ -n "${2:-}" ]; then echo "$2" >"$build/leonida_mode.txt"; else rm -f "$build/leonida_mode.txt"; fi
   rm -f "$state/wayland" "$state/swaysock" "$state/play.log"
   : >"$keys"

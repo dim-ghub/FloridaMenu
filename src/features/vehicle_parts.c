@@ -469,7 +469,7 @@ static void vp_init(void) {
  * data.bin table 9) are in part_data.h. The rims filter page 0x2c (Street /
  * Muscle / Off-Road / Retro, part def +0x40 flags) isn't ported: rims slots
  * open the unfiltered list. */
-#include "part_data.h"
+#include "data/part_data.h"
 #define PG_CUSTOMIZE 0x28
 #define PG_CUST_PARTS 0x29
 #define PG_CUST_SLOTS 0x2b

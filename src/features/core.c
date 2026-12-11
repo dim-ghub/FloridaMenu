@@ -13,10 +13,10 @@
 #include "log.h"
 #include "menu.h"
 #include "natives.h"
-#include "model_data.h"
-#include "spawn_data.h"
-#include "page_data.h"
-#include "preview_data.h"
+#include "data/model_data.h"
+#include "data/spawn_data.h"
+#include "data/page_data.h"
+#include "data/preview_data.h"
 #include "game.h"
 
 enum {
