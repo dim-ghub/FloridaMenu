@@ -1341,7 +1341,7 @@ static int ocx_random_plan(const uint64_t *w, int n, uint64_t *out, int *nout, u
     return *nout + *nin;
 }
 
-static void opr_path(wchar_t *p) { _snwprintf_s(p, MAX_PATH, _TRUNCATE, L"%sleonida_outfits.txt", log_dir()); }
+static void opr_path(wchar_t *p) { _snwprintf_s(p, MAX_PATH, _TRUNCATE, L"%sflorida_outfits.txt", log_dir()); }
 
 static void opr_read(void) {
     opr.loaded = 1;
@@ -1374,7 +1374,7 @@ static int opr_write(void) {
     opr_path(path);
     FILE *f = NULL;
     if (_wfopen_s(&f, path, L"w") || !f) return 0;
-    fprintf(f, "# Leonida outfit presets: slot, model (hex), item count, items (hex: variant << 32 | item)\n");
+    fprintf(f, "# Florida outfit presets: slot, model (hex), item count, items (hex: variant << 32 | item)\n");
     for (int s = 0; s < OPR_SLOTS; s++) {
         if (!opr.n[s]) continue;
         fprintf(f, "%d %llx %d", s + 1, (unsigned long long)opr.model[s], opr.n[s]);
@@ -1409,7 +1409,7 @@ static void opr_info(void) {
     }
     if (opr.info >= 0) menu_set_info(PG_OUTFIT_PRE, opr.info, t);
     for (int i = 0; i < OPR_SLOTS; i++) used += opr.n[i] > 0;
-    _snprintf_s(t, sizeof t, _TRUNCATE, "leonida_outfits.txt, %d used%s", used,
+    _snprintf_s(t, sizeof t, _TRUNCATE, "florida_outfits.txt, %d used%s", used,
                 opr.wrote < 0 ? " (write error)" : "");
     if (opr.file >= 0) menu_set_info(PG_OUTFIT_PRE, opr.file, t);
 }

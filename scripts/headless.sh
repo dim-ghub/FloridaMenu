@@ -2,7 +2,7 @@
 # Runs the game with the mod in a headless sway (no window on the desktop,
 # no sound) and gives commands to drive it.
 #
-#   scripts/headless.sh start [MODE]   build, start sway + game (MODE: leonida_mode.txt, default full;
+#   scripts/headless.sh start [MODE]   build, start sway + game (MODE: florida_mode.txt, default full;
 #                                         NOBUILD=1 runs the DLL already in build)
 #   scripts/headless.sh enter          hold Enter (gets past "press A")
 #   scripts/headless.sh key KEY [MS]   hold a key (Enter Esc Tab Back Space Shift Up Down Left Right, letters, digits)
@@ -14,13 +14,13 @@ set -uo pipefail
 . "$(dirname "$(readlink -f "$0")")/env.sh"
 root=$ROOT
 build=$BUILD
-log=$build/leonida.log
-state=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/leonida-headless
+log=$build/florida.log
+state=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/florida-headless
 mkdir -p "$state"
 [ -f "$state/wayland" ] && export WAYLAND_DISPLAY=$(cat "$state/wayland")
 
 # Must live in $HOME: the Steam runtime container does not expose /run/user.
-keys=$HOME/.cache/leonida-headless-keys
+keys=$HOME/.cache/florida-headless-keys
 press() { echo "$1" >"$keys"; sleep "$(awk "BEGIN{print ${2:-150}/1000}")"; : >"$keys"; }
 
 sway_pid() { cat "$state/sway.pid" 2>/dev/null; }
@@ -32,18 +32,18 @@ start)
   sway_up && { echo "already running (headless.sh stop first)"; exit 1; }
   need_larp
   command -v sway >/dev/null || { echo "headless runs need sway (the Wayland compositor) installed"; exit 1; }
-  [ -L "$(larp_release)/mods" ] || [ -e "$(larp_release)/mods/leonida.dll" ] || { echo "the menu isn't in larp's mods folder: run scripts/install.sh first"; exit 1; }
+  [ -L "$(larp_release)/mods" ] || [ -e "$(larp_release)/mods/florida.dll" ] || { echo "the menu isn't in larp's mods folder: run scripts/install.sh first"; exit 1; }
   [ -n "${NOBUILD:-}" ] || "$root/scripts/build.sh" >/dev/null || { echo "build failed"; exit 1; }
-  if [ -n "${2:-}" ]; then echo "$2" >"$build/leonida_mode.txt"; else rm -f "$build/leonida_mode.txt"; fi
+  if [ -n "${2:-}" ]; then echo "$2" >"$build/florida_mode.txt"; else rm -f "$build/florida_mode.txt"; fi
   rm -f "$state/wayland" "$state/swaysock" "$state/play.log"
   : >"$keys"
-  rm -f "$log" "$build/leonida_test.txt" "$build/leonida_keys.txt"
+  rm -f "$log" "$build/florida_test.txt" "$build/florida_keys.txt"
   wkeys="Z:$(printf %s "$keys" | tr / '\\')"
   cat >"$state/run-game.sh" <<G
 #!/bin/bash
 echo "\$SWAYSOCK" > "$state/swaysock"
 echo "\$WAYLAND_DISPLAY" > "$state/wayland"
-export LEONIDA_KEYS_FILE='$wkeys' LEONIDA_SETTINGS=0 WINEDLLOVERRIDES="winepulse.drv=d;winealsa.drv=d;wineoss.drv=d" LARP_DISPLAY_MODE=windowed
+export FLORIDA_KEYS_FILE='$wkeys' FLORIDA_SETTINGS=0 WINEDLLOVERRIDES="winepulse.drv=d;winealsa.drv=d;wineoss.drv=d" LARP_DISPLAY_MODE=windowed
 # Override larp's stream budget so test spawns don't exhaust it mid-suite.
 cd "$LARP_DIR" && exec ./linux/run.sh --no-tail -- --stream-budget $STREAM_BUDGET >"$state/play.log" 2>&1
 G
@@ -79,7 +79,7 @@ stop)
     end=$((SECONDS + 30)); while sway_up && [ $SECONDS -lt $end ]; do sleep 1; done
     sway_up && kill "$(sway_pid)"
   fi
-  rm -f "$build/leonida_mode.txt" "$build/leonida_test.txt" "$build/leonida_keys.txt"
+  rm -f "$build/florida_mode.txt" "$build/florida_test.txt" "$build/florida_keys.txt"
   # Wait for the game to exit and settle; restarting immediately hangs GPU init.
   end=$((SECONDS + 30)); while game_up && [ $SECONDS -lt $end ]; do sleep 1; done
   pkill -f 'larp\.exe'; pkill -f game_scarlett

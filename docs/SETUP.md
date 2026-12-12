@@ -32,12 +32,12 @@
    scripts/install.sh
    ```
 
-   This builds `build/leonida.dll` and links larp's mods folder
+   This builds `build/florida.dll` and links larp's mods folder
    (`target/x86_64-pc-windows-msvc/release/mods`) to `build`, so every
    rebuild is picked up without copying.
 
 3. Start the game with larp as usual. larp's log should say
-   `Mod leonida loaded`.
+   `Mod florida loaded`.
 
 ## Using the menu
 
@@ -56,10 +56,10 @@ They all go next to the DLL, in `build/`:
 
 | File | What it is |
 |---|---|
-| `leonida.log` | The menu's log. Look here first when something doesn't work. |
-| `leonida_boot.log` | The steps before the log opens: finding the game in memory. |
-| `leonida_settings.txt` | Saved menu settings (Settings > Save settings). |
-| `leonida_outfits.txt` | Saved outfit presets. |
+| `florida.log` | The menu's log. Look here first when something doesn't work. |
+| `florida_boot.log` | The steps before the log opens: finding the game in memory. |
+| `florida_settings.txt` | Saved menu settings (Settings > Save settings). |
+| `florida_outfits.txt` | Saved outfit presets. |
 | `language.json` | Optional: put a translation here (same format as the PS5 menu's). |
 
 ## Updating
@@ -73,12 +73,12 @@ They all go next to the DLL, in `build/`:
 ## Troubleshooting
 
 **The menu doesn't open.**
-- Check larp's log for `Mod leonida loaded`. If it's missing, run
+- Check larp's log for `Mod florida loaded`. If it's missing, run
   `scripts/install.sh` again.
-- Check `build/leonida_boot.log`: it should end with
+- Check `build/florida_boot.log`: it should end with
   `victory_mod_init returned 0`.
 
-**`leonida.log` says something like `natives: 0 of 308 verified`.**
+**`florida.log` says something like `natives: 0 of 308 verified`.**
 The game's code doesn't match what the menu expects. Usually that means a
 different game build. Features that depend on unmatched code switch themselves
 off and say why in the log, instead of calling into code that isn't there.
@@ -105,5 +105,5 @@ That's a larp issue, not the menu's: see larp's own troubleshooting.
 - `scripts/gen_checklist.py tests/logs/*.log`: rebuilds
   `docs/FEATURES.md` from the self-test logs.
 
-To keep a test run's log, copy `build/leonida.log` into `tests/logs/`
+To keep a test run's log, copy `build/florida.log` into `tests/logs/`
 before the next run.

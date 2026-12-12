@@ -48,7 +48,7 @@ static uint32_t g_swallow;
 static int g_hold_keys;
 static xi_state g_pad_out[SLOTS];
 static int g_pad_synth[SLOTS]; /* synthetic pad active on disconnected slot */
-static uint8_t g_file_keys[256];   /* held by LEONIDA_KEYS_FILE (headless tests) */
+static uint8_t g_file_keys[256];   /* held by FLORIDA_KEYS_FILE (headless tests) */
 
 void larp_victory_called(void) {
     if (!g_started) InterlockedExchange(&g_under_victory, 1);
@@ -205,7 +205,7 @@ static void read_keys_file(void) {
     static ULONGLONG last;
     if (!checked) {
         checked = 1;
-        if (!GetEnvironmentVariableA("LEONIDA_KEYS_FILE", path, MAX_PATH)) path[0] = 0;
+        if (!GetEnvironmentVariableA("FLORIDA_KEYS_FILE", path, MAX_PATH)) path[0] = 0;
     }
     if (!path[0]) return;
     ULONGLONG now = GetTickCount64();
@@ -410,7 +410,7 @@ static void boot_note(const char *fmt, ...) {
                        (LPCWSTR)(void *)boot_note, &self);
     DWORD n = GetModuleFileNameW(self, path, MAX_PATH);
     while (n && path[n - 1] != L'\\' && path[n - 1] != L'/') n--;
-    wcscpy_s(path + n, MAX_PATH - n, L"leonida_boot.log");
+    wcscpy_s(path + n, MAX_PATH - n, L"florida_boot.log");
     HANDLE f = CreateFileW(path, FILE_APPEND_DATA, FILE_SHARE_READ, NULL, OPEN_ALWAYS, 0, NULL);
     if (f == INVALID_HANDLE_VALUE) return;
     char line[600];

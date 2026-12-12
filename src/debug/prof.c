@@ -1,4 +1,4 @@
-/* Sampling profiler: triggered by leonida_prof.txt (<seconds>), writes leonida_prof.bin
+/* Sampling profiler: triggered by florida_prof.txt (<seconds>), writes florida_prof.bin
  * records {u32 tid, u32 rip_rva, u32 count, u32 stack_rvas[count]}. Avoid locks while threads are suspended. */
 #include <windows.h>
 #include <tlhelp32.h>
@@ -120,7 +120,7 @@ static void run(int seconds) {
     }
     for (int i = 0; i < open; i++) CloseHandle(hs[i]);
     wchar_t path[MAX_PATH];
-    _snwprintf_s(path, MAX_PATH, _TRUNCATE, L"%sleonida_prof.bin", log_dir());
+    _snwprintf_s(path, MAX_PATH, _TRUNCATE, L"%sflorida_prof.bin", log_dir());
     HANDLE f = CreateFileW(path, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, 0, NULL);
     DWORD wrote = 0;
     if (f != INVALID_HANDLE_VALUE) {
@@ -134,7 +134,7 @@ static void run(int seconds) {
 static DWORD WINAPI watch(LPVOID unused) {
     (void)unused;
     wchar_t path[MAX_PATH];
-    _snwprintf_s(path, MAX_PATH, _TRUNCATE, L"%sleonida_prof.txt", log_dir());
+    _snwprintf_s(path, MAX_PATH, _TRUNCATE, L"%sflorida_prof.txt", log_dir());
     for (;;) {
         Sleep(500);
         HANDLE f = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_DELETE, NULL, OPEN_EXISTING, 0, NULL);

@@ -153,7 +153,7 @@ static void test_keys(void) {
     if (t < next) return;
     next = t + 250;
     wchar_t path[MAX_PATH];
-    _snwprintf_s(path, MAX_PATH, _TRUNCATE, L"%sleonida_keys.txt", log_dir());
+    _snwprintf_s(path, MAX_PATH, _TRUNCATE, L"%sflorida_keys.txt", log_dir());
     HANDLE f = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_DELETE, NULL, OPEN_EXISTING, 0, NULL);
     if (f == INVALID_HANDLE_VALUE) return;
     char buf[1024];

@@ -620,7 +620,6 @@ static const menu_rowdef entone_rows[] = {
     {"Collision", ROW_TOGGLE, 1, 0, NULL, 0, 0, 0, 1},
     {"Visible", ROW_TOGGLE, 1, 0, NULL, 0, 0, 0, 1},
     {"Invincible", ROW_TOGGLE, 1},
-    {"Scale % (props, test)", ROW_SLIDER, 0, 0, NULL, 10, 1000, 10, 100},
     {"Manual Placement", ROW_SUB, 1, 0x5f},
     {"Attachment", ROW_SUB, 1, 0x62},
     {"Animations (play on it)", ROW_SUB, 1, 0x3f, NULL, 0, 0, 0, 0, 5},

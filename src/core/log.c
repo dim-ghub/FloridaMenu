@@ -13,18 +13,18 @@ const wchar_t *log_dir(void) { return g_dir; }
 void log_open(const wchar_t *dll_dir) {
     wchar_t path[MAX_PATH];
     wcsncpy_s(g_dir, MAX_PATH, dll_dir, _TRUNCATE);
-    _snwprintf_s(path, MAX_PATH, _TRUNCATE, L"%sleonida.log", dll_dir);
-    /* Rotate last 5 logs in normal play; skipped when LEONIDA_SETTINGS=0 (tests). */
+    _snwprintf_s(path, MAX_PATH, _TRUNCATE, L"%sflorida.log", dll_dir);
+    /* Rotate last 5 logs in normal play; skipped when FLORIDA_SETTINGS=0 (tests). */
     char env[8] = "";
-    GetEnvironmentVariableA("LEONIDA_SETTINGS", env, sizeof env);
+    GetEnvironmentVariableA("FLORIDA_SETTINGS", env, sizeof env);
     if (strcmp(env, "0") != 0) {
         wchar_t from[MAX_PATH], to[MAX_PATH];
         for (int i = 4; i >= 1; i--) {
-            _snwprintf_s(from, MAX_PATH, _TRUNCATE, L"%sleonida.%d.log", dll_dir, i);
-            _snwprintf_s(to, MAX_PATH, _TRUNCATE, L"%sleonida.%d.log", dll_dir, i + 1);
+            _snwprintf_s(from, MAX_PATH, _TRUNCATE, L"%sflorida.%d.log", dll_dir, i);
+            _snwprintf_s(to, MAX_PATH, _TRUNCATE, L"%sflorida.%d.log", dll_dir, i + 1);
             MoveFileExW(from, to, MOVEFILE_REPLACE_EXISTING);
         }
-        _snwprintf_s(to, MAX_PATH, _TRUNCATE, L"%sleonida.1.log", dll_dir);
+        _snwprintf_s(to, MAX_PATH, _TRUNCATE, L"%sflorida.1.log", dll_dir);
         MoveFileExW(path, to, MOVEFILE_REPLACE_EXISTING);
     }
     g_log = CreateFileW(path, GENERIC_WRITE, FILE_SHARE_READ, NULL, CREATE_ALWAYS,

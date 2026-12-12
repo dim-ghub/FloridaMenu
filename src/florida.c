@@ -10,7 +10,7 @@
 #include "features/features.h"
 #include "core/larp.h"
 
-#define LEONIDA_VERSION "v0.5b-xbox-dev"
+#define FLORIDA_VERSION "v0.5b-xbox-dev"
 #define VICTORY_MOD_API 1
 
 static HMODULE g_self;
@@ -45,7 +45,7 @@ __declspec(dllexport) int victory_mod_init(uintptr_t base, size_t size, uint32_t
     if (InterlockedExchange(&once, 1)) return 0;
     larp_victory_called();
     open_log_next_to_dll();
-    log_printf("Leonida %s: image 0x%llx, 0x%zx bytes, VIctory mod api %u", LEONIDA_VERSION,
+    log_printf("Florida %s: image 0x%llx, 0x%zx bytes, VIctory mod api %u", FLORIDA_VERSION,
                (unsigned long long)base, size, api);
     if (api != VICTORY_MOD_API) {
         log_printf("unsupported mod api %u (want %u): not starting", api, VICTORY_MOD_API);

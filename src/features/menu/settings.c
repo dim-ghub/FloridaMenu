@@ -254,7 +254,7 @@ static void settings_path_of(wchar_t *p, const wchar_t *name) {
 /* Stored as a sentinel file since it controls whether settings are loaded. */
 static int settings_load_on_start(void) {
     wchar_t p[MAX_PATH];
-    settings_path_of(p, L"leonida_settings.noload");
+    settings_path_of(p, L"florida_settings.noload");
     int on = GetFileAttributesW(p) == INVALID_FILE_ATTRIBUTES;
     if (!on) log_printf("features: Settings > Load on start is off: saved settings not loaded");
     menu_set(PG_SETTINGS_MENU, ST_LOAD_START, on);
@@ -263,7 +263,7 @@ static int settings_load_on_start(void) {
 
 static void settings_saved_info(void) {
     wchar_t p[MAX_PATH];
-    settings_path_of(p, L"leonida_settings.txt");
+    settings_path_of(p, L"florida_settings.txt");
     FILE *f = NULL;
     int lines = 0, found = 0;
     char buf[256];
@@ -280,7 +280,7 @@ static void settings_saved_info(void) {
 
 static void settings_event(nat_ref ped, const menu_event *e, char *note, size_t n) {
     wchar_t p[MAX_PATH];
-    settings_path_of(p, L"leonida_settings.txt");
+    settings_path_of(p, L"florida_settings.txt");
     switch (e->row) {
     case ST_DISABLE: {
         static unsigned char skip[0x100];
@@ -317,7 +317,7 @@ static void settings_event(nat_ref ped, const menu_event *e, char *note, size_t 
         break;
     case ST_LOAD_START: {
         wchar_t q[MAX_PATH];
-        settings_path_of(q, L"leonida_settings.noload");
+        settings_path_of(q, L"florida_settings.noload");
         if (e->value) {
             DeleteFileW(q);
         } else {

@@ -34,8 +34,6 @@ static const char *const opts_29[] = {"Off", "Close", "Far", "Very far", "Low & 
 static const char *const opts_30[] = {"Inventory", "Ground", NULL};
 static const char *const opts_31[] = {"Game picks", "Right", "Left", NULL};
 static const char *const opts_32[] = {"Stock", "None", "Red", "Smoked 30%", "Smoked 50%", "Smoked 70%", "Smoked 90%", "Blue", "Cyan", "Green", "Orange", "Pink", "Purple", "Yellow", NULL};
-static const char *const opts_37[] = {"Weather fix", "Weather fix Classic", "Off", NULL};
-static const char *const opts_38[] = {"Off", "Mandy", "Vicky", NULL};
 static const char *const opts_39[] = {"x2", "x3", "x4", "x5", NULL};
 static const char *const opts_40[] = {"Slow", "Normal", "Fast", "Very fast", "Max", NULL};
 static const char *const opts_41[] = {"Off", "Push", "Destroy", "Push + Destroy", NULL};
@@ -60,7 +58,6 @@ static row rows_00[] = {
     {"Bodyguard Menu", ROW_SUB, 0x42, NULL, NULL, 0, 0, 0, 0},
     {"Animations Menu", ROW_SUB, 0x3f, NULL, NULL, 0, 0, 0, 0},
     {"Fun Menu", ROW_SUB, 0x4e, NULL, NULL, 0, 0, 0, 0},
-    {"Radio Menu", ROW_SUB, 0x69, NULL, NULL, 0, 0, 0, 0},
     {"Misc Menu", ROW_SUB, 0x21, NULL, NULL, 0, 0, 0, 0},
     {"Settings Menu", ROW_SUB, 0x34, NULL, NULL, 0, 0, 0, 0},
     {"Debug Menu", ROW_SUB, 0x01, NULL, NULL, 0, 0, 0, 0},
@@ -167,7 +164,6 @@ static row rows_1c[] = {
     {"Only NPCs on screen", ROW_TOGGLE, 0x00, NULL, NULL, 0, 0, 0, 0},
     {"Max distance (m)", ROW_SLIDER, 0x00, NULL, NULL, 10, 500, 10, 0},
     {"Sync", ROW_SECTION, 0x00, NULL, NULL, 0, 0, 0, 0},
-    {"Anchor to the world", ROW_TOGGLE, 0x00, NULL, NULL, 0, 0, 0, 0},
     {"Lag compensation (frames)", ROW_SLIDER, 0x00, NULL, NULL, 0, 30, 1, 0},
 };
 static row rows_1d[] = {
@@ -380,9 +376,7 @@ static row rows_3c[] = {
     {"Link text", ROW_TOGGLE, 0x00, NULL, NULL, 0, 0, 0, 0},
     {"Footer", ROW_TOGGLE, 0x00, NULL, NULL, 0, 0, 0, 0},
     {"Scrollbar", ROW_TOGGLE, 0x00, NULL, NULL, 0, 0, 0, 0},
-    {"Row icons", ROW_TOGGLE, 0x00, NULL, NULL, 0, 0, 0, 0},
     {"Version text", ROW_TOGGLE, 0x00, NULL, NULL, 0, 0, 0, 0},
-    {"Blur", ROW_TOGGLE, 0x00, NULL, NULL, 0, 0, 0, 0},
     {"Animations", ROW_TOGGLE, 0x00, NULL, NULL, 0, 0, 0, 0},
     {"Reset layout", ROW_ACTION, 0x00, NULL, NULL, 0, 0, 0, 0},
 };
@@ -423,7 +417,6 @@ static row rows_3f[] = {
     {"Blend (smooth loop)", ROW_LIST, 0x00, opts_21, NULL, 0, 0, 0, 0},
     {"Stop animation", ROW_ACTION, 0x00, NULL, NULL, 0, 0, 0, 0},
     {"Sync with partner (?)", ROW_LIST, 0x00, opts_22, NULL, 0, 0, 0, 0},
-    {"Paired (ready)", ROW_SUB, 0x46, NULL, NULL, 0, 0, 0, 0},
     {"All animations", ROW_SECTION, 0x00, NULL, NULL, 0, 0, 0, 0},
     {"Facial (182)", ROW_SUB, 0x46, NULL, NULL, 0, 0, 0, 0},
     {"Dances (1362)", ROW_SUB, 0x46, NULL, NULL, 0, 0, 0, 0},
@@ -552,7 +545,6 @@ static row rows_60[] = {
     {"Post Effects Camera Menu", ROW_SUB, 0x22, NULL, NULL, 0, 0, 0, 0},
     {"Gameplay camera", ROW_SECTION, 0x00, NULL, NULL, 0, 0, 0, 0},
     {"Driving camera", ROW_LIST, 0x00, opts_29, NULL, 0, 0, 0, 0},
-    {"First person in vehicles (?)", ROW_TOGGLE, 0x00, NULL, NULL, 0, 0, 0, 0},
 };
 static row rows_61[] = {
     {"No vignette", ROW_TOGGLE, 0x00, NULL, NULL, 0, 0, 0, 0},
@@ -691,7 +683,6 @@ static row rows_be[] = {
     {"Clear effect", ROW_ACTION, 0x00, NULL, NULL, 0, 0, 0, 0},
 };
 static row rows_c0[] = {
-    {"Weather fix", ROW_LIST, 0x00, opts_37, NULL, 0, 0, 0, 0},
     {"No Bloom", ROW_TOGGLE, 0x00, NULL, NULL, 0, 0, 0, 0},
     {"No Dark Edges", ROW_TOGGLE, 0x00, NULL, NULL, 0, 0, 0, 0},
     {"No Motion Blur", ROW_TOGGLE, 0x00, NULL, NULL, 0, 0, 0, 0},
@@ -700,8 +691,6 @@ static row rows_c0[] = {
     {"No lens flare", ROW_TOGGLE, 0x00, NULL, NULL, 0, 0, 0, 0},
     {"First person", ROW_TOGGLE, 0x00, NULL, NULL, 0, 0, 0, 0},
     {"Freecam (R3 + Left)", ROW_TOGGLE, 0x00, NULL, NULL, 0, 0, 0, 0},
-    {"Lucia replaced by", ROW_LIST, 0x00, opts_38, NULL, 0, 0, 0, 0},
-    {"No clothing (restart, Down + R3)", ROW_TOGGLE, 0x00, NULL, NULL, 0, 0, 0, 0},
     {"Uncensored", ROW_TOGGLE, 0x00, NULL, NULL, 0, 0, 0, 0},
 };
 static row rows_cd[] = {
@@ -848,7 +837,7 @@ static row rows_df[] = {
 
 #define PAGE_COUNT 0xe0
 static page pages[PAGE_COUNT] = {
-    [0x00] = {"Main Menu", rows_00, 17},
+    [0x00] = {"Main Menu", rows_00, 16},
     [0x01] = {"Debug Menu", rows_01, 6},
     [0x02] = {"Title font", NULL, 0},
     [0x03] = {"Sounds", NULL, 0},
@@ -871,7 +860,7 @@ static page pages[PAGE_COUNT] = {
     [0x18] = {"Page 0x18", NULL, 0},
     [0x1a] = {"Worn items", NULL, 0},
     [0x1b] = {"Body shape", NULL, 0},
-    [0x1c] = {"ESP", rows_1c, 23},
+    [0x1c] = {"ESP", rows_1c, 22},
     [0x1d] = {"World Menu", rows_1d, 6},
     [0x1e] = {"Weather Menu", rows_1e, 19},
     [0x20] = {"Time Menu", rows_20, 15},
@@ -892,15 +881,15 @@ static page pages[PAGE_COUNT] = {
     [0x32] = {"Stats Menu", rows_32, 24},
     [0x33] = {"Wanted Level Menu", rows_33, 13},
     [0x34] = {"Settings Menu", NULL, 0},
-    [0x3c] = {"Layout", rows_3c, 21},
+    [0x3c] = {"Layout", rows_3c, 19},
     [0x3d] = {"Hotkeys", rows_3d, 7},
     [0x3e] = {"Outfit presets", rows_3e, 17},
-    [0x3f] = {"Animations Menu", rows_3f, 30},
+    [0x3f] = {"Animations Menu", rows_3f, 29},
     [0x40] = {"Object Spooner Menu", rows_40, 5},
     [0x41] = {"Favourite objects", NULL, 0},
     [0x42] = {"Bodyguard Menu", rows_42, 19},
     [0x45] = {"Map locations", NULL, 0},
-    [0x46] = {"Paired (ready)", NULL, 0},
+    [0x46] = {"Animations", NULL, 0},
     [0x47] = {"Animations", NULL, 0},
     [0x48] = {"All objects", NULL, 0},
     [0x4a] = {"Peds & animals", NULL, 0},
@@ -914,18 +903,17 @@ static page pages[PAGE_COUNT] = {
     [0x5c] = {"Remove Entities", rows_5c, 4},
     [0x5d] = {"Extras", rows_5d, 8},
     [0x5e] = {"Settings", rows_5e, 2},
-    [0x60] = {"View & Camera", rows_60, 6},
+    [0x60] = {"View & Camera", rows_60, 5},
     [0x61] = {"Screen Effects", rows_61, 4},
     [0x63] = {"Consumables Menu", rows_63, 7},
     [0x64] = {"Weapon Editor (held gun)", NULL, 0},
     [0x66] = {"Food", rows_66, 22},
     [0x67] = {"Drinks", rows_67, 37},
     [0x68] = {"Medical & armor", rows_68, 8},
-    [0x69] = {"Radio Menu", NULL, 0},
     [0x6a] = {"Other", rows_6a, 9},
     [0x6e] = {"Stance & wheels", rows_6e, 25},
     [0xbe] = {"Alien & UFO", rows_be, 8},
-    [0xc0] = {"VI-Patches Menu", rows_c0, 12},
+    [0xc0] = {"VI-Patches Menu", rows_c0, 9},
     [0xcd] = {"Health & body", rows_cd, 12},
     [0xce] = {"Movement", rows_ce, 9},
     [0xcf] = {"Stealth & invisibility", rows_cf, 5},

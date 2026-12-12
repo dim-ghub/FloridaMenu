@@ -1,5 +1,3 @@
-#define TODO_ROW "(not ported to Xbox yet)"
-
 static void populate_dynamic_pages(void) {
     name_vehicles_fallback();
     static const char *const s34_lbl[] = {"Preview", "Layout", "Hotkeys", "Notification Menu",
@@ -37,10 +35,6 @@ static void populate_dynamic_pages(void) {
     menu_set_page_subs_arg(PG_SECRET_CATS, scats, PG_SECRET_LIST, SECRET_CATS);
     menu_set_fill(PG_SECRET_LIST, fill_secrets);
 
-    /* Unported dynamic pages. */
-    static const int todo_pages[] = {0x02, 0x10, 0x69, 0x46, 0x47};
-    for (int i = 0; i < (int)(sizeof todo_pages / sizeof *todo_pages); i++) menu_set_page_todo(todo_pages[i], TODO_ROW);
-
     static const char *vcats[VEHICLE_CATS];
     for (int i = 0; i < VEHICLE_CATS; i++) vcats[i] = vehicle_cats[i].name;
     menu_set_page_subs_arg(PG_SPAWN_CATS, vcats, PG_SPAWN_LIST, VEHICLE_CATS);
@@ -59,7 +53,7 @@ static void populate_dynamic_pages(void) {
     for (int i = 0; i < MODEL_CATS; i++) cats[i] = model_cats[i].name;
     menu_set_page_subs_arg(0x11, cats, PG_MODELS, MODEL_CATS);
     menu_set_fill(PG_MODELS, fill_models);
-    /* Map Anim sub-rows to anims.bin nodes (0..13), Quick lists, or -1 (unported). */
+    /* Map Anim sub-rows to anims.bin nodes (0..13) or Quick lists. */
     anims_load();
     {
         int from = menu_row(PG_ANIM, "All animations"), to = menu_row(PG_ANIM, "Quick"), k = 0, q = 0;
@@ -813,6 +807,27 @@ static DWORD WINAPI watchdog_thread(void *arg) {
     }
 }
 
+static void welcome_tick(void) {
+    static int done;
+    static ULONGLONG first_ms;
+    if (done) return;
+    ULONGLONG now = GetTickCount64();
+    if (!first_ms) first_ms = now;
+    if (now - first_ms < 3000) return; /* wait for fade-in after first in-game tick */
+    int l = menu_get(PG_SETTINGS_MENU, ST_OPEN_L);
+    int rr = menu_get(PG_SETTINGS_MENU, ST_OPEN_R);
+    static char msg[160];
+    _snprintf_s(msg, sizeof msg, _TRUNCATE, "~BLIP_EMOJI_FIRE~ ~b~Florida Menu~b~~n~Press ~o~%s + %s~s~ or ~o~F4~s~ to open",
+                st_right_opts[rr >= 0 && rr < 5 ? rr : 1], st_left_opts[l >= 0 && l < 7 ? l : 0]);
+    if (nt_show(1, msg, NULL)) {
+        done = 1;
+        log_printf("features: welcome notification shown (%s + %s / F4)",
+                   st_right_opts[rr >= 0 && rr < 5 ? rr : 1], st_left_opts[l >= 0 && l < 7 ? l : 0]);
+    } else if (!nt_ok() || now - first_ms > 15000) {
+        done = 1;
+    }
+}
+
 static void tick(void) {
     nat_ref ped = nat_player_ped();
     if (!ped_ok(ped)) return;
@@ -822,19 +837,20 @@ static void tick(void) {
     menu_event e;
     if (ticks == 1) {
         resolve_vehicle_names();
-        /* LEONIDA_SETTINGS=0 disables load/save for test runs. */
+        /* FLORIDA_SETTINGS=0 disables load/save for test runs. */
         char env[8] = "";
-        GetEnvironmentVariableA("LEONIDA_SETTINGS", env, sizeof env);
+        GetEnvironmentVariableA("FLORIDA_SETTINGS", env, sizeof env);
         if (strcmp(env, "0") != 0 && settings_load_on_start()) {
             wchar_t path[MAX_PATH];
-            _snwprintf_s(path, MAX_PATH, _TRUNCATE, L"%sleonida_settings.txt", log_dir());
+            _snwprintf_s(path, MAX_PATH, _TRUNCATE, L"%sflorida_settings.txt", log_dir());
             menu_settings_load(path);
             while (menu_take_restored(&e)) on_event(ped, &e);
         } else {
-            log_printf("features: saved settings off (LEONIDA_SETTINGS=0)");
+            log_printf("features: saved settings off (FLORIDA_SETTINGS=0)");
         }
     }
     if (ticks % 30 == 0) menu_settings_flush();
+    welcome_tick();
     g_stage = "on_event";
     while (menu_take_event(&e)) on_event(ped, &e);
     g_stage = "model_tick";
@@ -1097,7 +1113,7 @@ static void hotkey_tick(nat_ref ped) {
         if (!taken) {
             int nv = !menu_get(PG_VIPATCH, r.vp_freecam);
             press(ped, PG_VIPATCH, r.vp_freecam, nv);
-            menu_note(nv ? "Leonida: Freecam on" : "Leonida: Freecam off");
+            menu_note(nv ? "Florida: Freecam on" : "Florida: Freecam off");
             hk &= ~4u;
         }
     }
@@ -1116,8 +1132,8 @@ static void hotkey_tick(nat_ref ped) {
         press(ped, map[i].pg, map[i].row, nv);
         hotkey_count++;
         char note[80];
-        if (map[i].toggle) _snprintf_s(note, sizeof note, _TRUNCATE, "Leonida: %s %s", map[i].name, nv ? "on" : "off");
-        else _snprintf_s(note, sizeof note, _TRUNCATE, "Leonida: %s", map[i].name);
+        if (map[i].toggle) _snprintf_s(note, sizeof note, _TRUNCATE, "Florida: %s %s", map[i].name, nv ? "on" : "off");
+        else _snprintf_s(note, sizeof note, _TRUNCATE, "Florida: %s", map[i].name);
         menu_note(note);
         log_printf("features: hotkey '%s'", map[i].name);
     }

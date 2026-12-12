@@ -149,15 +149,15 @@ static int rx_event(nat_ref ped, const menu_event *e, char *note, size_t n) {
         static const struct {
             const char *a, *b;
         } txt[10] = {
-            {"Leonida help text ~BLIP_EMOJI_THUMBS_UP~~n~Press ~INPUT_FRONTEND_ACCEPT~ ~o~orange~s~ ~b~bold~b~", NULL},
-            {"Leonida timed help: 10 s ~BLIP_EMOJI_FIRE~", NULL},
-            {"Leonida ticker: our own text in the game feed", NULL},
-            {"Leonida toast", "Second line ~INPUT_FRONTEND_ACCEPT~ ~BLIP_EMOJI_FIRE~"},
-            {"Leonida toast", "Second line ~INPUT_FRONTEND_ACCEPT~ ~BLIP_EMOJI_FIRE~"},
-            {"Leonida toast", "Second line ~INPUT_FRONTEND_ACCEPT~ ~BLIP_EMOJI_FIRE~"},
-            {"Leonida game update banner", NULL},
-            {"Central message with our own text", "LEONIDA"},
-            {"Leonida objective: ~o~our own text~s~ at the bottom", NULL},
+            {"Florida help text ~BLIP_EMOJI_THUMBS_UP~~n~Press ~INPUT_FRONTEND_ACCEPT~ ~o~orange~s~ ~b~bold~b~", NULL},
+            {"Florida timed help: 10 s ~BLIP_EMOJI_FIRE~", NULL},
+            {"Florida ticker: our own text in the game feed", NULL},
+            {"Florida toast", "Second line ~INPUT_FRONTEND_ACCEPT~ ~BLIP_EMOJI_FIRE~"},
+            {"Florida toast", "Second line ~INPUT_FRONTEND_ACCEPT~ ~BLIP_EMOJI_FIRE~"},
+            {"Florida toast", "Second line ~INPUT_FRONTEND_ACCEPT~ ~BLIP_EMOJI_FIRE~"},
+            {"Florida game update banner", NULL},
+            {"Central message with our own text", "FLORIDA"},
+            {"Florida objective: ~o~our own text~s~ at the bottom", NULL},
             {NULL, NULL},
         };
         const int rows[10] = {r.nt_help, r.nt_help10, r.nt_tick, r.nt_toast, r.nt_skinny,

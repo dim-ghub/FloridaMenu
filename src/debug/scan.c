@@ -1,4 +1,4 @@
-/* Diagnostic scanner for Scaleform MovieRoot/HUD ownership (enabled via LEONIDA_SCAN=1). */
+/* Diagnostic scanner for Scaleform MovieRoot/HUD ownership (enabled via FLORIDA_SCAN=1). */
 #include <windows.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -286,7 +286,7 @@ static DWORD WINAPI scan_thread(LPVOID arg) {
 
 void scan_start(uintptr_t base, size_t size) {
     char v[8];
-    if (!GetEnvironmentVariableA("LEONIDA_SCAN", v, sizeof v) || v[0] != '1') return;
+    if (!GetEnvironmentVariableA("FLORIDA_SCAN", v, sizeof v) || v[0] != '1') return;
     g_base = base;
     g_size = size;
     HANDLE h = CreateThread(NULL, 0, scan_thread, NULL, 0, NULL);

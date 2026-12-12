@@ -32,7 +32,7 @@ typedef struct page {
 
 enum { P_MAIN = 0 };
 
-static row placeholder = {"Not ported yet", ROW_INFO, 0, NULL, "", 0, 0, 0, 0};
+static row placeholder = {"Empty", ROW_INFO, 0, NULL, "", 0, 0, 0, 0};
 
 static const page *page_at(int pg) {
     static page empty;
@@ -247,7 +247,7 @@ static void key_locked(enum menu_key k) {
                 push_event(stack[depth - 1], r);
                 if (!silent_pages[stack[depth - 1]]) sound(3);
             } else {
-                _snprintf_s(status, sizeof status, _TRUNCATE, "%s: not ported yet", r->label);
+                _snprintf_s(status, sizeof status, _TRUNCATE, "%s: unavailable", r->label);
                 sound(6);
             }
         }
@@ -538,19 +538,6 @@ void menu_set_page_actions(int pg, const char *const *labels, int count) {
     AcquireSRWLockExclusive(&lock);
     pages[pg].rows = arr;
     pages[pg].count = count;
-    version++;
-    ReleaseSRWLockExclusive(&lock);
-}
-
-void menu_set_page_todo(int pg, const char *label) {
-    if (pg < 0 || pg >= PAGE_COUNT || !label) return;
-    row *arr = (row *)HeapAlloc(GetProcessHeap(), HEAP_ZERO_MEMORY, sizeof(row));
-    if (!arr) return;
-    arr[0].label = label;
-    arr[0].kind = ROW_ACTION;
-    AcquireSRWLockExclusive(&lock);
-    pages[pg].rows = arr;
-    pages[pg].count = 1;
     version++;
     ReleaseSRWLockExclusive(&lock);
 }
@@ -941,7 +928,7 @@ static int lj_cmp(const void *a, const void *b) {
 }
 
 static int lj_brand_dropped(const char *k, const char *v) {
-    static const char *const names[] = {"Leonida", "LEONIDA", "AlexZero", "goodfeelings"};
+    static const char *const names[] = {"Florida", "FLORIDA", "DiM", "github.com/dim-ghub/Florida"};
     for (int i = 0; i < 4; i++)
         if (strstr(k, names[i]) && !strstr(v, names[i])) return 1;
     return 0;
@@ -1075,7 +1062,7 @@ int menu_lang_load(const wchar_t *path, char *status, size_t n) {
         if (!rc) rc = lang_build(buf, got, &t, &line, &col, &dropped);
     }
     if (buf) HeapFree(GetProcessHeap(), 0, buf);
-    if (dropped) log_printf("lang: %d translation(s) without the menu's name (Leonida, AlexZero...) left in English", dropped);
+    if (dropped) log_printf("lang: %d translation(s) without the menu's name (Florida, DiM...) left in English", dropped);
     if (rc == -0x56) log_printf("lang: language.json: not valid JSON at line %d, column %d (menu stays English)", line, col);
     if (!rc) {
         lang_swap(t);

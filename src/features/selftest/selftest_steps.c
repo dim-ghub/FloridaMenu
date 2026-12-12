@@ -1049,8 +1049,6 @@ static int test_step(nat_ref ped, int t) {
         press(ped, PG_VIEW, r.vw_rfov, 0);
         press(ped, PG_VIEW, r.vw_dcam, 1);
         press(ped, PG_VIEW, r.vw_dcam, 0);
-        press(ped, PG_VIEW, r.vw_fpveh, 1);
-        press(ped, PG_VIEW, r.vw_fpveh, 0);
         press(ped, PG_POSTFX, r.pf_clear, 0);
         press(ped, PG_SCREENFX, r.sf_vig, 1);
         press(ped, PG_SCREENFX, r.sf_dof, 1);
@@ -2192,7 +2190,7 @@ static int test_step(nat_ref ped, int t) {
         uint32_t c3 = input_open_buttons();
         int open_ok = c1 == (0x40 | 0x800) && c2 == (0x40 | 0x10) && c3 == (0x200 | 0x800);
         wchar_t q[MAX_PATH];
-        settings_path_of(q, L"leonida_settings.noload");
+        settings_path_of(q, L"florida_settings.noload");
         press(ped, PG_SETTINGS_MENU, ST_LOAD_START, 0);
         int mark = GetFileAttributesW(q) != INVALID_FILE_ATTRIBUTES;
         press(ped, PG_SETTINGS_MENU, ST_LOAD_START, 1);
@@ -2247,8 +2245,8 @@ static int test_step(nat_ref ped, int t) {
     case T_LANG: {
         wchar_t p[MAX_PATH], dir[MAX_PATH];
         GetTempPathW(MAX_PATH, dir);
-        _snwprintf_s(p, MAX_PATH, _TRUNCATE, L"%sleonida_lang_test.json", dir);
-        static const char js[] = "\xef\xbb\xbf{\"God mode\": \"Tryb boga\", \"_note\": \"x\", \"Leonida blue\": \"niebieski\","
+        _snwprintf_s(p, MAX_PATH, _TRUNCATE, L"%sflorida_lang_test.json", dir);
+        static const char js[] = "\xef\xbb\xbf{\"God mode\": \"Tryb boga\", \"_note\": \"x\", \"Florida blue\": \"niebieski\","
                                  " \"Heal\": \"Le\\u0107\\u00e9 <b>\", \"Self Menu\": \"\"}";
         FILE *f = NULL;
         int wrote = !_wfopen_s(&f, p, L"wb") && f && fwrite(js, 1, sizeof js - 1, f) == sizeof js - 1;
@@ -2257,10 +2255,10 @@ static int test_step(nat_ref ped, int t) {
         int got = wrote ? menu_lang_load(p, st, sizeof st) : -99;
         char a[64], b[64], c[64], e2[64]; /* copies: the next load frees the table */
         strcpy_s(a, sizeof a, menu_lang_tr("God mode"));
-        strcpy_s(b, sizeof b, menu_lang_tr("Leonida blue"));
+        strcpy_s(b, sizeof b, menu_lang_tr("Florida blue"));
         strcpy_s(c, sizeof c, menu_lang_tr("Heal"));
         strcpy_s(e2, sizeof e2, menu_lang_tr("Self Menu"));
-        int ok = got == 2 && !strcmp(a, "Tryb boga") && !strcmp(b, "Leonida blue") &&
+        int ok = got == 2 && !strcmp(a, "Tryb boga") && !strcmp(b, "Florida blue") &&
                  !strcmp(c, "Le\xc4\x87\xc3\xa9 (b)") && !strcmp(e2, "Self Menu");
         char bad[48] = "";
         f = NULL;
@@ -2270,7 +2268,7 @@ static int test_step(nat_ref ped, int t) {
         int lr = menu_row(0x34, "Language file");
         char nt[48] = "", info[64] = "";
         lang_apply(lr >= 0 ? menu_get(0x34, lr) : 1, nt, sizeof nt);
-        result("lang", ok && rc_bad == -0x56, "loaded %d (%s): God mode -> %s, Leonida blue -> %s, Heal -> %s, bad file %d (%s)",
+        result("lang", ok && rc_bad == -0x56, "loaded %d (%s): God mode -> %s, Florida blue -> %s, Heal -> %s, bad file %d (%s)",
                got, st, a, b, c, rc_bad, bad);
         int has = lr >= 0 && menu_get_info(0x34, lr + 1, info, sizeof info);
         result("lang_info", has && info[0] && !strcmp(info, nt), "info row %d: \"%s\" (state \"%s\")", has, info, nt);
@@ -2483,12 +2481,12 @@ static int test_step(nat_ref ped, int t) {
             result("notify_game", 0, "game UI functions not found");
             return -1;
         }
-        static const char obj[] = "Leonida self-test objective";
-        int help = nt_show(0, "Leonida self-test help", NULL);
-        int tick = nt_show(2, "Leonida self-test ticker", NULL);
-        int toast = nt_show(3, "Leonida self-test", "toast");
-        int banner = nt_show(6, "Leonida self-test banner", NULL);
-        int central = nt_show(7, "Leonida self-test", "LEONIDA");
+        static const char obj[] = "Florida self-test objective";
+        int help = nt_show(0, "Florida self-test help", NULL);
+        int tick = nt_show(2, "Florida self-test ticker", NULL);
+        int toast = nt_show(3, "Florida self-test", "toast");
+        int banner = nt_show(6, "Florida self-test banner", NULL);
+        int central = nt_show(7, "Florida self-test", "FLORIDA");
         int objective = nt_show(8, obj, NULL);
         char got[64] = "";
         void *om = nt_mgr(NT_OBJ_MGR_RVA);
@@ -3747,12 +3745,12 @@ static int test_step(nat_ref ped, int t) {
         return -1;
     }
     case T_REPRO: {
-        /* Replays leonida_repro.txt ("page row val", "fire SECS", "wait SECS") for crash hunting. */
+        /* Replays florida_repro.txt ("page row val", "fire SECS", "wait SECS") for crash hunting. */
         static int rp[64][3], rn, rwait; /* rp[i][0] == -1: fire for rp[i][1] s */
         if (st.step == 0) {
             rn = 0, rwait = 90;
             wchar_t path[MAX_PATH];
-            _snwprintf_s(path, MAX_PATH, _TRUNCATE, L"%sleonida_repro.txt", log_dir());
+            _snwprintf_s(path, MAX_PATH, _TRUNCATE, L"%sflorida_repro.txt", log_dir());
             FILE *f = NULL;
             if (!_wfopen_s(&f, path, L"r") && f) {
                 char line[128];

@@ -237,7 +237,7 @@ static const char **tree_ptrs;
 static char tree_title[28];
 
 static int fill_anim_tree(int arg, const char **title, const char *const **labels, int *base) {
-    static const char *none[1] = {"Not ported yet"};
+    static const char *none[1] = {"Empty"};
     if (arg >= ANIM_QUICK_ARG && arg < ANIM_QUICK_ARG + 5) {
         int l = arg - ANIM_QUICK_ARG;
         *title = quick_titles[l];

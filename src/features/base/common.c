@@ -150,7 +150,7 @@ static struct {
     int ab_on, ab_silent, ab_mode, ab_at, ab_anim, ab_pol, ab_veh, ab_norecoil, ab_nosway;
     int bl_exp, bl_oneshot, bl_rapid;
     int fg_tp, fg_grav, fg_bh, fg_bh_str, fg_any, fg_spunch, fg_ppow, fg_epunch, fg_ohk;
-    int ms_menutime, vw_fov, vw_rfov, vw_dcam, vw_fpveh;
+    int ms_menutime, vw_fov, vw_rfov, vw_dcam;
     int sf_vig, sf_dof, sf_dark, sf_flare;
     int nt_help, nt_help10, nt_tick, nt_toast, nt_skinny, nt_spec, nt_banner, nt_central, nt_obj, nt_clear;
     int tp_wp, tp_autowp, tp_obj, tp_near_type;
@@ -495,7 +495,6 @@ static void find_rows(void) {
     r.vw_fov = stub(PG_VIEW, "FOV (50 = game)");
     r.vw_rfov = stub(PG_VIEW, "Reset FOV");
     r.vw_dcam = stub(PG_VIEW, "Driving camera");
-    r.vw_fpveh = stub(PG_VIEW, "First person in vehicles (?)");
     r.sf_vig = stub(PG_SCREENFX, "No vignette");
     r.sf_dof = stub(PG_SCREENFX, "No depth of field");
     r.sf_dark = stub(PG_SCREENFX, "No dark edges");
@@ -642,7 +641,6 @@ static void find_rows(void) {
     r.esp_dead = find(PG_ESP, "Dead NPCs too");
     r.esp_onscreen = find(PG_ESP, "Only NPCs on screen");
     r.esp_dist = find(PG_ESP, "Max distance (m)");
-    stub(PG_ESP, "Anchor to the world"); /* N/A: ESP draws on the HUD movie, not world-marker buffers */
     r.esp_lag = find(PG_ESP, "Lag compensation (frames)");
     ps5_start_values();
     populate_dynamic_pages();

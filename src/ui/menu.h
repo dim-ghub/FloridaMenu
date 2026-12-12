@@ -80,7 +80,6 @@ int menu_current_page(void);
 int menu_page_arg(int page);
 int menu_row_target(int page, int row);
 void menu_mark_live(int page, int row);
-void menu_set_page_todo(int page, const char *label);
 int menu_get(int page, int row);
 void menu_set(int page, int row, int value);
 /* Sets start value (prevents sliders from defaulting to min on first open). */

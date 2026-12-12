@@ -417,9 +417,9 @@ static void draw_chrome(void) {
     set_bool(&footer_tf, "visible", FOOTER_H > 0);
     char tfont[16];
     _snprintf_s(tfont, sizeof tfont, _TRUNCATE, "$font%d", (int)title_font);
-    text(&title_tf, X, W, Y, HEADER_H, "center", tfont, (int)(84 * HEADER_H / 150 + 0.5), 0xffffff, "Leonida");
+    text(&title_tf, X, W, Y, HEADER_H, "center", tfont, (int)(84 * HEADER_H / 150 + 0.5), 0xffffff, "Florida");
     text(&link_tf, X, W, HEADER_H * 0.64 + Y, HEADER_H * 0.26, "center", FONT_LINK, (int)(36 * HEADER_H / 150 + 0.5),
-         0xffffff, "https://goodfeelings.cc");
+         0xffffff, "https://github.com/dim-ghub/Florida");
     set_bool(&link_tf, "visible", lay.link);
     text(&left_tf, X + PAD, W - 2 * PAD, Y + HEADER_H, SUB_H, "left", FONT_TEXT, SIZE(34), 0xffffff, "v0.5b");
     set_bool(&left_tf, "visible", lay.version);
@@ -667,7 +667,7 @@ static void redraw(void) {
     set_num(&footer_mask, "y", bottom);
     if (FOOTER_H > 0)
         text(&footer_tf, X, W, bottom, FOOTER_H, "center", FONT_TEXT, SIZE(34), colour[0x16],
-             view.status[0] ? view.status : "Made By AlexZero | Ported by DiM");
+             view.status[0] ? view.status : "Made by DiM");
 
     clear(&scrollbar_g);
     if (lay.scrollbar && n > 0 && view.total > n) {

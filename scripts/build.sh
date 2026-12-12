@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds build/leonida.dll with clang-cl, llvm-rc, and lld-link against cargo-xwin.
+# Builds build/florida.dll with clang-cl, llvm-rc, and lld-link against cargo-xwin.
 set -euo pipefail
 . "$(dirname "$(readlink -f "$0")")/env.sh"
 need_xwin
@@ -14,10 +14,10 @@ lib=(/libpath:"$XWIN_DIR/crt/lib/x86_64" /libpath:"$XWIN_DIR/sdk/lib/um/x86_64" 
 mapfile -t units < <(find "$src" -name '*.c' ! -path "$src/features/*/*" | awk -F/ '{print $NF"\t"$0}' | sort | cut -f2)
 mkdir -p "$BUILD"
 cd "$BUILD"
-llvm-rc /nologo /fo leonida.res "$src/leonida.rc"
+llvm-rc /nologo /fo florida.res "$src/florida.rc"
 clang-cl --target=x86_64-pc-windows-msvc "${inc[@]}" -fuse-ld=lld-link \
   /I"$src" /O2 /W4 /WX /MT /LD /D_CRT_SECURE_NO_WARNINGS /DWIN32_LEAN_AND_MEAN \
   -Wno-unused-command-line-argument -Wno-unused-function -Wno-missing-field-initializers \
-  "${units[@]}" leonida.res /Fe:leonida.dll \
+  "${units[@]}" florida.res /Fe:florida.dll \
   /link "${lib[@]}" kernel32.lib user32.lib shell32.lib
-echo "built $BUILD/leonida.dll"
+echo "built $BUILD/florida.dll"

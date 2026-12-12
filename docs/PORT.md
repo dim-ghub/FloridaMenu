@@ -11,7 +11,7 @@ outfit, prop and animation names. It's all in `src/data/`.
 
 ## How it works
 
-1. **Loading.** larp loads `leonida.dll` from its mods folder (`larp.c`). The
+1. **Loading.** larp loads `florida.dll` from its mods folder (`larp.c`). The
    DLL finds the game in memory by its file's PE timestamp and size, hooks
    larp's keyboard and pad input, and starts the menu.
 2. **Checking the game.** Before using anything, the menu checks it matches
@@ -36,8 +36,8 @@ outfit, prop and animation names. It's all in `src/data/`.
 
 ```
 src/
-  leonida.c       DLL entry
-  leonida.rc      builds data/anims.bin into the DLL
+  florida.c       DLL entry
+  florida.rc      builds data/anims.bin into the DLL
   core/           larp.c (finding the game), natives.c (native table and checks),
                   game.c (game addresses), hook.c, log.c
   ui/             menu.c (pages, rows, values, saved settings, translation),
@@ -96,7 +96,9 @@ settings (F10) cover resolution, aspect ratio and frame rate.
 | VI-Patches > Skip intro logos | A patch applied before the logos play; the menu starts after they have. |
 | VI-Patches > Close game fix | Changes a call into the PS5's system library. |
 
-### Not ported yet (9 rows)
+### Removed (not ported to Xbox)
+
+These rows were omitted/removed from the Florida Xbox menu:
 
 | Row | What's missing |
 |---|---|

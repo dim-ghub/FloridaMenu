@@ -1,7 +1,7 @@
-# Leonida for Xbox GTA VI
+# Florida for Xbox GTA VI
 
-An unofficial port of the **Leonida v0.5b** mod menu from the PS5 to the Xbox
-(Series) version of GTA VI, run on a PC through [larp](https://git.larpcity.xyz/larpcity/larp).
+**Florida** is an unofficial Xbox (Series) GTA VI mod menu ported from the PS5
+Leonida v0.5b menu, running on PC through [larp](https://git.larpcity.xyz/larpcity/larp).
 
 The menu is a Windows DLL that larp loads as a mod. It draws its own panel on
 the game's HUD and works through the game's own script functions, like the
@@ -9,14 +9,12 @@ original does on the PS5.
 
 ## Status
 
-- v0.5b has 563 menu rows. 6 only make sense on a PS5 and were left out,
-  which leaves 557.
-- 519 of those are ported and pass their self-tests: 345 with the effect
-  checked in game, 174 checked to run without errors.
-- 20 more (Stance) are ported, but one value doesn't always hold, and 9 are
-  ported but not covered by a test.
-- 9 rows couldn't be ported yet. See [docs/PORT.md](docs/PORT.md#what-isnt-ported).
+- All unimplemented and PS5-only menu items have been removed from the menu.
+- 519 items are ported and pass their self-tests (345 with effects verified in
+  game, 174 checked to run without errors), plus 20 Stance rows and 9 ported
+  rows without a dedicated test.
 - Row-by-row status: [docs/FEATURES.md](docs/FEATURES.md).
+- Port notes and removed items: [docs/PORT.md](docs/PORT.md#what-isnt-ported).
 
 ## Quick start
 
@@ -45,5 +43,5 @@ Full instructions: [docs/SETUP.md](docs/SETUP.md).
 
 ## Credits
 
-Leonida is by its original authors; this project only ports it to the Xbox
-version. Native names come from scripthook-vi's nativedb (CC BY 4.0).
+Original PS5 menu (Leonida v0.5b) by its original authors; Xbox port (Florida)
+by DiM. Native names come from scripthook-vi's nativedb (CC BY 4.0).

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds leonida.dll and symlinks larp's release/mods to build/.
+# Builds florida.dll and symlinks larp's release/mods to build/.
 set -euo pipefail
 . "$(dirname "$(readlink -f "$0")")/env.sh"
 need_larp
@@ -14,7 +14,7 @@ if [ -L "$mods" ]; then
   [ "$(readlink -f "$mods")" = "$(readlink -f "$BUILD")" ] || { echo "$mods links somewhere else ($(readlink "$mods")): remove it and run this again"; exit 1; }
   echo "already linked: $mods -> $BUILD"
 elif [ -e "$mods" ]; then
-  echo "$mods is a real folder (other mods?): put leonida.dll in it yourself, or move it aside and run this again"
+  echo "$mods is a real folder (other mods?): put florida.dll in it yourself, or move it aside and run this again"
   exit 1
 else
   ln -s "$BUILD" "$mods"

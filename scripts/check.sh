@@ -1,5 +1,5 @@
 #!/bin/bash
-# Syntax/type-checks sources with clang-cl /Zs without overwriting leonida.dll.
+# Syntax/type-checks sources with clang-cl /Zs without overwriting florida.dll.
 set -euo pipefail
 . "$(dirname "$(readlink -f "$0")")/env.sh"
 need_xwin

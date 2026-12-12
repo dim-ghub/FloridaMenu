@@ -1,4 +1,4 @@
-/* Self-test harness: reads test names from leonida_test.txt and logs PASS/FAIL results. */
+/* Self-test harness: reads test names from florida_test.txt and logs PASS/FAIL results. */
 
 static int health(nat_ref p) {
     uint64_t a[2] = {p.a, p.b};
@@ -107,7 +107,7 @@ static void result(const char *name, int ok, const char *fmt, ...) {
 
 static void read_test_file(void) {
     wchar_t path[MAX_PATH];
-    _snwprintf_s(path, MAX_PATH, _TRUNCATE, L"%sleonida_test.txt", log_dir());
+    _snwprintf_s(path, MAX_PATH, _TRUNCATE, L"%sflorida_test.txt", log_dir());
     HANDLE f = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_DELETE, NULL, OPEN_EXISTING, 0, NULL);
     if (f == INVALID_HANDLE_VALUE) return;
     char buf[4096];

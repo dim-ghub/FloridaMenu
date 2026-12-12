@@ -42,13 +42,13 @@ static void safe_tick(void) {
     }
 }
 
-/* Debug override via leonida_mode.txt: nohook, idle, ped, or full (default). */
+/* Debug override via florida_mode.txt: nohook, idle, ped, or full (default). */
 enum { MODE_NOHOOK, MODE_IDLE, MODE_PED, MODE_FULL };
 static int mode = MODE_FULL;
 
 static int read_mode(void) {
     wchar_t path[MAX_PATH];
-    _snwprintf_s(path, MAX_PATH, _TRUNCATE, L"%sleonida_mode.txt", log_dir());
+    _snwprintf_s(path, MAX_PATH, _TRUNCATE, L"%sflorida_mode.txt", log_dir());
     HANDLE f = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, 0, NULL);
     if (f == INVALID_HANDLE_VALUE) return MODE_FULL;
     char b[32] = {0};
