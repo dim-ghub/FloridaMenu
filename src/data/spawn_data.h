@@ -1,11 +1,11 @@
-/* Generated (once, by a script kept with the PS5 material) from the PS5 menu. */
+/* Generated vehicle and weapon spawn tables. */
 #pragma once
 #include <stdint.h>
 
 typedef struct list_cat { const char *name; uint16_t first, count; } list_cat;
-/* name NULL: game text for `label` (resolved at run time) */
+/* name == NULL: resolve game text for label at runtime */
 typedef struct vehicle_entry { uint64_t model; uint32_t label; const char *name; } vehicle_entry;
-/* alt: a second hash a typed name can match (+8), unless flags (+0x19) has 0x20 */
+/* alt: secondary hash for typed-name matching unless flags & 0x20 */
 typedef struct weapon_entry { uint32_t hash; const char *name; uint32_t alt; uint8_t flags; } weapon_entry;
 
 #define VEHICLE_CATS 24

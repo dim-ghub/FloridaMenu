@@ -1,4 +1,3 @@
-/* Part of features.c, compiled only through it: Give weapon, Weapon Editor, Weapon Inventory, No recoil, Rapid fire, Aimbot. */
 static int fill_weapons(int arg, const char **title, const char *const **labels, int *base) {
     if (arg < 0 || arg >= WEAPON_CATS) return 0;
     const list_cat *c = &weapon_cats[arg];
@@ -9,33 +8,23 @@ static int fill_weapons(int arg, const char **title, const char *const **labels,
     return c->count < 64 ? c->count : 64;
 }
 
-/* VI_GIVE_ITEM_TO_PED_ASYNC(ped, 48-byte item block, ...): nativedb puts the
- * item hash at +0x10, count +0x18, -1 +0x1C, 0xE4DF46D5 +0x24, a flag +0x28.
- * The handler copies the block from cells 2..7 (inline, not a pointer),
- * then a cancellation token (cell 8) and a task type (cell 9). Weapons and
- * inventory items (food, drinks, armour) go through the same native. */
+/* 48-byte item block is passed inline in cells 2..7; cell 8 = cancel token, cell 9 = task type. */
 static uint64_t item_give_type = ASYNC_RESULT_TYPE;
 static uint32_t item_give_reason = 0xe4df46d5u;
 static uint64_t item_give(nat_ref ped, uint32_t h, uint32_t count) {
     uint64_t a[10] = {ped.a, ped.b};
     uint8_t *blk = (uint8_t *)&a[2];
-    /* The request builder (0x192da80, called from the handler through
-     * 0x192ce10) reads +0x18 as an amount mode, a switch over 0..4: 0 the
-     * item's default amount times +0x1C, 1 exactly +0x1C, 2..4 other
-     * sources. nativedb's "count +0x18, -1 +0x1C" so asked for exactly -1
-     * of the item (with count 1): mode 1 and the count at +0x1C instead. */
+    /* +0x18 is amount mode (1 = exact count at +0x1c). */
     uint32_t mode = 1, k = item_give_reason;
     memcpy(blk + 0x10, &h, 4);
     memcpy(blk + 0x18, &mode, 4);
     memcpy(blk + 0x1c, &count, 4);
     memcpy(blk + 0x24, &k, 4);
     blk[0x28] = 1;
-    a[9] = item_give_type; /* cell 8: pointer to a cancellation token, none */
+    a[9] = item_give_type;
     return nat_call(N_VI_GIVE_ITEM_TO_PED_ASYNC, a, 10, NULL);
 }
 
-/* The count native takes an inventory id (the player's comes from
- * _INVENTORY_GET_INVENTORY_ID_FROM_PED), not a fixed 1. */
 static int item_count(uint32_t h) {
     nat_ref me = nat_player_ped();
     uint64_t inv = nat_call(N_INVENTORY_ID_FROM_PED, (uint64_t[2]){me.a, me.b}, 2, NULL) & 0xffffffffu;
@@ -54,24 +43,6 @@ static void weapon_give(nat_ref ped, int idx, char *note, size_t n) {
     _snprintf_s(note, n, _TRUNCATE, "Giving %s...", weapons[idx].name);
 }
 
-/* --- Weapon Editor (held gun): pages 0x64, 0x6b (one kind), 0x65 (one slot) ---
- * As the PS5 (menu_main.c ~10320-11000, menu_00145864.c FUN_001470e8..wed_00147a29,
- * menu_0014f476.c FUN_0014fab9 / FUN_00153f97 / ui_fitted_001540dd):
- *  - the held gun's GUID from GET_PED_WEAPON_GUID_AT_ATTACH_POINT; its item
- *    definition from the game's item registry (PS5 0xe0edb10, Xbox image +
- *    0xabb75a0: +0x58 entries of 0x68 sorted by hash, u16 count +0x60, the
- *    definition at entry +8); the definition's slot list (+0x18, 12-byte
- *    entries, u16 count +0x20) has the kit slot (s16 +4 == -1);
- *  - the kit item fitted in that slot (inventory natives), then the kit's own
- *    slots; every item whose definition lists a slot (+0x28 u32s, u16 count
- *    +0x30, 1..16) can go in it;
- *  - names from the registry's item info (+0x110 entries of 0x30, u16 count
- *    +0x118; attributes 0x73186832 label, 0xdca6e6 colour) and the game text;
- *  - fitting: an owned item is equipped (_INVENTORY_EQUIP_ITEM_WITH_GUID),
- *    a new one is made by an inventory transaction; a single-item slot first
- *    has its item taken out; then the gun is put away and drawn again;
- *  - "Max out" picks the rarest part (registry PS5 0xe0f0030, Xbox
- *    0xabb9aa8: +0x30 entries of 0x28, value record 0x7c407083). */
 #include "data/wed_data.h"
 #define PG_WED 0x64
 #define PG_WED_ITEMS 0x65
@@ -80,8 +51,8 @@ static void weapon_give(nat_ref ped, int idx, char *note, size_t n) {
 #define WED_RARITY_REG 0xabb9aa8
 #define WED_SLOTS 40
 #define WED_ITEMS 136
-#define WED_VAL 0x300000  /* page 0x64 rows */
-#define WED_IVAL 0x310000 /* page 0x65 rows */
+#define WED_VAL 0x300000
+#define WED_IVAL 0x310000
 #define WED_UNARMED 0xa2719263u
 
 static uint32_t joaat_part(uint32_t h, const char *s);
@@ -91,12 +62,12 @@ typedef struct wed_slot {
     uint32_t slot, cur, last, best_item, best;
     int count;
     const char *label;
-    char row[64]; /* "Label: current" */
+    char row[64];
     uint8_t kind, order, allow_none, group, removable;
 } wed_slot;
 
 static struct {
-    volatile LONG state; /* 0 to read, 1 ready, -1 message */
+    volatile LONG state; /* 0 reading, 1 ready, -1 error */
     char msg[64];
     nat_ref ped;
     uint32_t weapon, kit, inv;
@@ -106,17 +77,14 @@ static struct {
     char wrow[80];
     int nrows;
     const char *rows[WED_SLOTS + 8];
-    int rowto[WED_SLOTS + 8], rowarg[WED_SLOTS + 8]; /* page (-1 action), arg */
-    /* page 0x6b */
+    int rowto[WED_SLOTS + 8], rowarg[WED_SLOTS + 8]; /* target page (-1 = action) and arg */
     const char *grow[WED_SLOTS];
     int gslot[WED_SLOTS], ngrow, gkind;
-    /* page 0x65 */
-    volatile LONG items_for; /* slot index the list is for, -1 none */
+    volatile LONG items_for;
     int nitems, none_row;
     uint32_t item[WED_ITEMS];
     char iname[WED_ITEMS + 1][64];
     const char *iptr[WED_ITEMS + 1];
-    /* fitting */
     int q[WED_SLOTS][2], nq, qi, sent, phase;
     unsigned since;
     int last_page;
@@ -127,7 +95,6 @@ static uint64_t wd_p(uintptr_t a) { uint64_t v = 0; mem_read(a, &v, 8); return v
 static uint32_t wd_u32(uintptr_t a) { uint32_t v = 0; mem_read(a, &v, 4); return v; }
 static uint16_t wd_u16(uintptr_t a) { uint16_t v = 0; mem_read(a, &v, 2); return v; }
 
-/* FUN_001470e8: the item's definition, 0 when unknown */
 static uintptr_t wed_def(uint32_t hash) {
     uintptr_t reg = wd_p(game_base + WED_ITEM_REG), arr = reg ? wd_p(reg + 0x58) : 0;
     int lo = 0, hi = arr ? wd_u16(reg + 0x60) - 1 : -1;
@@ -141,7 +108,6 @@ static uintptr_t wed_def(uint32_t hash) {
     return 0;
 }
 
-/* FUN_0014767a: the item's text label hash, and its colour's in *colour */
 static uint32_t wed_info(uint32_t hash, uint32_t *colour) {
     uintptr_t reg = wd_p(game_base + WED_ITEM_REG), arr = reg ? wd_p(reg + 0x110) : 0;
     int lo = 0, hi = arr ? wd_u16(reg + 0x118) - 1 : -1;
@@ -171,7 +137,6 @@ static uint32_t wed_info(uint32_t hash, uint32_t *colour) {
     return 0;
 }
 
-/* FUN_0014759b: how good a part is (0 unknown) */
 static uint32_t wed_rarity(uint32_t hash) {
     uintptr_t reg = wd_p(game_base + WED_RARITY_REG), arr = reg ? wd_p(reg + 0x30) : 0;
     int lo = 0, hi = arr ? wd_u16(reg + 0x38) - 1 : -1;
@@ -203,7 +168,7 @@ static int wed_children(const uint8_t *guid, uint32_t slot) {
     return n < 0 ? 0 : n > 32 ? 32 : n;
 }
 
-/* out: 64 bytes, +0 the item's GUID, +0x10 its hash, +0x28 bit 0 fitted */
+/* out[64]: +0 GUID, +0x10 hash, +0x28 bit 0 = fitted. */
 static int wed_child(const uint8_t *guid, uint32_t slot, int i, uint8_t *out) {
     memset(out, 0, 64);
     return (int)(nat_call(N_INVENTORY_GET_ITEM_IN_SLOT,
@@ -211,7 +176,6 @@ static int wed_child(const uint8_t *guid, uint32_t slot, int i, uint8_t *out) {
                           5, NULL) & 1);
 }
 
-/* FUN_0014719f: the fitted item in a slot (hash, 0 none), its record in rec */
 static uint32_t wed_fitted(const uint8_t *guid, uint32_t slot, uint8_t *rec) {
     uint8_t out[64];
     int n = wed_children(guid, slot);
@@ -230,8 +194,7 @@ static void wed_equip(const uint8_t *rec, int on) {
              4, NULL);
 }
 
-/* wed_00147a29: makes `item` in `slot` of the kit (rec NULL), or takes out the
- * item `rec` describes. 1 when the game took the request. */
+/* Inventory tx: create item in kit slot (rec == NULL) or remove rec. */
 static int wed_tx(const uint8_t *rec, uint32_t item, uint32_t slot) {
     static uint8_t head[0x30], buf[0x50], d_remove[32], d_create[32];
     memcpy(d_remove, wed_tx_remove, 32);
@@ -269,9 +232,7 @@ static int wed_tx(const uint8_t *rec, uint32_t item, uint32_t slot) {
     return 0;
 }
 
-/* FUN_0014725b: every item that fits slot `only` (-1 all): mode 0 counts
- * (s.count, s.last), 1 keeps the rarest kind-0 part (s.best_item), 2 lists
- * slot `only`'s items in wd.item. */
+/* Walk item registry for slot `only` (-1 = all): mode 0 count, 1 rarest, 2 list into wd.item. */
 static void wed_walk(int mode, int only) {
     uintptr_t reg = wd_p(game_base + WED_ITEM_REG), arr = reg ? wd_p(reg + 0x58) : 0;
     int n = arr ? wd_u16(reg + 0x60) : 0;
@@ -314,11 +275,10 @@ static const char *wed_text(uint32_t label) {
     return t && t[0] ? t : NULL;
 }
 
-/* ui_fitted_001540dd / FUN_00147788: a part's name */
 static void wed_name(const wed_slot *s, uint32_t item, int index, char *out, size_t n) {
     out[0] = 0;
     uint32_t disp = wed_alias(item), col = 0, label = wed_info(disp, &col);
-    if (s->order == 114) { /* Wood: "oil_"/"varnish_" + laminate/maple/walnut + _0N */
+    if (s->order == 114) {
         static const char *const woods[3] = {"laminate_0", "maple_0", "walnut_0"}, *const wn[3] = {"Birch", "Maple", "Walnut"};
         static const uint32_t wl[3] = {0x2bf46a35, 0x1c8bce9c, 0xb1f11b50};
         uint32_t base = joaat_part(0, "weapondeco_material_wood_");
@@ -395,9 +355,8 @@ static void wed_fail(const char *m) {
     InterlockedExchange(&wd.state, -1);
 }
 
-/* Reads the held gun's slots (the PS5's "wed: spec %x kit %x slots %d"). */
 static void wed_read(nat_ref ped) {
-    InterlockedExchange(&wd.state, 0); /* the fills show "Reading..." meanwhile */
+    InterlockedExchange(&wd.state, 0);
     InterlockedExchange(&wd.items_for, -1);
     wd.ped = ped;
     wd.weapon = current_weapon(ped);
@@ -451,7 +410,6 @@ static void wed_read(nat_ref ped) {
         wd.n++;
     }
     wed_walk(0, -1);
-    /* keep slots with a choice, sorted the PS5's way */
     int m = 0;
     for (int i = 0; i < wd.n; i++) {
         wed_slot s = wd.s[i];
@@ -467,7 +425,6 @@ static void wed_read(nat_ref ped) {
         else strcpy_s(nm, sizeof nm, "None");
         _snprintf_s(wd.s[i].row, sizeof wd.s[i].row, _TRUNCATE, "%s: %s", wd.s[i].label, nm);
     }
-    /* page 0x64 rows (FUN_0014fab9) */
     const char *wn = wed_weapon_name(wd.weapon);
     char hx[12];
     _snprintf_s(hx, sizeof hx, _TRUNCATE, "%08x", wd.weapon);
@@ -490,12 +447,10 @@ static void wed_read(nat_ref ped) {
     InterlockedExchange(&wd.state, 1);
 }
 
-/* page 0x65: the parts for slot k, "None" first when the slot may be empty */
 static void wed_read_items(int k) {
     wd.nitems = 0;
     wed_walk(2, k);
     wed_slot *s = &wd.s[k];
-    /* names, then alphabetical (the PS5 sorts its list by name) */
     for (int i = 0; i < wd.nitems; i++) wed_name(s, wd.item[i], i, wd.iname[i + 1], sizeof wd.iname[0]);
     for (int i = 1; i < wd.nitems; i++) {
         char t[64];
@@ -574,7 +529,6 @@ static void wed_queue(int slot, uint32_t item) {
     if (wd.nq < WED_SLOTS) wd.q[wd.nq][0] = slot, wd.q[wd.nq++][1] = (int)item;
 }
 
-/* A row on 0x64 or 0x65 picked. */
 static void wed_event(const menu_event *e, char *note, size_t n) {
     if (wd.state != 1 || wd.nq) {
         if (wd.nq) _snprintf_s(note, n, _TRUNCATE, "Busy fitting parts...");
@@ -591,7 +545,6 @@ static void wed_event(const menu_event *e, char *note, size_t n) {
         }
         wed_queue(k, item);
     } else {
-        /* the event's value is WED_VAL + the row; the row's action is its arg */
         int row = e->value - WED_VAL;
         if (row < 0 || row >= wd.nrows || wd.rowto[row] != -1) return;
         int code = wd.rowarg[row];
@@ -629,7 +582,6 @@ static void wed_event(const menu_event *e, char *note, size_t n) {
     _snprintf_s(note, n, _TRUNCATE, wd.nq ? "Fitting %d part%s..." : "Nothing to change", wd.nq, wd.nq == 1 ? "" : "s");
 }
 
-/* The fitting queue, one part at a time (menu_main.c ~10770). */
 static void wed_apply_tick(nat_ref ped) {
     if (!wd.nq) return;
     if (wd.qi < wd.nq) {
@@ -647,7 +599,7 @@ static void wed_apply_tick(nat_ref ped) {
             }
         }
         if (!s->removable && got_other) {
-            /* a single-part slot: take the old part out first */
+            /* non-removable slot: remove old part first */
             if (wd.sent != 1) {
                 wd.sent = 1, wd.since = ticks;
                 if (wed_tx(other, 0, 0)) return;
@@ -673,7 +625,7 @@ static void wed_apply_tick(nat_ref ped) {
         wd.qi++, wd.sent = 0;
         return;
     }
-    /* put the gun away and draw it again so the new parts show */
+    /* Holster and redraw so fitted parts appear visually. */
     if (wd.phase == 0) {
         wd.phase = 1, wd.since = ticks;
         return;
@@ -702,7 +654,6 @@ static void wed_tick(nat_ref ped) {
     wd.last_page = pg;
     if (wd.nq) return;
     if (pg == PG_WED) {
-        /* read on opening, and again when the held gun changes (PS5: every 90 frames) */
         if (was != PG_WED && was != PG_WED_GROUP && was != PG_WED_ITEMS) InterlockedExchange(&wd.state, 0);
         if (wd.state == 1 && ticks >= wd.next_check) {
             wd.next_check = ticks + 90;
@@ -721,10 +672,7 @@ static void wed_tick(nat_ref ped) {
     }
 }
 
-/* Give weapon's 15th row, "Hidden weapons" (PS5 0x2f row 14 -> 0x30 with
- * category 14, FUN_0014c497): the weapons[] entries whose u32 at +4 of the
- * PS5 record (0x188a80) is 0. Their rows carry WEAPON_COUNT + k as the event
- * value; hidden_weapon() turns that back into a weapons[] index. */
+/* Hidden weapons map event values WEAPON_COUNT+k back to weapons[] indices. */
 #define WEAPON_CAT_HIDDEN WEAPON_CATS
 static const int hidden_weapons[] = {53, 59, 60, 61, 109};
 #define HIDDEN_N ((int)(sizeof hidden_weapons / sizeof *hidden_weapons))
@@ -744,7 +692,6 @@ static int fill_weapons_all(int arg, const char **title, const char *const **lab
     return HIDDEN_N;
 }
 
-/* After Give weapon's own setup: adds the Hidden weapons row. */
 static void all_objects_pages(void) {
     for (int i = 0; i < OBJ_CATS; i++) obj_cat_labels[i] = obj_cats[i].name;
     menu_set_page_subs_arg(PG_ALL_OBJ, obj_cat_labels, PG_ALL_OBJ_LIST, OBJ_CATS);
@@ -755,28 +702,6 @@ static void all_objects_pages(void) {
     menu_set_fill(PG_GIVE_LIST, fill_weapons_all);
 }
 
-/* ==== Weapon Menu > Inventory 0xdc: Put moved weapons back, Remove all
- * weapons (reset owned) (`wi_*`; PS5 menu_00100000.c ~10350-10580,
- * FUN_00146aac / FUN_00146c3c / FUN_00146c0c / FUN_00146d78) ====
- * The ped's inventory (inv_of = PS5 FUN_0014083e) holds its items in an
- * array of pointers at inv +0x3b8, count u32 +0x3b4: the game's item
- * iterator reads them there (0x4f97250 `mov rcx,[rsi+0x3b8]`, 0x4f97192
- * `cmp eax,[rcx+0x3b4]`, used by native 0xD809B4AB263B9F59's 0x4ab38e0, the
- * PS5 0x71dc640 that walks inv+0x3b8). Item: GUID +0x20 / +0x28 (0x4ab3bdc),
- * definition +0x38 with the item hash at +8 (0x2ec0eb9 / 0x2ec0ec1), and its
- * location object at +0x48 (the item dtor 0xceff20 puts the location vtable
- * image+0x6396a20 back at +0x48; PS5 vtable 0xa7685f0): +0x50 holster index
- * (-1 none), +0x54, +0x58 who carries it (the inventory id when on you, 0 in
- * storage), +0x5c owner (0x2ec0ede compares +0x5c), +0x64 byte, +0x65 bits.
- * Moves and removes go through the inventory transaction natives (PS5
- * 0x6be23e0 check / 0x6be3b90 begin / 0x6be8eb0 add / 0x6be1f00 commit /
- * 0x6be3da0 cancel). The set-location op 0x86ba714288f9bb91 (PS5 0x18b830):
- * Xbox converter 0x3eaccd0 -> 0x1dcc7f0 reads record +8 reason, +0xc u64,
- * +0x14 GUID (script words), +0x24 byte, +0x28 the location (desc
- * 0xc71d41d80ab4970c, PS5 0x18b810, parsed by 0x5eff400: +8..+0x17 copied as
- * the location's +8 index / +0xc / +0x10 carrier / +0x14 owner, +0x1c float
- * * 255 into a byte, +0x24..+0x26 flag bits), the PS5 record layout. Remove
- * op 0x5c1d1191fbc36cf7 (PS5 0x18b850, = wed_tx_remove). */
 static const struct {
     uint32_t rva;
     uint8_t n, b[12];
@@ -801,8 +726,6 @@ static const struct {
 };
 #define WI_LOC_VTABLE 0x6396a20u
 #define WI_REASON 0x5a6c39du
-/* The ammo type of each weapon record (PS5 0x188a80 + 28 * i + 0xc), for the
- * ammo pass of Remove all. */
 static const uint32_t wi_ammo[WEAPON_COUNT] = {
     0x743d4f54u, 0x743d4f54u, 0x743d4f54u, 0x743d4f54u, 0x743d4f54u, 0x743d4f54u, 0x743d4f54u, 0x743d4f54u,
     0x64356159u, 0x64356159u, 0x64356159u, 0x64356159u, 0x64356159u, 0x6c7d23b8u, 0x6c7d23b8u, 0x6c7d23b8u,
@@ -818,15 +741,15 @@ static const uint32_t wi_ammo[WEAPON_COUNT] = {
 };
 
 static struct {
-    int ok;               /* 0 unchecked, 1 code as expected, -1 off */
-    int put;              /* PS5 DAT_001d0d8c: 1 from the row */
-    int put_cur, put_n;   /* item cursor, weapons put back */
-    uint32_t put_kept;    /* the melee weapon kept on you */
-    int rem;              /* PS5 DAT_001d0da0: 1 items, 2 ammo */
+    int ok; /* 0 unchecked, 1 ok, -1 disabled */
+    int put;
+    int put_cur, put_n;
+    uint32_t put_kept;
+    int rem; /* 1 removing items, 2 clearing ammo */
     int rem_idx, rem_taken, rem_refused;
     uint8_t rem_done[(WEAPON_COUNT + 7) / 8];
     ULONGLONG next, armed_at;
-    int last_put, last_rem; /* for the self-test */
+    int last_put, last_rem;
 } wi;
 
 static int wi_code_ok(void) {
@@ -844,14 +767,12 @@ static int wi_code_ok(void) {
     return wi.ok > 0;
 }
 
-/* PS5 FUN_00146d78: the weapon record index of an item hash, -1 none */
 static int wi_index(uint32_t h) {
     for (int i = 0; i < WEAPON_COUNT; i++)
         if (weapons[i].hash == h) return i;
     return -1;
 }
 
-/* One inventory item, read: 0 when not a weapon-location item. */
 typedef struct wi_item {
     uint64_t g0, g1;
     uint32_t hash, f54, carrier, owner;
@@ -879,7 +800,6 @@ static int wi_count(uintptr_t inv) {
     return n < 0x400 ? (int)n : 0x400;
 }
 
-/* PS5 FUN_00146c3c: check, begin, add, commit one op; 1 when the game took it */
 static int wi_submit(uint32_t id, void *rec, uint32_t *check) {
     static uint8_t head[0x30];
     memset(head, 0, sizeof head);
@@ -903,8 +823,7 @@ static void wi_guid_words(const wi_item *it, uint8_t *at) {
     memcpy(at, w, 16);
 }
 
-/* PS5 FUN_00146aac: move the item to holster `index` of `carrier` (0, -1 =
- * storage) */
+/* Move item to holster `index` of `carrier` (carrier=0, index=-1 for storage). */
 static int wi_set_loc(uint32_t id, const wi_item *it, uint32_t carrier, int index) {
     static uint8_t rec[0x30], sub[0x28], d_op[32], d_sub[32];
     uint64_t op = 0x86ba714288f9bb91ull, so = 0xc71d41d80ab4970cull;
@@ -941,7 +860,6 @@ static int wi_event(nat_ref ped, const menu_event *e, char *note, size_t n) {
     }
     ULONGLONG now = GetTickCount64();
     if (e->row == r.wi_putback) {
-        /* PS5 action 5: DAT_001d0710 = 1, DAT_001d0714 = the held weapon */
         uint32_t held = current_weapon(ped);
         int k = wi_index(held);
         wi.put = 1, wi.put_cur = 0, wi.put_n = 0;
@@ -950,7 +868,6 @@ static int wi_event(nat_ref ped, const menu_event *e, char *note, size_t n) {
         _snprintf_s(note, n, _TRUNCATE, "Putting weapons back...");
         return 1;
     }
-    /* PS5 action 4: a second press within 90 frames (1.5 s) starts it */
     if (!wi.armed_at || now - wi.armed_at > 1500) {
         wi.armed_at = now;
         _snprintf_s(note, n, _TRUNCATE, "Press again to remove all weapons you own and their ammo");
@@ -960,7 +877,7 @@ static int wi_event(nat_ref ped, const menu_event *e, char *note, size_t n) {
     nat_call(N_SET_CURRENT_PED_WEAPON, (uint64_t[8]){ped.a, ped.b, 0xa2719263u, 1, 0, 1, 1, 0}, 8, NULL);
     memset(wi.rem_done, 0, sizeof wi.rem_done);
     wi.rem = 1, wi.rem_idx = 0, wi.rem_taken = 0, wi.rem_refused = 0;
-    wi.next = now + 180; /* PS5: 0xb frames */
+    wi.next = now + 180;
     _snprintf_s(note, n, _TRUNCATE, "Removing weapons...");
     return 1;
 }
@@ -969,7 +886,7 @@ static void wi_tick(nat_ref ped) {
     if (!wi.put && !wi.rem) return;
     ULONGLONG now = GetTickCount64();
     if (now < wi.next) return;
-    wi.next = now + 60; /* PS5: more than 3 frames between steps */
+    wi.next = now + 60;
     uintptr_t inv = inv_of(ped, NULL);
     uint32_t id = (uint32_t)nat_call(N_INVENTORY_ID_FROM_PED, (uint64_t[2]){ped.a, ped.b}, 2, NULL);
     int cnt = wi_count(inv);
@@ -1026,7 +943,6 @@ static void wi_tick(nat_ref ped) {
         }
         wi.rem = 2;
     }
-    /* ammo: one SET_PED_AMMO_BY_TYPE(0) per ammo type held, each type once */
     while (wi.rem_idx < WEAPON_COUNT) {
         int k = wi.rem_idx++;
         uint32_t a = wi_ammo[k];
@@ -1048,26 +964,8 @@ static void wi_tick(nat_ref ped) {
     wi.last_rem = wi.rem_taken;
     wi.rem = 0;
 }
-/* ---- end of Weapon Menu > Inventory ---- */
 
-/* ==== Aimbot 0xdd: No recoil / No sway (`nr_*`; PS5 menu_main.c ~5280-5370,
- * FUN_001423e4 / FUN_00142842) ====
- * The PS5 zeroes the u16 at +0x30 of records looked up by hash in the game's
- * record registry ([0xc986260]: +4 count, +8 array of maps; map +0x18
- * buckets, +0x20 bucket count; node +0 key, +8 record, +0x10 next; record +8
- * = its hash): 10 hashes (PS5 0x18aef0) for No recoil, the 11th for No sway.
- * The originals are kept (up to 20) and written back when the row goes off.
- * Xbox: the same registry is [image+0xab5d090]: 0x11c5ea0 (the lookup used by
- * native 0x2FAF2B180658430A's 0x30a660, = PS5 0x9fb8d0 used by the same
- * native) loads it and passes +4 / +8 to 0x1cc3de0, which reads each map's
- * +0x18 / +0x20 and walks the buckets with 0x504440 (key +0, record +8, next
- * +0x10); the record's hash at +8 is compared by 0x1c80b5f. The u16 at +0x30
- * is taken from the PS5 (no Xbox code reading it was found); the record's +8
- * must equal the hash before anything is written. Not ported: the held
- * weapon's own two records (PS5 FUN_00142472: item definition lookup
- * game_1ed7be0, +0x28, +0x10 -> +0x22c / +0x230) and the weapon component
- * fields FUN_00142526 zeroes (vtable 0xa518270, tables 0x18af20 / 0x18af40):
- * neither lookup is mapped on Xbox. */
+/* No recoil / No sway: zero u16 at +0x30 of recoil/sway records (indices 0..9 recoil, 10 sway). */
 static const struct {
     uint32_t rva;
     uint8_t n, b[12];
@@ -1107,7 +1005,6 @@ static int nr_code_ok(void) {
     return nr.ok > 0;
 }
 
-/* PS5 FUN_00142842: the record with this hash, 0 none */
 static uintptr_t nr_lookup(uint32_t h) {
     uintptr_t reg = 0, arr = 0;
     int32_t cnt = 0;
@@ -1136,7 +1033,6 @@ static uintptr_t nr_lookup(uint32_t h) {
     return 0;
 }
 
-/* PS5 FUN_001423e4: remember a record (once) and its original */
 static void nr_add(uint32_t h, int sway) {
     for (int i = 0; i < nr.n; i++)
         if (nr.e[i].hash == h) return;
@@ -1174,13 +1070,8 @@ static void nr_tick(void) {
     }
     if (!rec_on && !sway_on) nr.n = 0;
 }
-/* ---- end of No recoil / No sway ---- */
 
-/* --- Bullets, Rapid fire (hold R2) (PS5 menu_main.c ~10086): while RT is
- * held with the menu closed and a gun in hand (not melee / thrown, PS5
- * weapon flags & 0x11), a bullet is shot every 2 frames (every 6 for flags
- * & 0x06) from 1.2 m along the aim, 0.6 m up, to 300 m along the aim from
- * the camera: damage 30, the held weapon, the player as owner. */
+/* weapon_flags: 0x11 = melee/thrown (skip), 0x06 = slower fire cadence. */
 static int rapid_shots;
 static void rapid_fire_tick(nat_ref ped) {
     static ULONGLONG next;
@@ -1221,21 +1112,6 @@ static void rapid_fire_tick(nat_ref ped) {
     rapid_shots++;
 }
 
-/* Aimbot page (PS5 menu_main.c ~5270, FUN_00141d78 target pick, aimbot_00141ad7
- * knock-down). Targets: peds within 150 m (over 1 m away), not the player or
- * our guards, with a clear line of sight; ranked by how close they are to the
- * camera's forward direction (cos > 0.77 for the aimbot, 0.97 for silent aim,
- * which also takes anyone within 40 m). Animals only with Target animals,
- * police (relationship groups 0xa49e591c / 0xad7b8c13) only with Target
- * police, peds in vehicles only with Target people in vehicles. Aim point:
- * 0.65 m (Head) or 0.2 m (Body) above the ped's origin.
- * Aimbot: while LT is held with a gun, turns the gameplay camera onto the
- * target (_0x19A22EB794602C16: heading relative to the player, pitch, in
- * radians). Silent aim: each time the player shoots, one more bullet goes
- * from 0.75 m before the aim point to 0.3 m past it (50 damage, the gun in
- * hand); Knock down mode instead sets off four type-10 explosions (no
- * damage, invisible) 0.8 m in front of the ped, 10 frames apart, until it
- * is ragdolled. */
 static int aim_shots, aim_turns, aim_knocks;
 static nat_ref aim_last, aim_lock;
 
@@ -1270,7 +1146,7 @@ static int aim_target_ok(nat_ref me, nat_ref t) {
     return 1;
 }
 
-static nat_ref aim_test_pref; /* self-test only: the ped the test placed */
+static nat_ref aim_test_pref; /* self-test target override */
 
 static nat_ref aim_pick(nat_ref me, int silent) {
     if (aim_test_pref.a && aim_target_ok(me, aim_test_pref)) return aim_test_pref;
@@ -1303,11 +1179,7 @@ static nat_ref aim_pick(nat_ref me, int silent) {
     return best;
 }
 
-/* The setter takes the camera's heading relative to its own reference
- * (not simply the ped's heading, as it turned out) and an absolute pitch,
- * in radians. So: read the current relative heading and pitch back
- * (GET_GAMEPLAY_CAM_RELATIVE_HEADING / _PITCH) and add what is still
- * missing between the camera's direction and the target. */
+/* Setter takes relative heading (to cam reference) and pitch in radians; apply delta from current values. */
 static float cam_rel_get(int pitch) {
     uint64_t ret[4] = {0};
     nat_call(pitch ? N_GET_GAMEPLAY_CAM_RELATIVE_PITCH : N_GET_GAMEPLAY_CAM_RELATIVE_HEADING, NULL, 0, ret);
@@ -1322,7 +1194,7 @@ static float wrap_pi(float a) {
     return a;
 }
 
-static int aim_turn_log_to; /* self-test: log turns up to this count too */
+static int aim_turn_log_to;
 static void aim_turn_to(nat_ref me, vec3 p) {
     uint64_t cr[4] = {0};
     nat_call(N_GET_FINAL_RENDERED_CAM_COORD, NULL, 0, cr);
@@ -1414,7 +1286,6 @@ static void aimbot_tick(nat_ref ped, unsigned tick_n) {
     static int lt_logged;
     if (on && g.lt >= 0.5f && lt_logged < 3) lt_logged++, log_printf("aimbot: LT %.2f, tick %u", g.lt, tick_n);
     if (on && g.lt >= 0.5f) {
-        /* like the PS5 (DAT_001c7c58), keep the target while it stays valid */
         nat_ref t = aim_lock;
         if (!t.a || !aim_target_ok(ped, t) ||
             !(nat_call(N_HAS_ENTITY_CLEAR_LOS_TO_ENTITY, (uint64_t[6]){ped.a, ped.b, t.a, t.b, 0, 1}, 6, NULL) & 1))

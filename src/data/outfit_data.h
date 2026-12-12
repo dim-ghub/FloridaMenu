@@ -1,4 +1,4 @@
-/* Generated (once, by a script kept with the PS5 material) from the PS5 loader (data.bin table 0). */
+/* Generated outfit name table. */
 #pragma once
 #include <stdint.h>
 

@@ -40,8 +40,7 @@ int game_init(uintptr_t base, size_t size) {
 }
 
 uintptr_t game_addr(uint32_t ps5) {
-    /* The table is sorted by kind, then address: a linear scan is fine for
-     * now (184 entries); cache in the caller where it runs every frame. */
+    /* Linear scan; callers running per frame should cache the result. */
     for (size_t i = 0; i < COUNT; i++) {
         if (table[i].ps5 != ps5) continue;
         if (table[i].xbox_rva) return g_image_base + table[i].xbox_rva;

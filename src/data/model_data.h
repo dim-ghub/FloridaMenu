@@ -1,9 +1,9 @@
-/* Generated (once, by a script kept with the PS5 material) from the PS5 menu and loader. */
+/* Generated model categories and entries. */
 #pragma once
 #include <stdint.h>
 
 typedef struct model_cat { const char *name; uint16_t first, count; } model_cat;
-/* name_hash: joaat of the model name (what the PS5 matches a typed name to) */
+/* name_hash: joaat of model name for typed-name matching */
 typedef struct model_entry { uint64_t hash; const char *name; uint32_t name_hash; } model_entry;
 
 #define MODEL_CATS 17

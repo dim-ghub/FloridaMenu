@@ -1,12 +1,6 @@
 #!/bin/bash
-# Runs the menu's self-test in the game with nobody at the pad: builds,
-# starts the game under larp in a headless sway (headless.sh), waits for the
-# script hook to tick, runs the tests, prints the results and quits.
-#
-#   scripts/autotest.sh [tests...]      default: all
-#   KEEP=1 scripts/autotest.sh ...      leave the game running afterwards
-#
-# Tests are the names features.c knows (heal god clear never max stars ...).
+# Runs headless in-game self-tests: scripts/autotest.sh [tests...] (default: all).
+# Set KEEP=1 to leave the game running; TEST_TIMEOUT (s) overrides the wait limit.
 set -uo pipefail
 here=$(dirname "$(readlink -f "$0")")
 . "$here/env.sh"

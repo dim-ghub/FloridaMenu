@@ -1,41 +1,33 @@
-/* Part of features.c, compiled only through it: spawned objects / peds, bodyguards, map blips, entity database and editor. */
-/* --- objects (Favourite objects 0x41, spawn options, Remove entities) ---
- * The PS5 builds objects with the game's own request functions; Xbox has
- * VI_CREATE_OBJECT_ASYNC, whose handler (0x4c129c0) reads 11 cells: model u64,
- * x y z (2 cells), bool, bool, (unused), bool, bool, int, token, task type.
- * The object turns up a tick or two later; GET_CLOSEST_OBJECT_OF_TYPE (6
- * cells: x y z, radius, model u64, (unused), bool) finds it by model. */
 #define MAX_SPAWNED 64
 static struct {
     nat_ref ent;
     uint64_t model;
     const char *name;
-    int animal; /* a ped from Peds & animals (deleted by "Delete spawned animals") */
+    int animal; /* 1 = ped/animal, 2 = raining animal */
 } spawned[MAX_SPAWNED];
 static int n_spawned;
 static char note_buf[96];
 
-/* Bodyguards (page 0x42), spawned through the same pipeline (os.guard). */
 #define MAX_GUARDS 8
 static struct {
     nat_ref ped[MAX_GUARDS];
     int n, pending;
-    int model; /* models[] index picked through "Pick model", -1: the player's own model */
-    uint64_t typed_model; /* "Type model name" (not in models[]); 0: none */
-    uint32_t typed_weapon; /* "Type weapon name for guards"; 0: the Weapon list */
-    nat_ref grp; /* the group the player leads (made by the menu) */
+    int model; /* models[] index, -1 = player's model */
+    uint64_t typed_model;
+    uint32_t typed_weapon;
+    nat_ref grp;
 } bg = {.model = -1};
 static void guard_setup(nat_ref g);
 
 static struct {
     uint64_t model;
-    nat_ref pre; /* the same model already closest to the spot before the create */
+    nat_ref pre; /* existing nearest match before spawn */
     const char *name;
     vec3 at;
-    int ped;   /* a ped / animal (spawn_ped_async), not an object */
-    int rain;  /* from Raining animals */
-    int guard; /* a bodyguard */
-    int stage; /* 1 loading, 2 created, looking for it */
+    int ped;
+    int rain;
+    int guard;
+    int stage; /* 1 loading, 2 searching */
     ULONGLONG deadline;
 } os;
 
@@ -85,9 +77,7 @@ static void object_spawn(nat_ref ped, uint64_t model, const char *name, char *no
     os.model = model;
     os.name = name;
     os.at = in_front(ped, 3.0f);
-    /* The new object is found as the closest of its model to the spot, so
-     * the spot must be clear of one already there (Duplicate: the original
-     * stands right in front): step 2.5 m to the side until it is. */
+    /* Offset sideways if the same model is already at the spot, so closest_object finds the new one. */
     {
         float hd = entity_heading(ped) * 0.0174533f;
         for (int k = 0; k < 4 && closest_object(os.at, 2.5f, model).a; k++)
@@ -167,7 +157,6 @@ static void object_tick(void) {
     os.stage = 0;
 }
 
-/* 0x41 Favourite objects: the PS5's 49 props. */
 static const char *fav_labels[FAV_OBJECT_COUNT];
 
 static void ped_spawn(nat_ref ped, int idx, char *note, size_t n) {
@@ -176,8 +165,6 @@ static void ped_spawn(nat_ref ped, int idx, char *note, size_t n) {
     if (os.stage) os.ped = 1, os.pre = (nat_ref){0, 0};
 }
 
-/* 0x4a Peds & animals: the Model Changer's 17 categories, each opening 0x4b
- * (as the PS5: 0x4b01, entries from the 0x18adb0 table) to spawn one. */
 static const char *spawnped_labels[MODEL_COUNT];
 static int fill_spawn_peds(int arg, const char **title, const char *const **labels, int *base) {
     if (arg < 0 || arg >= MODEL_CATS) return 0;
@@ -193,16 +180,12 @@ static int spawned_alive(int i) { return i >= 0 && i < n_spawned && exists(spawn
 
 static void spawned_remove(int i) {
     if (i < 0 || i >= n_spawned) return;
-    delete_ped(spawned[i].ent); /* SET_ENTITY_AS_MISSION_ENTITY + DELETE_ENTITY: any entity */
+    delete_ped(spawned[i].ent); /* works on any entity */
     memmove(&spawned[i], &spawned[i + 1], sizeof spawned[0] * (n_spawned - i - 1));
     n_spawned--;
 }
 
-/* Extras' animals: "Animal" picks one of the Model Changer's animal
- * categories (Dogs .. Farm, model_cats 2-7); "Spawn animal" spawns a random
- * valid model of it in front of you; "Raining animals" drops one from 30 m
- * above a spot within 15 m every 1.5 s, deleting the oldest past "Rain max
- * count". All go into the entity list (Delete spawned animals removes them). */
+/* Animal categories sit at model_cats[2..7]. */
 static int random_animal(int cat) {
     const model_cat *c = &model_cats[2 + (cat < 0 || cat > 5 ? 0 : cat)];
     for (int k = 0; k < 12; k++) {
@@ -236,12 +219,7 @@ static void rain_tick(nat_ref ped) {
     }
 }
 
-/* Bodyguards: "Spawn bodyguard(s)" makes Count guards (the model picked
- * through "Pick model", else your own) one after another in front of you.
- * Each takes your relationship group, the Weapon row's weapon and
- * Invincible, and follows you (below) while Follow me is on. Attack my
- * target isn't mapped to VI's combat task arguments yet. */
-static const uint32_t guard_weapons[] = {0, 0x362c337eu, 0x78f78badu, 0xf238661cu, 0x298d4e30u, 0x5dd5e66du, 0xd1882243u}; /* PS5 0x18b1b0 */
+static const uint32_t guard_weapons[] = {0, 0x362c337eu, 0x78f78badu, 0xf238661cu, 0x298d4e30u, 0x5dd5e66du, 0xd1882243u};
 
 static nat_ref my_group(nat_ref ped) {
     uint64_t ret[4] = {0};
@@ -249,13 +227,7 @@ static nat_ref my_group(nat_ref ped) {
     return (nat_ref){ret[0], ret[1]};
 }
 
-/* Follow me: VI gives the player no ped group of their own, and a group
- * made with CREATE_GROUP doesn't take the player as leader
- * (IS_PED_GROUP_LEADER stays 0), so guards follow with
- * TASK_FOLLOW_TO_OFFSET_OF_ENTITY (handler 0x44c58a0: ped, entity, offset,
- * speed @0x30, timeout @0x38, stopping range @0x40, bools @0x58 / @0x68),
- * renewed every 4 s. Each guard's offset (player-relative: x right, y
- * forward) comes from the Formation row, spaced by Spacing (m). */
+/* Player-relative formation offset (x right, y forward) in meters. */
 static vec3 guard_offset(int k, int n) {
     float sp = (float)menu_get(PG_BODYGUARD, r.bg_space);
     if (sp < 1.0f) sp = 2.0f;
@@ -272,25 +244,18 @@ static vec3 guard_offset(int k, int n) {
     }
 }
 
-/* Guard k's slot in the world: the player's position plus the Formation
- * offset turned by the player's heading (x right, y forward), as the PS5
- * works it out (menu_00100000.c ~5185, auVar63). */
 static vec3 guard_slot(int k, int n, nat_ref me) {
     vec3 o = guard_offset(k, n), pm = coords_of(me);
     float h = entity_heading(me) * 0.0174533f, fx = -sinf(h), fy = cosf(h); /* forward; right is (fy, -fx) */
     return (vec3){pm.x + fy * o.x + fx * o.y, pm.y - fx * o.x + fy * o.y, pm.z};
 }
 
-/* As the PS5 (menu_00100000.c ~5475): a guard the follow task left standing
- * (moved under 0.5 m while over its slot distance + 3 m from the player
- * both when the task was given and now, judged at least 3 s after) is switched to
- * TASK_GO_TO_ENTITY for good. run5: both guards stood (0.7 / 0.0 m) for
- * 12 s while the player went 25 m. Kept by handle (bg.ped is compacted). */
+/* Per-guard follow state (keyed by handle since bg.ped compacts); switches stuck guards to TASK_GO_TO_ENTITY. */
 static struct {
     nat_ref p;
     int go, issued;
     vec3 was;
-    float dwas; /* its distance to the player then */
+    float dwas;
     ULONGLONG at;
 } gfol[MAX_GUARDS];
 
@@ -307,11 +272,7 @@ static void guard_follow(nat_ref g, int k, int on) {
         if (s >= 0) gfol[s].issued = 0;
         return;
     }
-    /* While following, the guard ignores non-temporary events (shocking
-     * events, gunfire, peds falling from the sky): run6 had guard 0 stand
-     * (0.2 m in 4 s, go-to-entity too) and guard 1 walk 24.7 m yet end
-     * 17.3 m off, a cower and a flee, right after the extras test rained
-     * animals. Combat still comes through TASK_COMBAT_PED (guard_targets). */
+    /* Block flee/cower reactions while following; explicit combat tasks still run. */
     ped_bool(N_SET_BLOCKING_OF_NON_TEMPORARY_EVENTS, g, 1);
     vec3 o = guard_offset(k, bg.n), q = coords_of(g), pm = coords_of(me);
     float d = sqrtf((q.x - pm.x) * (q.x - pm.x) + (q.y - pm.y) * (q.y - pm.y));
@@ -324,7 +285,7 @@ static void guard_follow(nat_ref g, int k, int on) {
                 log_printf("features: guard %d: follow task did not move it (%.1f m in %.1f s, %.1f m off, ragdoll %d), using go-to-entity", k,
                            mv, (double)(GetTickCount64() - gfol[s].at) / 1000.0, d,
                            (int)(nat_call(N_IS_PED_RAGDOLL, (uint64_t[2]){g.a, g.b}, 2, NULL) & 1));
-                ped_only(N_CLEAR_PED_TASKS_IMMEDIATELY, g); /* out of whatever holds it (a cower) */
+                ped_only(N_CLEAR_PED_TASKS_IMMEDIATELY, g);
             }
         }
         gfol[s].issued = 1;
@@ -332,14 +293,12 @@ static void guard_follow(nat_ref g, int k, int on) {
         gfol[s].dwas = d;
         gfol[s].at = GetTickCount64();
     }
-    /* Speed and stopping range as the PS5 (menu_00100000.c ~5315): by the
-     * guard's distance to its slot, walk (1.0) within 5 m, run (2.0) within
-     * 20 m, sprint (3.0) past that; stop 0.4 m in a formation, 2.0 m Loose. */
+    /* 1.0 walk <= 5 m, 2.0 run <= 20 m, 3.0 sprint beyond. */
     vec3 sl = guard_slot(k, bg.n, me);
     float ds2 = (q.x - sl.x) * (q.x - sl.x) + (q.y - sl.y) * (q.y - sl.y);
     float speed = ds2 > 400.0f ? 3.0f : ds2 > 25.0f ? 2.0f : 1.0f;
     if (s >= 0 && gfol[s].go) {
-        /* 7 cells: ped, target, timeout -1 (all 8 bytes), distance 3.0, speed */
+        /* ped, target, timeout (-1), stop dist, speed */
         float dist = 3.0f;
         uint64_t a[7] = {g.a, g.b, me.a, me.b, ~0ull, 0, 0};
         memcpy(&a[5], &dist, 4);
@@ -351,9 +310,9 @@ static void guard_follow(nat_ref g, int k, int on) {
     uint64_t a[14] = {g.a, g.b, me.a, me.b};
     memcpy(&a[4], off, 16);
     memcpy(&a[6], &speed, 4);
-    a[7] = ~0ull; /* timeout -1, all 8 bytes as the PS5 */
+    a[7] = ~0ull; /* timeout -1 */
     memcpy(&a[8], &stop, 4);
-    a[9] = 1; /* the PS5 sets the byte at 0x48 */
+    a[9] = 1; /* persist following */
     nat_call(N_TASK_FOLLOW_TO_OFFSET_OF_ENTITY, a, 14, NULL);
 }
 
@@ -380,12 +339,6 @@ static void guard_setup(nat_ref g) {
     log_printf("features: %s %llx:%llx", note_buf, (unsigned long long)g.a, (unsigned long long)g.b);
 }
 
-/* Guard targets (PS5 menu_00100000.c ~4270). Every 15 frames the guards
- * look for peds within 60 m that are in combat with the player; with Attack
- * my target on, also peds the player has damaged, and every 10 frames the
- * ped the player is free-aiming at. Peds in the player's or a friendly
- * relationship group (0xa448ef1c, 0x6f0783f5) and the guards themselves
- * are skipped. A new target gets TASK_COMBAT_PED from every guard. */
 static nat_ref guard_target;
 static int guard_attacks;
 
@@ -399,14 +352,10 @@ static int guard_target_ok(nat_ref me, nat_ref t) {
     if (!t.a || same(t, me) || guard_is(t) || !exists(t) || health(t) <= 0) return 0;
     uint32_t g = (uint32_t)nat_call(N_GET_PED_RELATIONSHIP_GROUP_HASH, (uint64_t[2]){t.a, t.b}, 2, NULL);
     uint32_t mine = (uint32_t)nat_call(N_GET_PED_RELATIONSHIP_GROUP_HASH, (uint64_t[2]){me.a, me.b}, 2, NULL);
-    return g != mine && g != 0xa448ef1cu && g != 0x6f0783f5u;
+    return g != mine && g != 0xa448ef1cu && g != 0x6f0783f5u; /* skip friendly groups */
 }
 
-/* A target not found again by the scans for 450 frames expires (PS5
- * menu_00100000.c ~4253 "guards: target %x expired": DAT_001cb710 is set to
- * the frame whenever a scan finds a target). Without it a target from an
- * earlier fight (still alive, out of combat) kept Follow me from being
- * renewed and guard_catch_up off for good (run13 guards: followed 0). */
+/* Expire stale targets after 450 ticks so follow/catch-up can resume. */
 static unsigned guard_target_tick;
 static void guard_targets(nat_ref me, unsigned tick_n) {
     if (guard_target.a && tick_n - guard_target_tick > 450) {
@@ -422,9 +371,7 @@ static void guard_targets(nat_ref me, unsigned tick_n) {
         if ((nat_call(N_GET_ENTITY_PLAYER_IS_FREE_AIMING_AT, c, 2, NULL) & 1) && guard_target_ok(me, a)) t = a;
     }
     if (!t.a && tick_n % 15 == 8) {
-        /* "Damaged by the player" sticks to a ped for good (an explosion of
-         * the player's long ago counts too), so it only picks a ped whose
-         * health dropped since the last scan: the peds' health is kept. */
+        /* HAS_ENTITY_BEEN_DAMAGED_BY_ENTITY persists forever, so require a fresh HP drop. */
         static struct { nat_ref p; int hp; } seen[64];
         static int nseen;
         nat_ref list[64];
@@ -457,25 +404,19 @@ static void guard_targets(nat_ref me, unsigned tick_n) {
         nat_call(N_TASK_COMBAT_PED, (uint64_t[8]){bg.ped[i].a, bg.ped[i].b, t.a, t.b, 0, 16, 0, 0}, 8, NULL);
 }
 
-/* Show spawned on map (PS5 menu_main.c ~2860): every spawned entity and
- * bodyguard gets a blip of type 0x9a7fb0bf, from BLIP_ADD_FOR_ENTITY with
- * the first style key the game accepts (0x815a8e18, 0x04d1b9a7, 0x7608a33b,
- * 0x4ba17616); when none does, a coordinate blip that is moved along with
- * the entity. Off, or the entity gone: the blip is removed. */
+/* Map blips for spawned entities and bodyguards (entity blip with coord-blip fallback). */
 #define MAX_MAP_BLIPS (MAX_SPAWNED + MAX_GUARDS)
 static struct {
     nat_ref ent;
     int32_t blip;
-    int coords; /* a coordinate blip, moved by hand */
-    uintptr_t owner; /* the script handler that was current when it was made (blip_owner_now) */
+    int coords;      /* 1 = coord blip, updated manually */
+    uintptr_t owner; /* creating script handler */
 } map_blips[MAX_MAP_BLIPS];
 static int map_blip_key[2], map_blips_made;
 
 static int blip_release(uint32_t h);
 
-/* The script handler of the script running now: what BLIP_ADD_* registers
- * the blip with (0x44f8de0 -> 0xd3b910 on image+0xa54d90(), which is
- * [thread+0x378] of the current script thread). 0 if none / unexpected code. */
+/* Current script handler (registers BLIP_ADD_* ownership); 0 on mismatch. */
 #define SCRIPT_HANDLER_NOW_RVA 0xa54d90u
 static uintptr_t blip_owner_now(void) {
     static int ok = -1;
@@ -551,12 +492,7 @@ static void map_blips_tick(unsigned tick_n) {
     }
 }
 
-/* DOES_BLIP_EXIST (handler 0x44bdb20 -> 0x20f47a0) first asks whether the
- * script running the native owns the blip (0x548f2d0, resource type 0x10).
- * Our tick runs inside whichever script called the hooked native, so a blip
- * made in one tick reads as missing from another. Live blips are counted
- * in the game's blip pool instead (blip_in_pool: the slot the handle names
- * is in use and holds that handle); DOES_BLIP_EXIST is logged beside. */
+/* DOES_BLIP_EXIST is scoped to the owning script, so check the blip pool directly. */
 static int blip_in_pool(uint32_t h);
 static int map_blips_live(void) {
     int k = 0, dbe = 0;
@@ -569,13 +505,7 @@ static int map_blips_live(void) {
     return k;
 }
 
-/* Stuck guards are placed on their slot, as the PS5 (menu_00100000.c ~5205,
- * "guard %d stuck %d m off its slot: placed"): with Follow me on, a
- * formation picked (not Loose), no combat target and the player on foot,
- * a guard over 10 m off its slot once the player has stood (moved under
- * 0.3 m) for 150 frames (2.5 s) is set onto the slot and given the follow
- * task again; the next placement waits another 2.5 s. run8: both guards
- * walked 22-25 m yet stood 17-18 m off 8 s after the player stopped. */
+/* Teleport stuck formation guards (>10 m off slot) once the player stands still for 2.5 s. */
 static vec3 guard_still_at;
 static ULONGLONG guard_still_since;
 static void guard_follow(nat_ref g, int k, int on);
@@ -657,7 +587,6 @@ static void guard_event(nat_ref ped, const menu_event *e, char *note, size_t n) 
     (void)ped;
 }
 
-/* 0x4c Manage Entity Database: what the menu spawned, each opening 0x4d. */
 #define PG_ENT_DB 0x4c
 #define PG_ENT_ONE 0x4d
 static menu_rowdef entdb_rows[MAX_SPAWNED];
@@ -677,7 +606,6 @@ static void refresh_entity_db(void) {
     menu_set_page_rows(PG_ENT_DB, NULL, entdb_rows, n_spawned);
 }
 
-/* 0x4d, the PS5's per-entity page: Actions, Properties, then rows not ported. */
 enum { EO_DUP = 1, EO_DEL, EO_TP, EO_TO_ME, EO_FRONT, EO_GROUND, EO_FREEZE = 8, EO_COLL, EO_VIS, EO_INV };
 static const menu_rowdef entone_rows[] = {
     {"Actions", ROW_SECTION, 0},
@@ -693,8 +621,6 @@ static const menu_rowdef entone_rows[] = {
     {"Visible", ROW_TOGGLE, 1, 0, NULL, 0, 0, 0, 1},
     {"Invincible", ROW_TOGGLE, 1},
     {"Scale % (props, test)", ROW_SLIDER, 0, 0, NULL, 10, 1000, 10, 100},
-    /* PS5 rows 0xe-0x11: pages 0x5f, 0x62, 0x3f (arg 5), 0x16 (arg 1);
-     * see "Edit entity extras" before TODO_ROW */
     {"Manual Placement", ROW_SUB, 1, 0x5f},
     {"Attachment", ROW_SUB, 1, 0x62},
     {"Animations (play on it)", ROW_SUB, 1, 0x3f, NULL, 0, 0, 0, 0, 5},
@@ -744,16 +670,10 @@ static void entity_event(nat_ref ped, const menu_event *e, char *note, size_t n)
     }
 }
 
-
-/* ---- All objects (PS5 pages 0x48 / 0x49) and Alien's cattle ----
- * The PS5 reads its prop list from a file the loader ships ("LSP1", 103
- * categories, 13412 props): 0x48 lists the
- * categories, 0x49 a category's props by name; picking one spawns it in
- * front of the player like Favourite objects. */
 #include "data/object_data.h"
 #define PG_ALL_OBJ 0x48
 #define PG_ALL_OBJ_LIST 0x49
-#define UFO_CATTLE 0x26a /* models[] index the PS5's "Ufo Abduction Cattle" row changes into */
+#define UFO_CATTLE 0x26a /* models[] index for Ufo Abduction Cattle */
 static const char *obj_cat_labels[OBJ_CATS], *obj_labels[OBJ_CAT_MAX];
 
 static int fill_all_objects(int arg, const char **title, const char *const **labels, int *base) {
@@ -766,59 +686,19 @@ static int fill_all_objects(int arg, const char **title, const char *const **lab
     return c->count;
 }
 
-/* ==== Edit entity extras (PS5 0x4d rows 0xe-0x11: Manual Placement 0x5f,
- * Attachment 0x62, Animations (play on it) 0x3f arg 5, Outfit Changer 0x16
- * arg 1), Sync with partner (0x3f), Settings (0x34), Title font (0x02),
- * Layout > Animations ====
- *
- * Manual Placement (PS5 menu_0014f476.c case 0x5f, menu_main.c ~3405-3900):
- * "Step" picks 1/5/10/50/100 cm and 1/5/15/45/90 degrees (0x19c0b0 /
- * 0x19c0d0); X / Y / Z are cm from where the entity was when the page
- * opened (or from the attach point while attached), Pitch / Roll / Yaw its
- * rotation in degrees. Applied with SET_ENTITY_COORDS_NO_OFFSET and
- * SET_ENTITY_ROTATION (order 2) as the PS5 does, or by attaching again.
- * L1 / R1 don't step it here (the list row does).
- *
- * Attachment (PS5 case 0x62, menu_main.c ~3645-3830): Attach to Off / Me /
- * My vehicle, Bone (me) Root .. Pelvis (tags 0x18ad70 through native
- * 0x3893EDB145357016, Root -1), Collision while attached, Detach, Remove
- * spooner props stuck on me. Attaching first detaches (0x4071352C9B321629
- * with 1, 1), puts the offset at the bone's default (0x18ad40 cm; a vehicle
- * 1.5 m up) and calls ATTACH_ENTITY_TO_ENTITY with the PS5's 14 cells
- * (rotation in radians, cell 9 and "is ped" set when on me, the collision
- * cell from the toggle, rotation order 2); detaching also turns collision back on
- * and unfreezes it. The PS5 attaches physically to a vehicle when
- * collision is on (ATTACH_ENTITY_TO_ENTITY_PHYSICALLY with its own record);
- * here it's always the plain attach. "Remove spooner props stuck on me"
- * deletes the menu's spawned entities attached to the player (the PS5 walks
- * the object pool for its favourite-object models).
- *
- * Sync with partner (PS5 sync_00148d00, menu_main.c ~12865, table 0x18c760
- * = {0, 0, 1, 3, 5}): with it on, the first animation picked is yours
- * ("Sync: now pick the partner's animation"), the second the partner's; yours
- * plays on "Play on", the partner's on Me / Nearest ped / the bodyguards /
- * the selected Spooner ped, minus your own targets. The PS5's lining up of
- * the partner in front of you isn't done.
- *
- * Settings 0x34 (PS5 open_menu_00153303, row order 0x19c180): Disable all
- * mods (every live toggle off and "Off"/"Game" lists back, but not on the
- * Settings pages or the entity editor, menu_main.c ~14350), the Settings
- * sub-pages, Save & load (PS5 page 0xe0, inline here: the Xbox menu has no
- * page 0xe0), Open menu: left / right button (input.c), Language. */
 #define PG_SETTINGS_MENU 0x34
 #define PG_TITLE_FONT 0x02
 #define PG_PLACE_ENT 0x5f
 #define PG_ATTACH_ENT 0x62
 
 static void on_event(nat_ref ped, const menu_event *e);
-static int ent_sel_force = -1; /* self-test: the entity to edit without opening its page */
+static int ent_sel_force = -1; /* self-test override for selected entity */
 static int ent_sel_index(void) {
     int i = ent_sel_force >= 0 ? ent_sel_force : menu_page_arg(PG_ENT_ONE);
     return spawned_alive(i) ? i : -1;
 }
 
-/* "Play on" 5 Spooner ped (selected): the entity being edited; 6 All
- * Spooner peds: the peds the menu spawned. */
+/* who=5: selected entity; who=6: all spawned peds. */
 static int ent_anim_targets(nat_ref *out, int max, int who) {
     int n = 0;
     if (who == 5) {
@@ -831,7 +711,6 @@ static int ent_anim_targets(nat_ref *out, int max, int who) {
     return n;
 }
 
-/* ---- Manual Placement 0x5f, Attachment 0x62 ---- */
 static const char *const mp_steps[] = {"0.01 m | 1 deg", "0.05 m | 5 deg", "0.1 m | 15 deg", "0.5 m | 45 deg",
                                        "1 m | 90 deg", NULL};
 static const int mp_cm[5] = {1, 5, 10, 50, 100}, mp_deg[5] = {1, 5, 15, 45, 90};
@@ -840,12 +719,12 @@ enum { AT_TO, AT_BONE, AT_COLL, AT_DETACH, AT_CLEAN, AT_N };
 static const char *const at_to_opts[] = {"Off", "Me", "My vehicle", NULL};
 static const char *const at_bone_opts[] = {"Root", "Head", "Spine", "Left hand", "Right hand", "Pelvis", NULL};
 static const int16_t at_bone_off[6][3] = {{0, 0, 0}, {5, -10, -30}, {0, 0, 0}, {8, 0, 0}, {8, 0, 0}, {0, 0, 0}};
-static const uint32_t at_bone_tag[6] = {0, 0x34c53e77u, 0x2b3fa955u, 0xa49bbd43u, 0xb35aba83u, 0x8133de19u}; /* 0x18ad70 */
+static const uint32_t at_bone_tag[6] = {0, 0x34c53e77u, 0x2b3fa955u, 0xa49bbd43u, 0xb35aba83u, 0x8133de19u};
 static struct {
     int v[MP_N];
-    nat_ref ent;            /* the entity the rows are about */
-    vec3 base;              /* where it was when the page opened (not attached) */
-    int to, bone, coll, on; /* attachment: the rows, and whether it's attached now */
+    nat_ref ent;
+    vec3 base; /* unattached reference position */
+    int to, bone, coll, on;
     int last_page;
 } mp = {{2}, {0, 0}, {0, 0, 0}, 0, 0, 0, 0, -1};
 
@@ -869,26 +748,18 @@ static int deg_round(float a) {
     return (int)(a < 0 ? a - 0.5f : a + 0.5f);
 }
 
-/* Not attached: offsets from where it is now, its rotation as it is. */
 static void mp_read(nat_ref e) {
     float rot[3];
     mp.base = coords_of(e);
     get_rotation(e, rot);
     mp.v[MP_X] = mp.v[MP_Y] = mp.v[MP_Z] = 0;
-    /* GET/SET_ENTITY_ROTATION are in radians in this build (Yaw 90 passed
-     * as degrees read back 2.04 = 90 rad mod 2 pi); the rows are degrees. */
+    /* GET/SET_ENTITY_ROTATION use radians in this build; sliders are in degrees. */
     const float d = 57.2957795f;
     mp.v[MP_PITCH] = deg_round(rot[0] * d), mp.v[MP_ROLL] = deg_round(rot[1] * d), mp.v[MP_YAW] = deg_round(rot[2] * d);
     mp_rows();
 }
 
-/* SET_ENTITY_COLLISION with the PS5's cells for the attachment (menu_main.c
- * ~3844 and FUN_00141146: FUN_0013f59e(0x6b62a10, e, 5, coll, 1), cell 4
- * left 0). The shared collision() passes (on, on, 1): with the Collision row
- * off that is keep-physics 0, and the Xbox handler 0x3c134d0 -> 0x20833e0
- * then calls the object's vtable +0x2a8 (its physics taken out), which
- * dropped the attachment: run8 "attach took" yet IS_ENTITY_ATTACHED_TO_ENTITY
- * 0 600 ms later, and Remove spooner props found none on the player. */
+/* Keep keep-physics=1 even when collision is off; otherwise the game drops the attachment. */
 static void ent_collision(nat_ref e, int on) {
     nat_call(N_SET_ENTITY_COLLISION, (uint64_t[5]){e.a, e.b, (uint64_t)!!on, 1, 0}, 5, NULL);
 }
@@ -900,7 +771,6 @@ static void ent_detach(nat_ref e) {
     mp.on = 0;
 }
 
-/* Attaches mp.ent as the rows say (offset / rotation from Manual Placement). */
 static int ent_attach(nat_ref ped, char *note, size_t n) {
     nat_ref e = mp.ent;
     if (!exists(e)) return 0;
@@ -922,24 +792,13 @@ static int ent_attach(nat_ref ped, char *note, size_t n) {
     const float k = 0.0174532924f;
     float off[4] = {mp.v[MP_X] / 100.0f, mp.v[MP_Y] / 100.0f, mp.v[MP_Z] / 100.0f, 0};
     float rot[4] = {mp.v[MP_PITCH] * k, mp.v[MP_ROLL] * k, mp.v[MP_YAW] * k, 0};
-    /* cells 9..13 as the PS5 fills them (menu_main.c ~3784-3803, its flag
-     * word DAT_001c6210 never set, so 0): 9 = 1 on me, 10 soft pinning 0,
-     * 11 collision = the Collision row (1 when on: the PS5 also gives the
-     * same value to SET_ENTITY_COLLISION; it was inverted here), 12 = 1 on
-     * me (local_1000 = 1: "is ped"; it was 0 here, and the self-test's prop
-     * never read back attached to the player), 13 rotation order 2. */
+    /* cells 9..13: useFixedRot, softPinning, collision, isPed, rotOrder=2. */
     uint64_t a[14] = {e.a, e.b, tgt.a, tgt.b, (uint64_t)bone, 0, 0, 0, 0,
                       (uint64_t)(mp.to == 1), 0, (uint64_t)(mp.coll != 0), (uint64_t)(mp.to == 1), 2};
     memcpy(&a[5], off, 16);
     memcpy(&a[7], rot, 16);
     nat_call(N_ATTACH_ENTITY_TO_ENTITY, a, 14, NULL);
-    /* The self-test never read the prop back as attached to the player (runs
-     * 5 and 6) with these cells, which match the PS5's and the Xbox handler
-     * 0x3c05b90 (cells 0-1 / 2-3 entities, 4 bone, 5-6 / 7-8 offset /
-     * rotation, 9..12 bools, 13 rotation order: a 32-byte table index in
-     * 0x3c36900). Checked at once (the attach 0xadf190 is synchronous); if it
-     * didn't take, tried again without "is ped" (cell 12, flag 0x400: in GTA V
-     * it's for attaching a ped, ours is a prop), then with bone 0 for Root. */
+    /* Attach is synchronous; if it fails, retry without isPed (cell 12), then with bone 0. */
     int took = (int)(nat_call(N_IS_ENTITY_ATTACHED_TO_ENTITY, (uint64_t[4]){e.a, e.b, tgt.a, tgt.b}, 4, NULL) & 1), how = 0;
     if (!took && a[12]) {
         a[12] = 0;
@@ -962,7 +821,6 @@ static int ent_attach(nat_ref ped, char *note, size_t n) {
     return 1;
 }
 
-/* Attach to / Bone picked: the offset back to the bone's default. */
 static void mp_attach_defaults(void) {
     int b = mp.to == 1 && mp.bone >= 0 && mp.bone < 6 ? mp.bone : 0;
     mp.v[MP_X] = at_bone_off[b][0], mp.v[MP_Y] = at_bone_off[b][1];
@@ -971,7 +829,6 @@ static void mp_attach_defaults(void) {
     mp_rows();
 }
 
-/* Another entity picked: its own placement, nothing attached. */
 static void mp_select(int i) {
     if (i < 0 || same(spawned[i].ent, mp.ent)) return;
     mp.ent = spawned[i].ent;
@@ -1002,7 +859,7 @@ static void mp_event(nat_ref ped, const menu_event *e, char *note, size_t n) {
     vec3 p = {mp.base.x + mp.v[MP_X] / 100.0f, mp.base.y + mp.v[MP_Y] / 100.0f, mp.base.z + mp.v[MP_Z] / 100.0f};
     if (e->row <= MP_Z) put_at(mp.ent, p);
     else {
-        const float k = 0.0174532924f; /* the rows are degrees, the native radians (see mp_read) */
+        const float k = 0.0174532924f; /* degrees to radians */
         set_rotation(mp.ent, mp.v[MP_PITCH] * k, mp.v[MP_ROLL] * k, mp.v[MP_YAW] * k);
     }
 }

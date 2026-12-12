@@ -1,15 +1,4 @@
-/* Diagnostic: find the game's Scaleform movies in memory and what owns them.
- *
- * Runs on its own thread (only with LEONIDA_SCAN=1). Every
- * round it:
- *   1. finds AS3 MovieRoot objects (first qword == their vtable, rva 0x663e450);
- *   2. walks up to 4 levels of owners: for each object, every qword in
- *      writable memory that points at it, the owning object's start (the
- *      nearest qword below that points into .rdata, taken as its vtable) and
- *      the field offset; owners in the image's own data are globals;
- *   3. logs the movie's file name when one is found near it.
- * Reads race the game's threads, so every read is under SEH.
- */
+/* Diagnostic scanner for Scaleform MovieRoot/HUD ownership (enabled via LEONIDA_SCAN=1). */
 #include <windows.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -33,8 +22,8 @@ static uintptr_t g_base;
 static size_t g_size;
 
 typedef struct {
-    uintptr_t at;    /* where the pointer is stored */
-    uintptr_t value; /* what it points to */
+    uintptr_t at;
+    uintptr_t value;
 } hit;
 
 static int in_image(uintptr_t p) { return p >= g_base && p < g_base + g_size; }
@@ -49,14 +38,12 @@ static int readable_region(const MEMORY_BASIC_INFORMATION *m) {
     return (p & (PAGE_READWRITE | PAGE_WRITECOPY | PAGE_EXECUTE_READWRITE)) != 0;
 }
 
-/* ReadProcessMemory on ourselves: a page that is gone fails the call instead
- * of faulting (SEH around plain reads did not catch faults under VIctory). */
+/* ReadProcessMemory fails cleanly on unmapped pages; SEH did not catch faults under VIctory. */
 static int safe_read(uintptr_t at, void *out, size_t n) {
     SIZE_T got = 0;
     return ReadProcessMemory(GetCurrentProcess(), (const void *)at, out, n, &got) && got == n;
 }
 
-/* Scan one region for qwords whose value is in targets (sorted). */
 #define CHUNK (1u << 20)
 static uintptr_t g_chunk[CHUNK / 8];
 
@@ -92,7 +79,6 @@ static int cmp_uptr(const void *a, const void *b) {
     return x < y ? -1 : x > y;
 }
 
-/* Every qword in writable memory equal to one of targets. */
 static int find_refs(uintptr_t *targets, int nt, hit *out, int max) {
     static uint8_t bloom[0x2000];
     memset(bloom, 0, sizeof bloom);
@@ -114,12 +100,11 @@ static int find_refs(uintptr_t *targets, int nt, hit *out, int max) {
     return n;
 }
 
-/* The object a pointer stored at `at` belongs to: the nearest qword at or
- * below `at` (within 0x4000) that points into .rdata, i.e. a vtable. */
+/* Finds the nearest .rdata pointer (vtable) at or below `at` within 0x4000 bytes. */
 static uintptr_t owner_of(uintptr_t at, uintptr_t *vt) {
     static uintptr_t below[0x800];
     uintptr_t top = at & ~(uintptr_t)7;
-    /* stay inside at's page run: shrink the window until it reads */
+    /* Shrink window if it crosses an unmapped page boundary. */
     for (size_t win = 0x4000; win >= 0x40; win /= 2) {
         uintptr_t lo = top + 8 - win;
         if (!safe_read(lo, below, win)) continue;
@@ -141,7 +126,6 @@ static void describe(uintptr_t v, char *buf, size_t n) {
     else _snprintf_s(buf, n, _TRUNCATE, "%llx", (unsigned long long)v);
 }
 
-/* Dump an object's first qwords, image pointers as rvas. */
 static void dump(const char *what, uintptr_t obj, int qwords) {
     uintptr_t q[64];
     if (qwords > 64) qwords = 64;
@@ -160,7 +144,6 @@ static void dump(const char *what, uintptr_t obj, int qwords) {
     }
 }
 
-/* A file name (".gfx" / ".swf") within two pointer hops of obj. */
 static int printable_name(const char *s, int n, char *out, size_t on) {
     for (int i = 0; i + 4 <= n; i++) {
         if ((s[i] == '.' && ((s[i + 1] == 'g' && s[i + 2] == 'f' && s[i + 3] == 'x') ||
@@ -215,8 +198,6 @@ static void rd_str(uintptr_t at, char *out, size_t n) {
         }
 }
 
-/* Logs the objects that point at `obj` (owner start, field offset, vtable),
- * and returns up to max owners. */
 static int owners(const char *what, uintptr_t obj, uintptr_t *out, int max, int dump_n) {
     static hit hits[MAX_HITS];
     uintptr_t t[1] = {obj};
@@ -265,8 +246,7 @@ static void round_once(int round) {
                    (unsigned long long)r, (unsigned long long)m, (unsigned long long)iface,
                    (unsigned long long)(rd(iface) - g_base), (unsigned long long)d48,
                    (unsigned long long)(rd(d48) - g_base), nkids, name);
-        /* PS5 01.002.001 HUD is ",824569,"; the Xbox file is 824949 bytes.
-         * Of its copies, the one with the most children (as the PS5 loader). */
+        /* Xbox HUD Scaleform file size is 824949 bytes; pick the copy with the most children. */
         if (strstr(name, ",824949,") && (!hud || nkids > hud_kids)) {
             hud = m;
             hud_kids = nkids;

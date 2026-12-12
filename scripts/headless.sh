@@ -19,10 +19,7 @@ state=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/leonida-headless
 mkdir -p "$state"
 [ -f "$state/wayland" ] && export WAYLAND_DISPLAY=$(cat "$state/wayland")
 
-# Keys go through larp.c's LEONIDA_KEYS_FILE: held while named in the file,
-# focus or not. Key names: Enter Esc Tab Back Space Shift Ctrl Alt Up Down
-# Left Right F1..F12, letters, digits.
-# (In $HOME: the Steam runtime's container doesn't show /run/user to the game.)
+# Must live in $HOME: the Steam runtime container does not expose /run/user.
 keys=$HOME/.cache/leonida-headless-keys
 press() { echo "$1" >"$keys"; sleep "$(awk "BEGIN{print ${2:-150}/1000}")"; : >"$keys"; }
 
@@ -41,16 +38,13 @@ start)
   rm -f "$state/wayland" "$state/swaysock" "$state/play.log"
   : >"$keys"
   rm -f "$log" "$build/leonida_test.txt" "$build/leonida_keys.txt"
-  # A Windows path: the mod reads it through Wine.
   wkeys="Z:$(printf %s "$keys" | tr / '\\')"
-  # No sound: Wine's audio drivers off (it falls back to no device).
   cat >"$state/run-game.sh" <<G
 #!/bin/bash
 echo "\$SWAYSOCK" > "$state/swaysock"
 echo "\$WAYLAND_DISPLAY" > "$state/wayland"
 export LEONIDA_KEYS_FILE='$wkeys' LEONIDA_SETTINGS=0 WINEDLLOVERRIDES="winepulse.drv=d;winealsa.drv=d;wineoss.drv=d" LARP_DISPLAY_MODE=windowed
-# Test runs spawn a lot: STREAM_BUDGET (config.env, default the game's own
-# 3977 MB), not a lower one picked in larp's settings, which runs out mid-suite.
+# Override larp's stream budget so test spawns don't exhaust it mid-suite.
 cd "$LARP_DIR" && exec ./linux/run.sh --no-tail -- --stream-budget $STREAM_BUDGET >"$state/play.log" 2>&1
 G
   chmod +x "$state/run-game.sh"
@@ -86,8 +80,7 @@ stop)
     sway_up && kill "$(sway_pid)"
   fi
   rm -f "$build/leonida_mode.txt" "$build/leonida_test.txt" "$build/leonida_keys.txt"
-  # Wait for the game itself to end (it outlives sway for a while), then a
-  # little more: a start right after a stop hangs at GPU init.
+  # Wait for the game to exit and settle; restarting immediately hangs GPU init.
   end=$((SECONDS + 30)); while game_up && [ $SECONDS -lt $end ]; do sleep 1; done
   pkill -f 'larp\.exe'; pkill -f game_scarlett
   sleep 10

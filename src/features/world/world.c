@@ -1,4 +1,3 @@
-/* Part of features.c, compiled only through it: Clear area, entity pool, Nearby, Clouds, Water, Blood & gore, Fly UFO. */
 static void explode_at(nat_ref owner, vec3 p) {
     float v[4] = {p.x, p.y, p.z, 0}, dmg = 1.0f, shake = 0.2f;
     uint64_t a[9] = {owner.a, owner.b, 0, 0, 0, 0, 1, 0, 0};
@@ -24,20 +23,18 @@ static void clear_area_now(nat_ref ped, float rad) {
     nat_call(N_CLEAR_AREA, a, 4, NULL);
 }
 
-/* Clear area with types picked: deletes what GET_PED_NEARBY_VEHICLES /
- * _PEDS return within the radius (not the player or their vehicle); peds
- * split by IS_PED_HUMAN. Counts go into got[3]: vehicles, peds, animals. */
+/* got[3]: {vehicles, peds, animals} deleted. */
 static int exists(nat_ref e);
 static int same(nat_ref x, nat_ref y);
 static int is_human(nat_ref p) { return (int)(nat_call(N_IS_PED_HUMAN, (uint64_t[2]){p.a, p.b}, 2, NULL) & 1); }
 static void delete_ped(nat_ref p);
 static nat_ref clr_seen[256];
-static int clr_nseen; /* refs already deleted in this Clear area (deletion lands a frame later) */
+static int clr_nseen; /* already-deleted refs (deletion takes a frame) */
 static void clear_types(nat_ref ped, float rad, int veh, int peds, int animals, int got[3]) {
     nat_ref list[64], mine = my_vehicle(ped);
     vec3 me = coords_of(ped);
     got[0] = got[1] = got[2] = 0;
-    /* the nearby lists are capped: go again while a round deleted something */
+    /* nearby() is capped, so repeat while deletions succeed */
     for (int pass = 0; pass < 2; pass++) {
         if ((pass == 1 && !veh) || (pass == 0 && !peds && !animals)) continue;
         for (int round = 0; round < 8; round++) {
@@ -62,30 +59,8 @@ static void clear_types(nat_ref ped, float rad, int veh, int peds, int animals, 
     }
 }
 
-/* ---- Entity pool: Clear area 0x56 "Objects", ESP 0x1c "Object model hashes" ----
- * (ep_*; compile-checked only, untested in game)
- * The PS5 menu walks the game's object pool (g_eb99520, its copy of the
- * pointer [0xe0ebcb0] the handle lookup reads). The Xbox pool is
- * [image+0xabbe2e8]: the handle -> entity lookup 0x43694c reads it (flags
- * [+0x28], mask [+0x30], base [+0], stride [+8]); its init 0x16cbe00 lays the
- * header out as base +0, stride +8, count +0xc, flags +0x28 (u32 each),
- * mask +0x30 = 0x1ffff; the allocation at 0x5ad8f02 has 0x110-byte entries
- * as the PS5's. A slot is in use when (~flags[i] & mask) == 0.
- * The entity is the same as the PS5's: type byte +0x30 (2 vehicle, 3 ped,
- * 4 object: 0x350215 compares it), position +0x70 plus 32 * the shorts at
- * +0x7c / +0x7e (0x3501d6 reads +0x70, 0x4dc3790 applies the packed offset
- * with the {32, 32, 0, 0} at image+0x6159c90), z +0x78, id +0x9c (0x4f6cf).
- * The model hash as GET_ENTITY_MODEL's 0xc51659 gets it: [+0x20], its index
- * +0x5c through 0x4e929d0, +0x60 of what that returns.
- * PS5 FUN_00143bd5 (the object filter Clear uses): +0x38 set, component
- * game_897140(id) (Xbox 0x50bb780, the same body: table 0xabbf3b0, byte
- * +0x66) present, and not game_417710(id)'s byte +0x14c (Xbox 0x4dd11b0
- * tests it through 0x4de6250).
- * Entity -> handle: PS5 FUN_00139736 calls game_c962f0(ent, out, 0) and
- * mode 2 when that's empty and the guid pool has room; Xbox 0x2a6520 is the
- * same function (cmp r8d,2 / 1; mode 2 makes the handle). The guid pool's
- * headroom check isn't mapped on Xbox, so mode 2 runs without it (one
- * handle per object deleted, at most 6 a tick). */
+/* Entity pool: entry +0x20 arch (+0x5c model idx -> +0x60 hash), +0x30 type (2 veh/3 ped/4 obj), +0x38 phys, +0x70 pos + 32*s16(+0x7c), +0x9c id. */
+/* Slot in use when (~flags[i] & mask) == 0. ep_ref mode 0 looks up handle; mode 2 creates one. */
 #define EP_POOL_RVA 0xabbe2e8u
 #define EP_TOREF_RVA 0x2a6520u
 #define EP_COMP66_RVA 0x50bb780u
@@ -150,14 +125,12 @@ static int ep_header(ep_hdr *h) {
     return h->base && h->flags && h->stride >= 0xa0 && h->count && h->count <= 0x20000 && h->mask;
 }
 
-/* What the walkers need of one entity (read in one go). */
 typedef struct {
     uintptr_t at;
     uint32_t id;
     vec3 p;
 } ep_ent;
 
-/* Slot i: 1 when it holds an entity of `type` (its fields in *e). */
 static int ep_slot(const ep_hdr *h, uint32_t i, uint32_t flag, int type, ep_ent *e) {
     uint8_t b[0xa0];
     if (~flag & h->mask) return 0;
@@ -172,7 +145,6 @@ static int ep_slot(const ep_hdr *h, uint32_t i, uint32_t flag, int type, ep_ent 
     return 1;
 }
 
-/* PS5 FUN_00143bd5. */
 static int ep_clearable(const ep_ent *e) {
     typedef uintptr_t (*comp_fn)(uint32_t);
     typedef uint8_t (*flag_fn)(uint32_t);
@@ -201,10 +173,7 @@ static nat_ref ep_ref(const ep_ent *e) {
     return r0;
 }
 
-/* Clear area's object pass (PS5 menu_00100000.c ~6417-6460, mask bit 8):
- * while the clear runs, at most 6 objects a tick, from a cursor going round
- * the pool: within the radius, not at the player's own spot (d^2 >= 1),
- * passing the filter: SET_ENTITY_AS_MISSION_ENTITY(1, 1), DELETE_OBJECT. */
+/* Cap at 6/tick to avoid saturating script handles. */
 static uint32_t ep_cursor;
 static int ep_clear_objects(vec3 me, float rad) {
     ep_hdr h;
@@ -233,7 +202,6 @@ static int ep_clear_objects(vec3 me, float rad) {
     return got;
 }
 
-/* Objects Clear would take within rad (self-test). */
 static int ep_count_clearable(vec3 me, float rad) {
     ep_hdr h;
     uint32_t fl[256];
@@ -252,12 +220,7 @@ static int ep_count_clearable(vec3 me, float rad) {
     return c;
 }
 
-/* ESP "Object model hashes" (PS5 menu_00100000.c ~7872-8070): the object
- * pool, a quarter of it a frame, the nearest 16 within Max distance, each
- * labelled "0x" + its model hash's 16 hex digits at the object's position.
- * The PS5 rebuilds its list every frame from the quarter it walked; here a
- * full round (4 ticks) is gathered before it's shown, so the labels don't
- * blink, and each shown object is re-read (same id, still an object). */
+/* Scan 1/4 of the object pool per tick and swap every 4 ticks so labels don't blink. */
 static struct {
     ep_ent cand[16], shown[16];
     float d2[16];
@@ -312,18 +275,16 @@ static int ep_esp_objects(vec3 me, float max_d, vec3 *pos, uint64_t *hash, int m
     }
     return m;
 }
-/* ---- end of Entity pool ---- */
 
-/* The nearby lists refresh over a few frames: Clear area with types goes on
- * for a second so what was past the list's cap goes too. */
-static struct { int left, tv, tp, ta, to, got[3], gobj; float rad; } clr; /* to / gobj: Objects (entity pool block) */
+/* Spread clear across multiple frames as nearby() refreshes past its cap. */
+static struct { int left, tv, tp, ta, to, got[3], gobj; float rad; } clr;
 static void clear_tick(nat_ref ped) {
     if (clr.left <= 0) return;
     clr.left--;
     int got[3];
     clear_types(ped, clr.rad, clr.tv, clr.tp, clr.ta, got);
     for (int k = 0; k < 3; k++) clr.got[k] += got[k];
-    if (clr.to) clr.gobj += ep_clear_objects(coords_of(ped), clr.rad); /* Objects (entity pool block) */
+    if (clr.to) clr.gobj += ep_clear_objects(coords_of(ped), clr.rad);
     if (!clr.left) log_printf("features: clear area done: %d vehicles, %d peds, %d animals, %d objects", clr.got[0], clr.got[1], clr.got[2], clr.gobj);
 }
 
@@ -401,18 +362,7 @@ static void disco_lights_tick(nat_ref ped, float radius, int phase) {
     }
 }
 
-/* Weather > Clouds (PS5 menu_main.c ~1982-2025, list var 0x1bad44). The
- * game's weather manager has the PS5's layout on Xbox: PS5 0xdb96a00 is
- * image+0xab45e80. +0 u32 count of weather types, +0x38 the type table
- * (0x38-byte entries, +0x28 the type's cloud settings), +0x18 / +0x14 the
- * cloud settings array (0x170 each) and its count, +0x310 / +0x314 / +0x34c
- * the previous / next / third weather index. Checked by the game's own
- * GET_PREV / GET_NEXT_WEATHER_TYPE_HASH_NAME helpers (0x3eb0580 / 0x3eb0cf0:
- * [+0x310] / [+0x314] into [+0x38] * 0x38, same as PS5 0x6fc7ebf) and the
- * cloud array's grow function 0x5bd3c00 (PS5 0x43d7cd0: +0x14 count, +0x18
- * array, +0x10 capacity, 0x170 stride). Option n (1..9) points the current
- * weathers at cloud settings 15 + n (PS5: array + 0x1590 + n * 0x170),
- * keeping the old pointers to put back on "Game". */
+/* Weather manager: +0 count, +0x14/+0x18 cloud array (stride 0x170), +0x38 types (stride 0x38, +0x28 clouds), +0x310/+0x314/+0x34c active indices. */
 #define WX_RVA 0xab45e80
 static uintptr_t wx_saved[256];
 static uintptr_t wx_base(void) {
@@ -441,7 +391,6 @@ static uintptr_t wx_base(void) {
     return ok ? g_image_base + WX_RVA : 0;
 }
 
-/* Returns how many weather entries point at the picked clouds (0 when off). */
 static int clouds_apply(int pick) {
     uintptr_t b = wx_base(), tab = 0, arr = 0;
     uint32_t n = 0, an = 0;
@@ -449,14 +398,10 @@ static int clouds_apply(int pick) {
         !mem_read(b + 0x14, &an, 4) || !tab || !n || n > 256)
         return 0;
     int on = pick >= 1 && pick <= 9 && arr && an > 15u + (uint32_t)pick;
-    /* Every type's pointer is kept when the row goes on, before any is
-     * touched, and every one that's different is put back on "Game". Saving
-     * only the entry being overwritten missed one in run6 (Clouds left on
-     * 5 min, weather 125 kept the clouds after "Game"): an entry already
-     * holding our pointer when it became prev / next was never saved. */
+    /* Snapshot all weather cloud pointers upfront so previously patched entries can be restored. */
     static uintptr_t snap_tab;
     static uint32_t snap_n;
-    if (snap_tab && (snap_tab != tab || snap_n != n)) snap_tab = 0; /* the game rebuilt its table */
+    if (snap_tab && (snap_tab != tab || snap_n != n)) snap_tab = 0; /* table rebuilt */
     if (!on) {
         if (snap_tab)
             for (uint32_t i = 0; i < n; i++) {
@@ -486,25 +431,8 @@ static int clouds_apply(int pick) {
     return set;
 }
 
-/* ---- Water 0x24 (Water level, Water look), Insanity 0xd3 Blood & gore, Alien 0xbe Fly UFO ----
- * (wl_*, wk_*, gr_*, ufo_*; compile-checked only, untested in game) */
-
-/* Water level (PS5 menu_main.c ~1670-1876). The level is the float
- * image+0xa91d744 (PS5 _g_e08b864): native 0x0E6AB09603F21411's 0x4aa1d90
- * stores it, the quad height code 0x4e93ad1 adds it to quad +0x18. The
- * water struct [image+0x92db3b0] (PS5 _g_c54ef98, both allocated 0xc170 at
- * 0x2620642): quads at +0, their count u16 +8 (0x13cd36c), cells at +0x138
- * + i * 0xc (i < 0xff0, 68 columns): floats +0x138 / +0x13c, short count
- * +0x140, short first quad +0x142 (0x4e93ba1). A quad is 0x2c bytes on Xbox
- * (0x4e93a77 imul 0x2c; the PS5's are 0x28): 4 shorts of bounds +0, height
- * +0x18, flag byte +0x1c (0x4e93b20).
- * On the first tick the slider takes the level ((int), 0 outside -51..301).
- * When it changes to >= 1 and nothing is saved yet (and the quad count is
- * the PS5's 0x1c30), every cell's lowest quad (height under 3.1, or 0.3 when
- * a quad is near 0.3) is stretched over the whole cell (bounds saved, at most
- * 0x160), and cells with no quad get a spare 0.3 quad (at most 0x3d); then
- * the level is set. Below 1 the saved bounds / cells go back, in reverse,
- * and the level is set to the value. */
+/* Water struct: +0 quads (stride 0x2c: u16[4] bounds +0, height +0x18, flags +0x1c), +8 count, +0x138 cells (0xff0 x 0xc: heights +0/+4, count +8, first +0xa). */
+/* Raising level >= 1 stretches each cell's lowest quad (<= 3.1 m) and fills empty cells with spare 0.3 m quads so water covers the map. */
 #define WL_STRUCT_RVA 0x92db3b0u
 #define WL_LEVEL_RVA 0xa91d744u
 #define WL_QUAD 0x2cu
@@ -547,7 +475,7 @@ static int wl_check(void) {
     return ok;
 }
 
-/* The bounds a quad covering cell i gets (PS5: y0, x0, y1, x1 as u16, low first). */
+/* Packed u16[4] bounds (y0, x0, y1, x1) covering water cell i. */
 static uint64_t wl_key(uint32_t i) {
     uint32_t col = i % 0x44, row = i / 0x44;
     uint16_t y0 = (uint16_t)(row * 0x200 - 0x4c00), x0 = (uint16_t)(col * 0x200 - 0x4400);
@@ -565,7 +493,7 @@ static void wl_raise(uintptr_t ws, int nq) {
         int16_t cnt = *(int16_t *)(c + 8), first = *(int16_t *)(c + 0xa);
         uint64_t key = wl_key(i);
         float minh = 1e9f;
-        if (first < 0 || cnt < 0 || first + cnt > nq) continue; /* (not in the PS5's: the quads stay in the array) */
+        if (first < 0 || cnt < 0 || first + cnt > nq) continue;
         int mid = 0, full = 0;
         for (int q = first; q < first + cnt; q++) {
             uintptr_t qa = quads + (uintptr_t)q * WL_QUAD;
@@ -665,18 +593,8 @@ static void wl_tick(void) {
     log_printf("features: water level %d m", v);
 }
 
-/* Water look (PS5 menu_main.c ~1876-1960). The game's sorted map of water
- * settings, [image+0xab46948] (16-byte entries {key u32, pad, ptr}), count
- * u16 [image+0xab46950] (PS5 0xdb97188 / 0xdb97190): 0x494d20 binary-searches
- * it (+0x88 / +0x90 of image+0xab468c0) for 0x181cbc0, which takes the key
- * from the weather type's entry +0x20 ([wx+0x38] + idx * 0x38) and reads the
- * result's items (count +4, array +8, 12 bytes each: id, float). While Water
- * look or Wave height is set, entry 0x45c49d82's 8 items (0x60 bytes, saved
- * the first time) are rewritten from the PS5 table 0x18a100 (11 looks x 6
- * values) and the current / next / third weather (wx +0x310 / +0x314 /
- * +0x34c) point their key at 0x45c49d82 (the old keys saved). Both off: the
- * keys and the 0x60 bytes go back. The item ids (0x504..0x50a, 0x4da) are
- * game data, not in code. */
+/* Water settings map (+0xab46948: sorted {u32 key, pad, ptr}, u16 count +8); weather entry +0x20 selects key. */
+/* Rewrites entry WK_KEY's 8 items (ids 0x504..0x50a look, 0x4da wave) and redirects active weather indices to it. */
 #define WK_MAP_RVA 0xab46948u
 #define WK_KEY 0x45c49d82u
 static struct {
@@ -790,22 +708,7 @@ static void wk_tick(void) {
     }
 }
 
-/* Blood & gore (PS5 menu_00100000.c ~7680-7860): Game / No blood / Extra
- * gore. The blood globals: floats image+0xa9b0524 / image+0xab3cbc4 and bytes
- * image+0xa9b0528 / 0xa9b0529 (PS5 0xdb733f4 / 0xd1c6644 / 0xdb733f8 /
- * 0xdb733f9): the game's gore setting writes them through 0x337e0f0 (0.4,
- * bytes 1), 0x337e110 (0.75) and 0x591d950 (1.0) (PS5 0x6433270), and
- * 0x1451cc2 tests the second byte. A mode sets both floats to 0.01 (No
- * blood) / 2.0 (Extra gore) and both bytes to (No blood), the old values
- * saved; Game puts them back.
- * No blood also keeps up to 32 peds (the player and peds within 30 m, one
- * every 4 ticks) with config flags 39, 245, 246 set (their old values saved)
- * and, 4 of them a tick within 45 m (2D), CLEAR_PED_BLOOD_DAMAGE and
- * CLEAR_PED_DAMAGE_DECAL_BY_ZONE(ped, 0x11, 0); further away the flags go
- * back. Extra gore: _ADD_BLOOD_POOLS_FOR_PED once on each dead ped within
- * 40 m (one every 4 ticks, the last 64 remembered). The PS5 walks the ped
- * pool and reads the ped state byte (5 / 6) for "dead"; here
- * GET_PED_NEARBY_PEDS and IS_ENTITY_DEAD. */
+/* Blood globals (floats 0.01 no blood / 2.0 extra gore, bytes 1/0) and no-blood ped flags 39, 245, 246. */
 #define GR_F1_RVA 0xa9b0524u
 #define GR_F2_RVA 0xab3cbc4u
 #define GR_B_RVA 0xa9b0528u
@@ -938,19 +841,6 @@ static void gr_tick(nat_ref ped, unsigned ticks) {
     }
 }
 
-/* Fly UFO (PS5 menu_main.c ~2470-2650, FUN_0013f320 off, FUN_0013f457 hide,
- * FUN_0013e447 keep / delete): on, the heli 0x964e35f77d2e6f77 is spawned
- * (900 ticks to turn up); once the player is in it (seated after 10 ticks,
- * 300 to get in) it is hidden (SET_ENTITY_VISIBLE 0: the PS5 calls the
- * entity's vtable +0x1e8 with 2, what that native's handler 0x6f60130 does)
- * and the UFO prop 0xfe0916fd0a26a71 is made at its spot; found (900 ticks),
- * it's unfrozen, attached to the heli at (0, -2.7, -1.3) (bone -1, rotation
- * order 2) and its collision turned off. Off (the row, leaving the heli,
- * the heli or UFO gone): the UFO is detached (0x4071352c9b321629 (1, 1)) and
- * deleted, the heli shown again and kept as the last spawned vehicle when
- * the player is in it (the one before deleted unless the player is in it),
- * else deleted. The PS5 seats the player through its player-info warp
- * (FUN_00139289); here warp_into_veh. */
 #define UFO_HELI 0x964e35f77d2e6f77ull
 #define UFO_PROP 0x0fe0916fd0a26a71ull
 static struct {
@@ -1091,7 +981,6 @@ static void ufo_tick(nat_ref ped, unsigned ticks) {
     if (!exists(ufo.ufo)) ufo_off(ped, "the UFO is gone");
 }
 
-/* Events: notes only (the ticks above read the rows). */
 static int lm_event(nat_ref ped, const menu_event *e, char *note, size_t n) {
     (void)ped;
     if (e->page == PG_ALIEN && e->row == r.al_fly_ufo && r.al_fly_ufo >= 0) {
@@ -1116,4 +1005,3 @@ static void lm_tick(nat_ref ped, unsigned ticks) {
     gr_tick(ped, ticks);
     ufo_tick(ped, ticks);
 }
-/* ---- end of Water / Blood & gore / Fly UFO ---- */

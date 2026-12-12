@@ -1,5 +1,4 @@
-/* Generated (once, by a script kept with the PS5 material) from the PS5 loader's prop
- * file (spawn.bin, "LSP1"): the menu's All objects list. */
+/* Generated object prop categories and entries. */
 #pragma once
 #include <stdint.h>
 #include "spawn_data.h"

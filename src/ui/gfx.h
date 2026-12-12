@@ -1,16 +1,11 @@
-/* Scaleform GFx 4 (AS3) as the game builds it, called through the game's own
- * functions. Addresses and layouts: docs/DEV_NOTES.md.
- *
- * Every call takes the AS3 MovieRoot ("root" below; MovieImpl+0x18) and must
- * run on the thread advancing that movie (from the Advance hook).
- */
+/* Scaleform GFx 4 (AS3) wrappers. Calls must run on the movie's Advance thread. */
 #pragma once
 #include <stdint.h>
 #include <stddef.h>
 
 /* GFx::Value, 0x30 bytes. */
 typedef struct gfx_value {
-    uint64_t link[2]; /* the game initializes these to all ones */
+    uint64_t link[2]; /* initialized to ~0ull */
     void *iface;      /* Value::ObjectInterface */
     uint32_t type;    /* GFX_* | GFX_MANAGED */
     uint32_t pad;
@@ -55,5 +50,4 @@ int gfx_invoke(void *root, const gfx_value *obj, gfx_value *result, const char *
                size_t nargs);
 void gfx_release(gfx_value *v);
 
-/* The movie's AS3 root (MovieImpl+0x18). */
 static inline void *gfx_movie_root(void *movie) { return *(void **)((uint8_t *)movie + 0x18); }

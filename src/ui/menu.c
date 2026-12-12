@@ -1,10 +1,3 @@
-/* Menu model: the PS5 menu's pages and rows, generated from its binary
- * (menu_pages.h, generated from the original PS5 menu). Navigation works like the PS5 menu
- * (up/down wrap and skip section headings, select opens a page or flips a
- * toggle, left/right change a list or slider, back closes a page). No row acts
- * on the game yet; that comes with the script hook and natives. Pages the PS5
- * menu fills at run time (model lists, places, ...) show "Not ported yet".
- */
 #include <windows.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -16,22 +9,22 @@
 typedef struct row {
     const char *label;
     int kind;
-    int page;                   /* ROW_SUB: the page it opens */
-    const char *const *options; /* ROW_LIST */
-    const char *info;           /* ROW_INFO */
-    int min, max, step;         /* ROW_SLIDER */
-    int value;                  /* ROW_TOGGLE on/off, ROW_LIST index, ROW_SLIDER number */
-    int live;                   /* features.c acts on this row */
-    char text[48];              /* ROW_INFO text set at run time (menu_set_info) */
-    int arg;                    /* ROW_SUB into a filled page: what to fill it with */
-    int set;                    /* value given by menu_set_page_rows: keep it on the first key */
-    int nosave;                 /* not kept in the saved settings (menu_no_save) */
-    int textin;                 /* selecting it starts text entry (menu_set_text_row) */
+    int page;
+    const char *const *options;
+    const char *info;
+    int min, max, step;
+    int value;
+    int live;
+    char text[48];
+    int arg;
+    int set;    /* value explicitly set; do not reset slider to min */
+    int nosave;
+    int textin; /* selecting starts text entry */
 } row;
 
 typedef struct page {
     const char *title;
-    row *rows; /* NULL: the PS5 menu fills this page at run time; not ported yet */
+    row *rows; /* NULL = populated dynamically */
     int count;
 } page;
 
@@ -39,7 +32,6 @@ typedef struct page {
 
 enum { P_MAIN = 0 };
 
-/* Shown on pages whose rows the PS5 menu makes at run time. */
 static row placeholder = {"Not ported yet", ROW_INFO, 0, NULL, "", 0, 0, 0, 0};
 
 static const page *page_at(int pg) {
@@ -55,14 +47,14 @@ static const page *page_at(int pg) {
 #define DEPTH 8
 static SRWLOCK lock = SRWLOCK_INIT;
 static int open_;
-static int depth;          /* pages on the stack */
-static int stack[DEPTH];   /* page ids */
-static int cursors[DEPTH]; /* cursor per stacked page */
-static int stack_args[DEPTH]; /* the arg each stacked page was opened with (filled pages) */
-static int scroll;         /* first row on screen */
+static int depth;
+static int stack[DEPTH];
+static int cursors[DEPTH];
+static int stack_args[DEPTH];
+static int scroll;
 static unsigned version = 1;
-static char status[64]; /* note after an action */
-static int sliders_set; /* slider values start at their minimum */
+static char status[64];
+static int sliders_set;
 static struct {
     int on, page;
     row *r;
@@ -70,10 +62,10 @@ static struct {
     int len;
 } typing;
 
-static int visible = MENU_VISIBLE; /* rows on screen (Settings > Layout, menu_set_visible) */
+static int visible = MENU_VISIBLE;
 
 static void fix_scroll(int count, int cursor) {
-    if (cursor - 1 < scroll) scroll = cursor - 1; /* keep a section heading above in view */
+    if (cursor - 1 < scroll) scroll = cursor - 1; /* keep section heading above cursor visible */
     if (cursor >= scroll + visible) scroll = cursor - visible + 1;
     if (scroll > count - visible) scroll = count - visible;
     if (scroll < 0) scroll = 0;
@@ -85,7 +77,6 @@ static int list_len(const char *const *o) {
     return n;
 }
 
-/* The next selectable row from `cur` going `dir` (+1 / -1), wrapping. */
 static int step(const page *p, int cur, int dir) {
     for (int i = 0; i < p->count; i++) {
         cur = (cur + dir + p->count) % p->count;
@@ -94,13 +85,12 @@ static int step(const page *p, int cur, int dir) {
     return cur;
 }
 
-/* Pages filled when opened, from the row that opened them (menu_set_fill). */
 static menu_fill_fn fills[PAGE_COUNT];
 static menu_fill_sub_fn fill_subs[PAGE_COUNT];
-static unsigned char preview_pages[PAGE_COUNT]; /* menu_set_preview_page */
-static menu_preview_fn preview_checks[PAGE_COUNT]; /* menu_set_preview_check */
-static menu_preview_text_fn preview_texts[PAGE_COUNT]; /* menu_set_preview_text */
-static const char *tr(const char *english); /* Settings > Language file, at the end */
+static unsigned char preview_pages[PAGE_COUNT];
+static menu_preview_fn preview_checks[PAGE_COUNT];
+static menu_preview_text_fn preview_texts[PAGE_COUNT];
+static const char *tr(const char *english);
 static void copy_utf8(char *dst, size_t cap, const char *src);
 static row *filled[PAGE_COUNT];
 
@@ -116,7 +106,7 @@ static void fill(int pg, int arg) {
         arr[i].label = labels[i];
         arr[i].kind = ROW_ACTION;
         arr[i].live = 1;
-        arr[i].value = base + i; /* the event's value: which item */
+        arr[i].value = base + i;
         int sub_arg = 0, to = fill_subs[pg] ? fill_subs[pg](arg, i, &sub_arg) : -1;
         if (to >= 0 && to < PAGE_COUNT) arr[i].kind = ROW_SUB, arr[i].page = to, arr[i].arg = sub_arg;
     }
@@ -127,7 +117,7 @@ static void fill(int pg, int arg) {
     if (title) pages[pg].title = title;
 }
 
-static int page_args[PAGE_COUNT]; /* the arg each page was last opened with */
+static int page_args[PAGE_COUNT];
 
 static void enter(int pg, int arg) {
     if (pg >= 0 && pg < PAGE_COUNT) page_args[pg] = arg;
@@ -140,7 +130,6 @@ static void enter(int pg, int arg) {
     scroll = 0;
 }
 
-/* Changes for the script tick (features.c), oldest first. */
 #define EVENTS 32
 static menu_event events[EVENTS];
 static unsigned ev_head, ev_tail;
@@ -158,8 +147,6 @@ static void push_event(int pg, const row *r) {
     if (typing.r == r) strncpy_s(e->text, sizeof e->text, typing.buf, _TRUNCATE);
 }
 
-/* Menu sounds (PS5 FUN_001391a1): four slots like the PS5's 0x1a20a0; the
- * script tick plays them (menu_take_sound). */
 static int sounds[4], n_sounds;
 static unsigned char silent_pages[PAGE_COUNT];
 static void sound(int idx) {
@@ -200,7 +187,7 @@ static void key_locked(enum menu_key k) {
     if (k == KEY_TOGGLE) {
         typing.on = 0;
         open_ = !open_;
-        sound(open_ ? 0 : 1); /* menu 0x13052d: open 0, close 1 */
+        sound(open_ ? 0 : 1);
         if (open_ && depth == 0) enter(P_MAIN, 0);
         status[0] = 0;
         log_printf("menu: %s", open_ ? "open" : "closed");
@@ -214,7 +201,7 @@ static void key_locked(enum menu_key k) {
     switch (k) {
     case KEY_UP:
         *cur = step(p, *cur, -1);
-        sound(2); /* menu_00100000.c ~13723 */
+        sound(2);
         break;
     case KEY_DOWN:
         *cur = step(p, *cur, 1);
@@ -233,14 +220,14 @@ static void key_locked(enum menu_key k) {
         }
         if (r->kind == ROW_LIST || r->kind == ROW_SLIDER || r->kind == ROW_TOGGLE) {
             push_event(stack[depth - 1], r);
-            sound(5); /* FUN_0014f232 */
+            sound(5);
         }
         break;
     }
     case KEY_SELECT:
         if (r->kind == ROW_SUB && depth < DEPTH) {
             enter(r->page, r->arg);
-            sound(3); /* menu 0x13248e: select */
+            sound(3);
         } else if (r->kind == ROW_TOGGLE) {
             r->value = !r->value;
             push_event(stack[depth - 1], r);
@@ -261,7 +248,7 @@ static void key_locked(enum menu_key k) {
                 if (!silent_pages[stack[depth - 1]]) sound(3);
             } else {
                 _snprintf_s(status, sizeof status, _TRUNCATE, "%s: not ported yet", r->label);
-                sound(6); /* refused */
+                sound(6);
             }
         }
         log_printf("menu: select \"%s\" on \"%s\"", r->label, p->title);
@@ -270,10 +257,9 @@ static void key_locked(enum menu_key k) {
         if (depth > 1) {
             depth--;
             scroll = 0;
-            sound(4); /* menu 0x1327c9: back */
+            sound(4);
             {
-                /* a filled page opened again deeper (a tree browsed in one
-                 * page) shows its own rows again */
+                /* Re-fill recursive dynamic pages with their parent's arg. */
                 int pg = stack[depth - 1];
                 page_args[pg] = stack_args[depth - 1];
                 if (fills[pg]) {
@@ -434,9 +420,6 @@ int menu_view_get(menu_view *v, unsigned have) {
             v->count++;
         }
         v->cursor = cur - scroll;
-        /* Side panel: the highlighted row's name over the page title (PS5
-         * FUN_00158106, pages 0x27 / 0x30: the item's label, then
-         * ui_settings_menu_0015d61e's page title). */
         int pg = stack[depth - 1];
         if (pg >= 0 && pg < PAGE_COUNT && preview_pages[pg] && cur >= 0 && cur < p->count &&
             p->rows[cur].kind != ROW_SECTION && p->rows[cur].label && p->rows[cur].label[0] &&
@@ -452,8 +435,6 @@ int menu_view_get(menu_view *v, unsigned have) {
     ReleaseSRWLockShared(&lock);
     return 1;
 }
-
-/* For features.c (the script tick). */
 
 int menu_row(int pg, const char *label) {
     if (pg < 0 || pg >= PAGE_COUNT || !pages[pg].rows) return -1;
@@ -499,7 +480,7 @@ void menu_set_default(int pg, int i, int value) {
     row *r = row_at(pg, i);
     if (r) {
         r->value = value;
-        r->set = 1; /* a slider keeps it instead of starting at its minimum */
+        r->set = 1;
         version++;
     }
     ReleaseSRWLockExclusive(&lock);
@@ -529,7 +510,6 @@ void menu_set_info(int pg, int i, const char *text) {
     ReleaseSRWLockExclusive(&lock);
 }
 
-/* An info row's text into out (empty when there's none); 1 if the row exists. */
 int menu_get_info(int pg, int i, char *out, size_t n) {
     AcquireSRWLockShared(&lock);
     const row *r = row_at(pg, i);
@@ -562,7 +542,6 @@ void menu_set_page_actions(int pg, const char *const *labels, int count) {
     ReleaseSRWLockExclusive(&lock);
 }
 
-/* One row that is not live: the page's PS5 content is not ported yet. */
 void menu_set_page_todo(int pg, const char *label) {
     if (pg < 0 || pg >= PAGE_COUNT || !label) return;
     row *arr = (row *)HeapAlloc(GetProcessHeap(), HEAP_ZERO_MEMORY, sizeof(row));
@@ -650,7 +629,6 @@ void menu_set_page_rows(int pg, const char *title, const menu_rowdef *defs, int 
     pages[pg].rows = arr;
     pages[pg].count = count;
     if (title) pages[pg].title = title;
-    /* a shorter page under the cursor: keep the cursor on a row */
     for (int d = 0; d < depth; d++)
         if (stack[d] == pg && cursors[d] >= count) cursors[d] = count - 1;
     version++;
@@ -687,16 +665,13 @@ int menu_take_event(menu_event *e) {
     return got;
 }
 
-/* Saved settings: every live toggle, slider and list, one line each
- * ("page<TAB>row<TAB>value<TAB>label"), in leonida_settings.txt next to the
- * DLL. Loaded on the first game tick; rows whose saved value differs from
- * their start value are handed back as events so their features turn on. */
+/* Saved settings: "page\trow\tvalue\tlabel" per line. */
 static wchar_t settings_path[MAX_PATH];
 static int settings_on;
 #define RESTORED 512
 static menu_event restored[RESTORED];
 static int n_restored, restored_at;
-static char kept_lines[8192]; /* saved lines no row matched yet: written back as they were */
+static char kept_lines[8192]; /* unmatched saved lines preserved verbatim on flush */
 static size_t kept_len;
 
 static int saved_kind(const row *r) {
@@ -715,7 +690,7 @@ static row *find_saved(int pg, int i, const char *label) {
 void menu_settings_load(const wchar_t *path) {
     wcsncpy_s(settings_path, MAX_PATH, path, _TRUNCATE);
     settings_on = 1;
-    kept_len = 0; /* loaded again ("Load saved settings"): don't keep lines twice */
+    kept_len = 0; /* reset so reloads don't duplicate unmatched lines */
     FILE *f = NULL;
     if (_wfopen_s(&f, path, L"r") || !f) {
         log_printf("menu: no saved settings yet");
@@ -730,7 +705,7 @@ void menu_settings_load(const wchar_t *path) {
         char *label = line + off;
         label[strcspn(label, "\r\n")] = 0;
         row *r = find_saved(pg, i, label);
-        if (r && !saved_kind(r)) continue; /* a row no longer saved */
+        if (r && !saved_kind(r)) continue;
         if (!r) {
             int w = _snprintf_s(kept_lines + kept_len, sizeof kept_lines - kept_len, _TRUNCATE, "%d\t%d\t%d\t%s\n", pg,
                                 i, v, label);
@@ -757,7 +732,7 @@ void menu_settings_load(const wchar_t *path) {
     version++;
     ReleaseSRWLockExclusive(&lock);
     fclose(f);
-    /* lists and sliders first: a toggle may use them when it turns on */
+    /* Restore lists/sliders before toggles that may depend on them. */
     for (int a = 0; a < n_restored; a++)
         for (int b = a + 1; b < n_restored; b++) {
             int ka = pages[restored[a].page].rows[restored[a].row].kind == ROW_TOGGLE;
@@ -808,10 +783,6 @@ void menu_no_save(int pg, int i) {
     ReleaseSRWLockExclusive(&lock);
 }
 
-/* Settings > "Disable all mods" (PS5 menu_main.c ~14350): every live toggle
- * off, and every live list whose first option starts "Off" or "Game" back to
- * it, except on the pages flagged in skip[]. The changes come back in out[]
- * for features.c to act on (more than the event queue holds). */
 int menu_disable_all(const unsigned char *skip, menu_event *out, int max) {
     int n = 0;
     AcquireSRWLockExclusive(&lock);
@@ -835,8 +806,6 @@ int menu_disable_all(const unsigned char *skip, menu_event *out, int max) {
     return n;
 }
 
-/* Settings > "Save settings now": writes the file at once (and keeps saving
- * changes there, also when loading at start was off). */
 void menu_settings_save_now(const wchar_t *path) {
     if (!settings_on) {
         wcsncpy_s(settings_path, MAX_PATH, path, _TRUNCATE);
@@ -846,19 +815,8 @@ void menu_settings_save_now(const wchar_t *path) {
     menu_settings_flush();
 }
 
-/* ---- Settings > Language file ----
- * The PS5 loader's helper reads /data/leonida/language.json (loader
- * 0x110e00..0x1114b0, lj_str 0x111a50, lj_cmp 0x111cc0) into a table the
- * menu's lang_tr (0x132a8f) searches: u32 count, u32 size, then count
- * {u32 FNV-1a hash of the English (FUN_0014c278), u32 offset of the
- * translation}, sorted by hash, then the strings; at most 0x20000 bytes. The
- * file may be up to 1 MB and must be a JSON object of strings; keys starting
- * with '_' are notes; an empty translation, or one dropping "Leonida",
- * "LEONIDA", "AlexZero" or "goodfeelings" where the English has it, stays
- * English; '<' / '>' become '(' / ')'; at most 0x2000 entries. lang_tr gives
- * the English back for a translation over 120 bytes. Here the file is
- * language.json next to the DLL (the Xbox settings file's folder). */
-static uint32_t *lang_tab; /* the table, NULL: English */
+/* Translation table layout: [count, size, {fnv1a_hash, offset} * count, NUL strings...]. */
+static uint32_t *lang_tab;
 
 static uint32_t fnv1a(const char *s) {
     uint32_t h = 0x811c9dc5u;
@@ -886,18 +844,15 @@ static const char *tr(const char *english) {
     }
 }
 
-/* No lock: the preview callbacks call it under the menu lock already, and
- * the table only changes on the thread that loads it (features.c's script
- * tick), so other callers must be on that thread. */
 const char *menu_lang_tr(const char *english) { return tr(english); }
 
-/* str_copy_utf8: cut at the end, never inside a character */
+/* UTF-8 safe copy: never splits a multi-byte sequence. */
 static void copy_utf8(char *dst, size_t cap, const char *src) {
     if (!cap) return;
     size_t n = 0;
     if (src)
         while (src[n] && n < cap - 1) n++;
-    if (src && src[n]) /* cut: step back over continuation bytes */
+    if (src && src[n])
         while (n > 0 && ((uint8_t)src[n] & 0xc0) == 0x80) n--;
     if (n) memcpy(dst, src, n);
     dst[n] = 0;
@@ -923,7 +878,6 @@ static int lj_hex4(lj *j, uint32_t *v) {
     return 0;
 }
 
-/* A JSON string into out (decoded, UTF-8, NUL-terminated); its length or -1. */
 static int lj_str(lj *j, char *out) {
     if (j->p >= j->end || *j->p != '"') return -1;
     j->p++;
@@ -993,14 +947,12 @@ static int lj_brand_dropped(const char *k, const char *v) {
     return 0;
 }
 
-/* Returns 0 and the table in *out, or the PS5's error code; line / column
- * of a JSON error in *line / *col. */
 static int lang_build(const uint8_t *buf, size_t len, uint32_t **out, int *line, int *col, int *dropped) {
     enum { MAX_E = 0x2000, LIMIT = 0x20000 };
     lj j = {buf, buf + len};
     if (len > 2 && buf[0] == 0xef && buf[1] == 0xbb && buf[2] == 0xbf) j.p += 3;
     char *keys = HeapAlloc(GetProcessHeap(), 0, len + 1);
-    char *vals = HeapAlloc(GetProcessHeap(), 0, len + 1); /* every value, back to back */
+    char *vals = HeapAlloc(GetProcessHeap(), 0, len + 1);
     lj_ent *ents = HeapAlloc(GetProcessHeap(), 0, sizeof(lj_ent) * MAX_E);
     int rc = -0x56;
     uint32_t n = 0, index = 0;
@@ -1050,7 +1002,7 @@ static int lang_build(const uint8_t *buf, size_t len, uint32_t **out, int *line,
     lj_ws(&j);
     if (j.p < j.end) goto bad;
     qsort(ents, n, sizeof *ents, lj_cmp);
-    /* keep the first of each hash, and only non-empty texts (loader 0x1111b0) */
+    /* Deduplicate by hash (first wins) and drop empty translations. */
     uint32_t kept = 0;
     for (uint32_t i = 0; i < n; i++) {
         if (i && ents[i].hash == ents[i - 1].hash) continue;
@@ -1104,11 +1056,11 @@ static void lang_swap(uint32_t *t) {
 
 void menu_lang_off(char *status, size_t n) {
     lang_swap(NULL);
-    copy_utf8(status, n, "off: English"); /* loader_update_needed_0011d81b */
+    copy_utf8(status, n, "off: English");
 }
 
 int menu_lang_load(const wchar_t *path, char *status, size_t n) {
-    lang_swap(NULL); /* the messages below are English, as the PS5's before the table */
+    lang_swap(NULL); /* reset to English first so error statuses below stay untranslated */
     HANDLE h = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
     int rc, line = 0, col = 0, dropped = 0;
     uint32_t *t = NULL;

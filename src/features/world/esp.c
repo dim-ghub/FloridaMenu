@@ -1,17 +1,6 @@
-/* Part of features.c, compiled only through it: Misc > ESP. */
-/* --- Misc > ESP (PS5 menu_main.c ~13464: nearest 40 peds within the max
- * distance; snap line from the bottom of the screen, box, skeleton, head
- * circle; names over peds and vehicles, menu_00100000.c ~7872).
- * The PS5 walks the ped pool and each ped's skeleton in memory and projects
- * with the camera matrix. Here: GET_PED_NEARBY_PEDS / _VEHICLES, named
- * bones through GET_PED_BONE_COORDS, and GET_SCREEN_COORD_FROM_WORLD_COORD.
- * Drawn by ui.c on the HUD movie. Lag compensation pushes each ped's points
- * on by its screen motion since the last frame times the frames set. */
-
 static const uint32_t esp_rgb[9] = {0xffffff, 0xff2020, 0x20ff20, 0x2060ff, 0xffff20,
                                     0xff60c0, 0x20ffff, 0xffa020, 0x000000};
 
-/* GTA-style ped bone ids: head, neck, upper spine, pelvis, arms, legs. */
 enum { B_HEAD, B_NECK, B_SPINE, B_PELVIS, B_LUA, B_LFA, B_LH, B_RUA, B_RFA, B_RH,
        B_LT, B_LC, B_LF, B_RT, B_RC, B_RF, B_COUNT };
 static const int esp_bone_id[B_COUNT] = {31086, 39317, 24818, 11816, 45509, 61163, 18905, 40269,
@@ -23,7 +12,7 @@ static const uint8_t esp_edge[][2] = {{B_HEAD, B_NECK}, {B_NECK, B_SPINE}, {B_SP
                                       {B_PELVIS, B_RT}, {B_RT, B_RC},      {B_RC, B_RF}};
 
 static struct {
-    int bones; /* 0 unknown, 1 the ids work, -1 they don't */
+    int bones; /* 0 unknown, 1 valid, -1 unsupported */
     struct { uint64_t a; float x, y; } prev[64], cur[64];
     int nprev, ncur;
     int was_on;
@@ -74,12 +63,11 @@ static const char *ped_model_name(uint64_t m, char *buf, size_t n) {
 
 static const char *vehicle_model_name(uint64_t m, char *buf, size_t n) {
     for (int i = 0; i < VEHICLE_COUNT; i++)
-        if (vehicles[i].model == m) return veh_name[i] ? veh_name[i] : "Vehicle"; /* .name is NULL for some */
+        if (vehicles[i].model == m) return veh_name[i] ? veh_name[i] : "Vehicle";
     _snprintf_s(buf, n, _TRUNCATE, "%016llx", (unsigned long long)m);
     return buf;
 }
 
-/* The nearest of `in` within max_d (sorted), at most `max`. */
 static int esp_nearest(nat_ref *list, int n, vec3 me, float max_d, int max, float *d2s) {
     nat_ref out[64];
     int k = 0;
@@ -102,7 +90,7 @@ static int esp_nearest(nat_ref *list, int n, vec3 me, float max_d, int max, floa
 static void esp_tick(nat_ref ped) {
     int npc = menu_get(PG_ESP, r.esp_on), names_p = menu_get(PG_ESP, r.esp_pnames),
         names_v = menu_get(PG_ESP, r.esp_vnames);
-    int names_o = r.esp_ohash >= 0 && menu_get(PG_ESP, r.esp_ohash); /* entity pool block */
+    int names_o = r.esp_ohash >= 0 && menu_get(PG_ESP, r.esp_ohash);
     if (!npc && !names_p && !names_v && !names_o) {
         if (esp.was_on) ui_esp_set(NULL);
         esp.was_on = 0;
@@ -153,14 +141,12 @@ static void esp_tick(nat_ref ped) {
             if (use_bones) {
                 for (int b = 0; b < B_COUNT; b++) any |= ok[b] = w2s(bone_pos(p, esp_bone_id[b]), &sx[b], &sy[b]);
             } else {
-                /* head and feet from the ped's position */
                 ok[B_HEAD] = w2s((vec3){base.x, base.y, base.z + 0.75f}, &sx[B_HEAD], &sy[B_HEAD]);
                 ok[B_NECK] = w2s((vec3){base.x, base.y, base.z + 0.55f}, &sx[B_NECK], &sy[B_NECK]);
                 ok[B_LF] = w2s((vec3){base.x, base.y, base.z - 1.0f}, &sx[B_LF], &sy[B_LF]);
                 any = ok[B_HEAD] | ok[B_LF];
             }
             if (!any) continue;
-            /* bounds of what projected */
             float x0 = 2, y0 = 2, x1 = -1, y1 = -1;
             for (int b = 0; b < B_COUNT; b++) {
                 if (!ok[b]) continue;
@@ -170,15 +156,15 @@ static void esp_tick(nat_ref ped) {
                 if (sy[b] > y1) y1 = sy[b];
             }
             float h = y1 - y0;
-            if (!use_bones) { /* a box 0.4 of its height wide */
+            if (!use_bones) {
                 float cx = (x0 + x1) / 2, w = h * 0.4f * (9.0f / 16.0f);
                 x0 = cx - w / 2, x1 = cx + w / 2;
             }
-            y0 -= h * 0.08f, y1 += h * 0.03f; /* the top of the head, the soles */
+            y0 -= h * 0.08f, y1 += h * 0.03f; /* pad for crown of head and soles */
             float padx = (x1 - x0) * 0.12f;
             x0 -= padx, x1 += padx;
             if (only_on && (x1 < 0 || x0 > 1 || y1 < 0 || y0 > 1)) continue;
-            /* lag compensation: push by the motion since last frame */
+            /* lag compensation: extrapolate from last frame's screen delta */
             float shx = 0, shy = 0, hx = (x0 + x1) / 2, hy = y0;
             for (int k = 0; lag && k < esp.nprev; k++)
                 if (esp.prev[k].a == p.a) {
@@ -200,7 +186,7 @@ static void esp_tick(nat_ref ped) {
             if (skel && use_bones)
                 for (int k = 0; k < (int)(sizeof esp_edge / sizeof esp_edge[0]); k++) {
                     int a = esp_edge[k][0], b = esp_edge[k][1];
-                    if (head && a == B_HEAD) continue; /* the circle stands in for the head */
+                    if (head && a == B_HEAD) continue; /* head circle replaces head-neck edge */
                     if (ok[a] && ok[b]) esp_line(sx[a], sy[a], sx[b], sy[b], c_skel);
                 }
             if (head && ok[B_HEAD] && ok[B_NECK] && esp_out.circles < UI_ESP_CIRCLES) {
@@ -235,7 +221,7 @@ static void esp_tick(nat_ref ped) {
             esp_label(p, vehicle_model_name(model_of(list[i]), buf, sizeof buf));
         }
     }
-    if (names_o) { /* Object model hashes (entity pool block) */
+    if (names_o) {
         vec3 op[16];
         uint64_t oh[16];
         int m = ep_esp_objects(me, max_d, op, oh, 16);

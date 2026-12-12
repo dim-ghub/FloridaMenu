@@ -1,4 +1,3 @@
-/* Part of features.c, compiled only through it: includes, page ids, rows (r, find_rows), natives wrappers, shared helpers. */
 #include <windows.h>
 #include <stdarg.h>
 #include <stdio.h>
@@ -88,8 +87,7 @@ enum {
 
 static uintptr_t game_base;
 
-/* All 76 consumable item hashes from PS5 menu_embedded.elf (0x8af90):
- * 0..21 = Food (0x66), 22..58 = Drinks (0x67), 59..66 = Medical & armor (0x68), 67..75 = Other (0x6a). */
+/* Consumables: 0..21 Food, 22..58 Drinks, 59..66 Medical & armor, 67..75 Other. */
 static const uint32_t cons_hashes[76] = {
     0x9323dac4u, 0xef98fd0eu, 0x9acf60dcu, 0x016f1802u, 0x306775f6u, 0x8c89f165u, 0x36e74621u, 0x590ff684u,
     0xc2af49a0u, 0xf3b3957bu, 0x1bfbee46u, 0xe4679774u, 0xa73aaf14u, 0xb8399391u, 0x835296ddu, 0x2beda44au,
@@ -104,8 +102,7 @@ static const uint32_t cons_hashes[76] = {
     0xa6d437afu,
 };
 
-/* The PS5 menu's weathers, in row order from "Sunny" (its table at
- * menu_embedded.elf 0x61ea0: label, joaat hash of the name). */
+/* Must match the Weather page row order starting at "Sunny". */
 #define N_WEATHERS 14
 static const struct {
     const char *name;
@@ -178,7 +175,7 @@ static struct {
     int se_obj, se_ped, vp_fp, vp_freecam;
     int esp_on, esp_pnames, esp_vnames, esp_snap, esp_box, esp_skel, esp_head, esp_csnap, esp_cbox, esp_cskel;
     int esp_thick, esp_animals, esp_dead, esp_onscreen, esp_dist, esp_lag;
-    int esp_ohash; /* ESP "Object model hashes" (entity pool block) */
+    int esp_ohash;
 } r;
 
 static const struct {
@@ -194,66 +191,53 @@ static int find(int pg, const char *label) {
     return i;
 }
 
-/* A row the Xbox build doesn't act on yet (or whose old handler did the
- * wrong thing): looked up but left "not ported yet", so it sends no events. */
+/* Look up without marking live, leaving the row inert. */
 static int stub(int pg, const char *label) {
     int i = menu_row(pg, label);
     if (i < 0) log_printf("features: no row \"%s\" on page 0x%x", label, pg);
     return i;
 }
 
-/* ---- PS5 start values of rows (one table, applied at init) ----
- * menu_pages.h gives every row value 0. The PS5 starts these variables at
- * their .data values (read from the original PS5 menu: segment 0x9f000 at
- * file 0xa0000, each row's variable, never assigned in the menu's code),
- * so a slider sat at 0 below its minimum until the first key press moved
- * every unset slider to its minimum (Line thickness 1, not 2; Teleport up 200 m, not 1000 m ...). The signed Stance sliders
- * (PS5 0x1da030.., bss: 0) went to their minimum on that key press, and
- * vp_stance_tick, which acts on a change, then fitted "lower 30" etc. to the
- * car: they start at 0 here. Water level (0x1b9cc0, bss) likewise.
- * Layout (0x3c) and FOV (0x60) have their own (layout_defaults,
- * vx_find_rows). Also the ESP look rows, the option lists and the toggles
- * the PS5 starts other than 0. `skip`: rows after the first row with that
- * label. */
+/* Non-zero slider/toggle defaults (menu_pages.h initializes all rows to 0); skip offsets past a same-named heading. */
 static void ps5_start_values(void) {
     static const struct {
         int pg;
         const char *label;
         int skip, value;
     } t[] = {
-        {0x04, "Int slider", 0, 50},                /* DAT_0019fab8 (preview page) */
-        {0x04, "Float slider", 0, 25},              /* DAT_0019fabc */
-        {0x04, "Signed slider", 0, 0},              /* DAT_0019fac0 */
-        {0x1c, "Line thickness (px)", 0, 2},        /* DAT_0019fa98 */
-        {0x1c, "Max distance (m)", 0, 100},         /* DAT_0019f980 */
-        {0x1c, "Lag compensation (frames)", 0, 10}, /* DAT_0019fa74 */
-        {0x1c, "Snap lines", 0, 1},                 /* DAT_0019fa84 */
-        {0x1c, "Box", 0, 1},                        /* DAT_0019fa88 */
-        {0x1c, "Skeleton", 0, 1},                   /* DAT_0019fa90 */
-        {0x1c, "Head circle", 0, 1},                /* DAT_0019fa94 */
-        {0x1c, "Box colour", 0, 1},                 /* DAT_0019fa8c: Red */
-        {0x1c, "Only NPCs on screen", 0, 1},        /* DAT_0019fa80 */
-        {0x24, "Water level (m)", 0, 0},            /* DAT_001b9cc0 (bss) */
-        {0x25, "Flying top speed", 0, 200},         /* DAT_0019fad8 */
-        {0x2a, "Colour", 1, 20},                    /* DAT_0019f988 (row 0 is the heading) */
-        {0x2a, "Rainbow speed", 0, 3},              /* DAT_0019f990 */
-        {0x32, "Add cash", 0, 2},                   /* DAT_0019f6c0: $100,000 (one variable for the four) */
+        {0x04, "Int slider", 0, 50},
+        {0x04, "Float slider", 0, 25},
+        {0x04, "Signed slider", 0, 0},
+        {0x1c, "Line thickness (px)", 0, 2},
+        {0x1c, "Max distance (m)", 0, 100},
+        {0x1c, "Lag compensation (frames)", 0, 10},
+        {0x1c, "Snap lines", 0, 1},
+        {0x1c, "Box", 0, 1},
+        {0x1c, "Skeleton", 0, 1},
+        {0x1c, "Head circle", 0, 1},
+        {0x1c, "Box colour", 0, 1}, /* Red */
+        {0x1c, "Only NPCs on screen", 0, 1},
+        {0x24, "Water level (m)", 0, 0},
+        {0x25, "Flying top speed", 0, 200},
+        {0x2a, "Colour", 1, 20}, /* skip heading */
+        {0x2a, "Rainbow speed", 0, 3},
+        {0x32, "Add cash", 0, 2}, /* $100,000 */
         {0x32, "Add bank", 0, 2},
         {0x32, "Remove cash", 0, 2},
         {0x32, "Remove bank", 0, 2},
-        {0x3e, "Slot", 0, 1},                       /* DAT_0019f014 */
-        {0x3f, "Radius (m)", 0, 15},                /* DAT_0019fa70 */
-        {0x42, "Count", 0, 2},                      /* DAT_0019f904 */
-        {0x42, "Spacing (m)", 0, 2},                /* DAT_0019f958 */
-        {0x56, "Radius (m)", 0, 50},                /* DAT_0019f970 */
-        {0x56, "Vehicles", 0, 1},                   /* DAT_0019f968 */
-        {0x56, "Peds", 0, 1},                       /* DAT_0019f96c */
-        {0x59, "Forward distance (m)", 0, 25},      /* DAT_0019f00c */
-        {0x59, "Teleport up altitude (m)", 0, 1000}, /* DAT_0019f974 */
-        {0x5d, "Cash in bag", 0, 10000},            /* DAT_0019f144 */
-        {0x5d, "Rain max count", 0, 16},            /* DAT_0019f148 */
-        {0x63, "Amount", 0, 1},                     /* DAT_0019f6e0 */
-        {0x6e, "Ride height", 0, 0},                /* DAT_001da030.. (bss): all 18 stance sliders */
+        {0x3e, "Slot", 0, 1},
+        {0x3f, "Radius (m)", 0, 15},
+        {0x42, "Count", 0, 2},
+        {0x42, "Spacing (m)", 0, 2},
+        {0x56, "Radius (m)", 0, 50},
+        {0x56, "Vehicles", 0, 1},
+        {0x56, "Peds", 0, 1},
+        {0x59, "Forward distance (m)", 0, 25},
+        {0x59, "Teleport up altitude (m)", 0, 1000},
+        {0x5d, "Cash in bag", 0, 10000},
+        {0x5d, "Rain max count", 0, 16},
+        {0x63, "Amount", 0, 1},
+        {0x6e, "Ride height", 0, 0},
         {0x6e, "Ride height front", 0, 0},
         {0x6e, "Ride height rear", 0, 0},
         {0x6e, "Camber", 0, 0},
@@ -271,30 +255,28 @@ static void ps5_start_values(void) {
         {0x6e, "Wheel width", 0, 0},
         {0x6e, "Wheel width front", 0, 0},
         {0x6e, "Wheel width rear", 0, 0},
-        {0xce, "Jump height", 0, 5},                /* DAT_0019f6d0 */
-        {0xce, "Run speed", 0, 1},                  /* DAT_0019f6cc: x3 */
-        {0xce, "No clip speed", 0, 1},              /* DAT_0019f960: Normal */
-        {0xd0, "Possess radius (m)", 0, 150},       /* DAT_0019f95c */
-        {0xd1, "Chaos every (s)", 0, 20},           /* DAT_0019f978 */
-        {0xd1, "Zombie mode", 1, 10},               /* DAT_0019f97c "Zombies" (row 7 is a heading of that name) */
-        {0xd2, "Nearby radius (m)", 0, 40},         /* DAT_0019f018 */
-        {0xd4, "Black hole strength", 0, 5},        /* DAT_0019fa1c */
-        {0xdf, "Black hole strength", 0, 5},        /* DAT_0019fa1c */
-        {0xdf, "Punch power", 0, 3},                /* DAT_0019fa20 */
-        /* toggles / lists the PS5 starts on (self-tests that need them off
-         * set them and selftest_tick puts them back after each test) */
-        {0x13, "Animal attack (R2)", 0, 1},         /* DAT_0019f8fc */
-        {0x1e, "Hold the picked weather", 0, 1},    /* DAT_0019f0a4 */
-        {0x25, "Remove tracker (no police)", 0, 1}, /* DAT_0019fa10: notracker_tick */
-        {0x5a, "Delete previous spawn", 0, 1},      /* DAT_0019f0f8 */
-        {0x5e, "Show spawned on map", 0, 1},        /* DAT_0019f6a0 */
-        {0x42, "Invincible", 0, 1},                 /* DAT_0019f908 */
-        {0x42, "Follow me", 0, 1},                  /* DAT_0019f90c */
-        {0x42, "Attack my target", 0, 1},           /* DAT_0019f94c */
-        {0x42, "Weapon", 0, 4},                     /* DAT_0019f900: Duke 556 */
-        {0xdd, "Target animals", 0, 1},             /* DAT_0019f6d4 */
-        {0xdd, "Target police", 0, 1},              /* DAT_0019f6dc */
-        {0xdd, "Target people in vehicles", 0, 1},  /* DAT_0019f6d8 */
+        {0xce, "Jump height", 0, 5},
+        {0xce, "Run speed", 0, 1},     /* x3 */
+        {0xce, "No clip speed", 0, 1}, /* Normal */
+        {0xd0, "Possess radius (m)", 0, 150},
+        {0xd1, "Chaos every (s)", 0, 20},
+        {0xd1, "Zombie mode", 1, 10}, /* skip heading; "Zombies" */
+        {0xd2, "Nearby radius (m)", 0, 40},
+        {0xd4, "Black hole strength", 0, 5},
+        {0xdf, "Black hole strength", 0, 5},
+        {0xdf, "Punch power", 0, 3},
+        {0x13, "Animal attack (R2)", 0, 1},
+        {0x1e, "Hold the picked weather", 0, 1},
+        {0x25, "Remove tracker (no police)", 0, 1},
+        {0x5a, "Delete previous spawn", 0, 1},
+        {0x5e, "Show spawned on map", 0, 1},
+        {0x42, "Invincible", 0, 1},
+        {0x42, "Follow me", 0, 1},
+        {0x42, "Attack my target", 0, 1},
+        {0x42, "Weapon", 0, 4}, /* Duke 556 */
+        {0xdd, "Target animals", 0, 1},
+        {0xdd, "Target police", 0, 1},
+        {0xdd, "Target people in vehicles", 0, 1},
     };
     int n = 0;
     for (int i = 0; i < (int)(sizeof t / sizeof t[0]); i++) {
@@ -310,14 +292,14 @@ static void ps5_start_values(void) {
 }
 
 static void populate_dynamic_pages(void);
-static void vx_find_rows(void); /* View & Camera / Screen Effects / VI-Patches look rows */
+static void vx_find_rows(void);
 
 static void find_rows(void) {
     r.god = find(PG_SELF, "God mode");
     r.heal = find(PG_SELF, "Full heal");
     r.armour = find(PG_SELF, "Refill armour");
     r.first_person = find(PG_SELF, "First person (on foot)");
-    /* "Wanted level" is both an info row and a section heading: the info row comes first. */
+    /* Info row precedes the section heading of the same name. */
     r.wanted_info = menu_row(PG_WANTED, "Wanted level");
     r.police_info = menu_row(PG_WANTED, "Police");
     r.set_stars = find(PG_WANTED, "Set wanted stars");
@@ -334,7 +316,7 @@ static void find_rows(void) {
     /* these follow the game clock; restoring them would rewind it */
     menu_no_save(PG_TIME, r.hour);
     menu_no_save(PG_TIME, r.minute);
-    menu_no_save(PG_PREVIEW, -1); /* Preview: the menu's own widget demo */
+    menu_no_save(PG_PREVIEW, -1);
     r.freeze = find(PG_TIME, "Freeze time");
     r.plus_hour = find(PG_TIME, "+1 hour");
     r.minus_hour = find(PG_TIME, "-1 hour");
@@ -411,7 +393,7 @@ static void find_rows(void) {
     r.clr_veh = find(PG_CLEAR, "Vehicles");
     r.clr_peds = find(PG_CLEAR, "Peds");
     r.clr_animals = find(PG_CLEAR, "Animals");
-    r.clr_objs = find(PG_CLEAR, "Objects"); /* entity pool block */
+    r.clr_objs = find(PG_CLEAR, "Objects");
     r.clr_go = find(PG_CLEAR, "Clear area");
     r.nb_radius = find(PG_NEARBY, "Nearby radius (m)");
     r.nb_kill_peds = find(PG_NEARBY, "Kill nearby peds");
@@ -441,11 +423,8 @@ static void find_rows(void) {
     r.v_maxperf = find(PG_VEHICLE, "Max performance");
     r.v_neon = find(PG_VEHICLE, "Neon underglow");
     r.cons_amt = find(PG_CONS, "Amount");
-    r.cons_spawn = find(PG_CONS, "Spawn to"); /* cs_give */
-    r.cons_hand = find(PG_CONS, "Hand");      /* cs_use / carry */
-    /* Food / Drinks / Medical / Other (0x66-0x6a) give through the game's
-     * inventory like the PS5 (game_3afc1e0 = Xbox image+0x2ec47e0, see
-     * inv_give), then the PS5's use step / carry (cs_give, cs_tick). */
+    r.cons_spawn = find(PG_CONS, "Spawn to");
+    r.cons_hand = find(PG_CONS, "Hand");
     r.st_rel = find(PG_STATS, "Relationship");
     r.st_rel_pts = find(PG_STATS, "Relationship points");
     r.st_lucia0 = menu_row(PG_STATS, "Lucia") + 1;
@@ -465,8 +444,8 @@ static void find_rows(void) {
     r.pv_sub_d = menu_row(PG_PREVIEW_SUB, "Depth");
     r.w_waves = find(PG_WEATHER, "Waves & wind");
     r.w_clouds = find(PG_WEATHER, "Clouds");
-    r.wt_level = find(PG_WATER, "Water level (m)"); /* water block */
-    r.wt_look = find(PG_WATER, "Water look"); /* water block */
+    r.wt_level = find(PG_WATER, "Water level (m)");
+    r.wt_look = find(PG_WATER, "Water look");
     r.wt_wave = find(PG_WATER, "Wave height");
     r.fn_drunk = find(PG_FUN, "Drunk mode");
     r.fn_slowmo = find(PG_FUN, "Slow motion");
@@ -480,11 +459,11 @@ static void find_rows(void) {
     r.in_traffic = find(PG_INSANITY, "Crazy traffic");
     r.in_magnet = find(PG_INSANITY, "Magnet mode");
     r.in_pinball = find(PG_INSANITY, "Pinball mode");
-    r.in_gore = find(PG_INSANITY, "Blood & gore"); /* blood & gore block */
+    r.in_gore = find(PG_INSANITY, "Blood & gore");
     r.ws_nograv = find(PG_WORLDSKY, "No gravity (nearby)");
     r.ws_meteor = find(PG_WORLDSKY, "Meteor shower");
     r.ws_fireworks = find(PG_WORLDSKY, "Fireworks");
-    r.ws_money = find(PG_WORLDSKY, "Money rain"); /* cash bags, cb_tick */
+    r.ws_money = find(PG_WORLDSKY, "Money rain");
     r.ws_bh = menu_row(PG_WORLDSKY, "Black hole strength") - 1;
     if (r.ws_bh >= 0) menu_mark_live(PG_WORLDSKY, r.ws_bh);
     r.ws_bh_str = find(PG_WORLDSKY, "Black hole strength");
@@ -550,7 +529,7 @@ static void find_rows(void) {
     r.hk_noclip = find(PG_HOTKEYS, "No clip");
     r.hk_god = find(PG_HOTKEYS, "God mode");
     r.hk_wp = find(PG_HOTKEYS, "Teleport to waypoint");
-    r.pt_col = stub(PG_PAINT, "Finish") - 1; /* "Colour", no handler yet */
+    r.pt_col = stub(PG_PAINT, "Finish") - 1; /* "Colour" precedes "Finish" */
     r.pt_fin = stub(PG_PAINT, "Finish");
     r.pt_rb = stub(PG_PAINT, "Rainbow paint");
     r.pt_rbspd = stub(PG_PAINT, "Rainbow speed");
@@ -559,10 +538,8 @@ static void find_rows(void) {
     r.so_rand = stub(PG_SPAWN_OPT, "Random style");
     r.so_cust = stub(PG_SPAWN_OPT, "Spawn customized");
     r.so_dellast = find(PG_SPAWN_OPT, "Delete last spawned");
-    menu_set(PG_SPAWN_OPT, r.so_in, 1); /* the port always seated you before the row was live */
-    /* PS5 defaults (0x19fadc..): Hotkeys Off; First person R3 + Triangle,
-     * Vehicle boost R3 + Up, No clip R3 + Left, God mode R3 + Down,
-     * Teleport to waypoint R3 + Square. */
+    menu_set(PG_SPAWN_OPT, r.so_in, 1);
+    /* Hotkey defaults: Off; FP=Triangle, Boost=Up, Noclip=Left, God=Down, WP=Square. */
     menu_set(PG_HOTKEYS, r.hk_on, 1);
     menu_set(PG_HOTKEYS, r.hk_fp, 5);
     menu_set(PG_HOTKEYS, r.hk_boost, 0);
@@ -599,15 +576,15 @@ static void find_rows(void) {
     r.ch_zombie = find(PG_CHAOS, "Zombie mode");
     r.ch_zombies = find(PG_CHAOS, "Zombie mode") + 1;
     if (r.ch_zombies > 0) menu_mark_live(PG_CHAOS, r.ch_zombies);
-    r.ex_cash = find(PG_EXTRAS, "Cash in bag");    /* cash bags, cb_event */
-    r.ex_bag = find(PG_EXTRAS, "Drop stash bag"); /* cash bags, cb_event */
+    r.ex_cash = find(PG_EXTRAS, "Cash in bag");
+    r.ex_bag = find(PG_EXTRAS, "Drop stash bag");
     r.ex_animal = find(PG_EXTRAS, "Animal");
     r.ex_spawn_an = find(PG_EXTRAS, "Spawn animal");
     r.ex_rain = find(PG_EXTRAS, "Raining animals");
     r.ex_rain_max = find(PG_EXTRAS, "Rain max count");
     r.fg_shoot_veh = find(PG_FUNGUNS, "Shoot vehicles");
     r.fg_shoot_ped = find(PG_FUNGUNS, "Shoot peds");
-    r.al_fly_ufo = find(PG_ALIEN, "Fly UFO"); /* Fly UFO block */
+    r.al_fly_ufo = find(PG_ALIEN, "Fly UFO");
     r.v_spawn_name = find(PG_VEHICLE, "Spawn by name (type it)");
     r.v_fuel_refill = find(PG_VEHICLE, "Refill fuel & charger");
     r.v_fuel_inf = find(PG_VEHICLE, "Infinite fuel");
@@ -626,7 +603,6 @@ static void find_rows(void) {
     r.bg_type_w = find(PG_BODYGUARD, "Type weapon name for guards");
     r.md_type = find(PG_MODEL, "Type model name");
     {
-        /* keyboard rows: selecting one starts typing (menu_set_text_row) */
         const int tp[][2] = {{PG_MODEL, r.md_type}, {PG_BODYGUARD, r.bg_type_m}, {PG_BODYGUARD, r.bg_type_w},
                              {PG_WEAPON, r.w_typename}, {PG_VEHICLE, r.v_spawn_name},
                              {PG_ANIM, r.an_type},  {PG_ANIM, r.an_ftype}};
@@ -649,11 +625,11 @@ static void find_rows(void) {
     if (r.se_ped >= 0) menu_set_text_row(PG_SPAWN_ENT, r.se_ped);
     r.vp_fp = find(PG_VIPATCH, "First person");
     r.vp_freecam = find(PG_VIPATCH, "Freecam (R3 + Left)");
-    vx_find_rows(); /* View & Camera, Screen Effects, VI-Patches look rows */
+    vx_find_rows();
     r.esp_on = find(PG_ESP, "NPC ESP");
     r.esp_pnames = find(PG_ESP, "Ped model names");
     r.esp_vnames = find(PG_ESP, "Vehicle names");
-    r.esp_ohash = find(PG_ESP, "Object model hashes"); /* entity pool block */
+    r.esp_ohash = find(PG_ESP, "Object model hashes");
     r.esp_snap = find(PG_ESP, "Snap lines");
     r.esp_box = find(PG_ESP, "Box");
     r.esp_skel = find(PG_ESP, "Skeleton");
@@ -666,23 +642,14 @@ static void find_rows(void) {
     r.esp_dead = find(PG_ESP, "Dead NPCs too");
     r.esp_onscreen = find(PG_ESP, "Only NPCs on screen");
     r.esp_dist = find(PG_ESP, "Max distance (m)");
-    stub(PG_ESP, "Anchor to the world"); /* PS5 binds its ESP draw-list entries to the world-marker buffer;
-                                          * ours draws on the HUD movie (no draw entries): see XBOX_NOTES */
+    stub(PG_ESP, "Anchor to the world"); /* N/A: ESP draws on the HUD movie, not world-marker buffers */
     r.esp_lag = find(PG_ESP, "Lag compensation (frames)");
-    ps5_start_values(); /* PS5 .data start values of sliders and lists */
+    ps5_start_values();
     populate_dynamic_pages();
 }
 
-/* --- natives with their argument layouts ---------------------------------- */
-
-/* The last cell of the VI_*_ASYNC natives is the script type of the object
- * the game allocates for the task's result (0x192d3c0): a positive id is
- * looked up in the *calling script program's* type table, so 0 picked some
- * random script type whose size didn't fit what the task writes, and the
- * write ran over the next object's header in the script heap (the crash in
- * the heap sweep 0x558f170). A negative id (bit 31) is one of the game's
- * builtin types at 0xabc3cb0 (0x88 bytes each): 0x19 is a plain 128-byte
- * value type (no fields, no pointers), big enough for any result. */
+/* Bit 31 selects a builtin script type (0x19 = plain 128-byte value type);
+ * positive IDs index the caller's type table and can corrupt the script heap. */
 #define ASYNC_RESULT_TYPE 0x80000019ull
 
 static int ped_ok(nat_ref p) { return p.a != 0; }
@@ -708,18 +675,7 @@ static int wanted_level(nat_ref p) {
     return (int)nat_call(N_GET_PLAYER_WANTED_LEVEL, a, 2, NULL);
 }
 
-/* PS5 FUN_00142e21 (menu_main.c ~2715, state 2), run for the player and the
- * other protagonist:
- *   inc = 0xC6083B9E(ped, 0, 1)             the ped's police incident
- *   0xA69A47FF(ped, 0x11ca4541, 0, 0)
- *   0x26C0FED0(ped)
- *   CLEAR_PLAYER_WANTED_LEVEL(ped)
- *   end the incident: 0x2BEDDB95(inc, 0) true -> 0x9551F511(inc)
- *   (the PS5 also ends every other incident of the ped that is in state 1,
- *   walking the incident pool at 0xd174880; not mapped on Xbox)
- *   0x0E31A388(ped, 0)
- *   VI_RAISE_PLAYER_WANTED_LEVEL(ped, 0)    (FUN_00142f94: level 0)
- * CLEAR_PLAYER_WANTED_LEVEL alone left one star while the incident ran. */
+/* CLEAR_PLAYER_WANTED_LEVEL alone leaves 1 star while the police incident is active. */
 static void raise_wanted(nat_ref p, int n);
 static void clear_wanted_one(nat_ref p) {
     if (!p.a) return;
@@ -821,13 +777,6 @@ static uint32_t current_weapon(nat_ref p) {
     return h;
 }
 
-/* SET_AMMO_IN_CLIP here takes a pointer to a weapon reference (handler
- * 0x4a8e1c0 hands cell 2 to 0x10ff7b0, which reads 16 bytes from it), not
- * a hash: passing the hash crashed. REFILL_AMMO_IN_CURRENT_PED_WEAPON fills
- * the clip of the gun in hand. */
-/* Max ammo (PS5 FUN_00142cf6, action 0x29 value 1): the weapon's ammo type
- * (0xCD94608B), its max (0x85DF36CC writes it through a pointer), then set
- * that much of the type (0xEE189281). Returns the max, 0 if nothing set. */
 static int ammo_type_of(nat_ref p, uint32_t w) {
     return (int)nat_call(N_GET_PED_AMMO_TYPE_FROM_WEAPON, (uint64_t[3]){p.a, p.b, w}, 3, NULL);
 }
@@ -846,14 +795,14 @@ static int max_ammo(nat_ref p, uint32_t w) {
     return mx;
 }
 
+/* Uses REFILL_AMMO_IN_CURRENT_PED_WEAPON; SET_AMMO_IN_CLIP takes a 16-byte weapon ref, not a hash. */
 static void refill_clip(nat_ref p) {
     if (!current_weapon(p)) return;
     nat_call(N_REFILL_AMMO_IN_CURRENT_PED_WEAPON, (uint64_t[2]){p.a, p.b}, 2, NULL);
 }
 
 static void set_weather(uint32_t hash) {
-    /* hash, three flags, transition seconds, two flags (the handler reads
-     * cells 0..6 as int, bool, bool, bool, float, bool, bool) */
+    /* hash, 3 bool flags, transition secs (float), 2 bool flags */
     uint64_t a[7] = {hash, 1, 1, 0, 0, 0, 0};
     nat_call(N_SET_WEATHER_TYPE, a, 7, NULL);
 }
@@ -872,9 +821,7 @@ static uint32_t weather_now(void) {
     return pct[0] >= 0.5f ? b : a;
 }
 
-/* --- vehicles: a vehicle is a 2-cell ref like a ped. Vehicle health is set
- * on the old 0..1000 scale but reads back as 0..1, a frame later. Rotations
- * are in radians. --- */
+/* Vehicle health is written on 0..1000 but reads back as 0..1 next frame; rotations are radians. */
 #define VEH_FULL 1000.0f
 
 static nat_ref my_vehicle(nat_ref p) {
@@ -988,8 +935,6 @@ static void vehicle_protect(nat_ref v) {
     if (menu_get(PG_VEHICLE, r.v_tyres)) veh_bool(N_SET_VEHICLE_TYRES_CAN_BURST, v, 0);
 }
 
-/* --- moving the player ourselves: No clip, Walk through walls, Super jump --- */
-
 typedef struct vec3 {
     float x, y, z;
 } vec3;
@@ -1022,18 +967,18 @@ static void collision(nat_ref e, int on) {
     nat_call(N_SET_ENTITY_COLLISION, a, 5, NULL);
 }
 
-/* The camera's yaw in radians. */
+/* Radians; converts if the native returns degrees. */
 static float cam_yaw(void) {
     uint64_t a[1] = {2}, ret[4] = {0};
     nat_call(N_GET_GAMEPLAY_CAM_ROT, a, 1, ret);
     float r3[3];
     memcpy(r3, ret, 12);
     float z = r3[2];
-    if (z > 6.3f || z < -6.3f) z *= 3.14159265f / 180.0f; /* degrees */
+    if (z > 6.3f || z < -6.3f) z *= 3.14159265f / 180.0f;
     return z;
 }
 
-/* The camera's pitch in radians (up positive). */
+/* Radians (up positive). */
 static float cam_pitch(void) {
     uint64_t a[1] = {2}, ret[4] = {0};
     nat_call(N_GET_GAMEPLAY_CAM_ROT, a, 1, ret);
@@ -1046,9 +991,7 @@ static float cam_pitch(void) {
 
 static void set_health(nat_ref p, int h);
 
-/* GET_PED_NEARBY_PEDS / _VEHICLES write a pointer to a game-made script
- * array into their out cell: +8 count (u32), elements from +0x28, each a
- * 16-byte entity ref. Up to `max` refs go into `out`; returns how many. */
+/* Script array layout: +8 u32 count, +0x28 16-byte entity refs. */
 static int nearby(nat_ref ped, int vehicles, nat_ref *out, int max) {
     uint64_t cell[2] = {0};
     uint64_t a[4] = {ped.a, ped.b, (uint64_t)(uintptr_t)cell, (uint64_t)(int64_t)-1};
@@ -1085,10 +1028,7 @@ static void push_away(nat_ref e, vec3 from, float strength, int is_vehicle) {
     nat_call(N_APPLY_FORCE_TO_ENTITY, a, 13, NULL);
 }
 
-/* --- armour, first person, possess, teleport, world, nearby --------------- */
-
 static float get_vital(nat_ref p, int slot) {
-    /* the float comes back in the result cell (like the camera getters) */
     uint64_t a[3] = {p.a, p.b, (uint64_t)slot}, ret[4] = {0};
     nat_call(N_VI_GET_PED_VITAL, a, 3, ret);
     float f;
@@ -1097,7 +1037,6 @@ static float get_vital(nat_ref p, int slot) {
 }
 
 static float get_vital_max(nat_ref p, int slot) {
-    /* the float comes back in the result cell (like the camera getters) */
     uint64_t a[3] = {p.a, p.b, (uint64_t)slot}, ret[4] = {0};
     nat_call(N_VI_GET_PED_VITAL_MAX, a, 3, ret);
     float f;
@@ -1120,23 +1059,6 @@ static int ptr_ok(const void *p) {
 
 static uint64_t item_give(nat_ref ped, uint32_t h, uint32_t count);
 
-/* --- the game's inventory, driven as the PS5 menu drives it ----------------
- * Inventory: PS5 FUN_0014083e = [game_1edff60(cped+0x9c) + 0x18]; Xbox
- * image+0x4dd470 does both (SET_PED_AMMO_BY_TYPE: PS5 handler 0x6d7a720 calls
- * 0x1edff60 on cped+0x9c, the Xbox command 0x5bebe90 calls 0x4dd470).
- * Give: PS5 game_3afc1e0(&out, inv, item, count, reason, 0) is Xbox
- * image+0x2ec47e0(inv, &out, item, count, reason, &flag byte): both are what
- * SET_PED_AMMO_BY_TYPE calls for a positive delta (PS5 0x6d7a8ca; Xbox
- * 0x1de49a3 -> 0x11fc930, which tail-jumps to 0x2ec47e0 when count > 0), the
- * game passing [inv+0x198]. out = the transaction id, or [image+0xab3cd80]
- * (PS5 g_db96260) when refused: begin (0x2ec2410) failed or no place was found
- * for the item (0x8f8c70, PS5 game_24d8740).
- * Count: PS5 game_834a90(inv+0x190, item) = Xbox image+0xd15860 (same call
- * in both SET_PED_AMMO_BY_TYPE paths).
- * Items to take: PS5 game_5ac4210(inv, item, amount, &list, reg, 0) = Xbox
- * image+0x2ec22c0 (native 0xB5861D31A27F7772: PS5 0x6be514e, Xbox 0x3eafe41),
- * reg = image+0x3338d40(hash) + 8 (the walk over the 0xe0edb10 registry's
- * +0xb0 table the PS5 menu inlines at ~4470). */
 #define INV_CPED_RVA 0x526e340u
 #define INV_OF_RVA 0x4dd470u
 #define INV_GIVE_RVA 0x2ec47e0u
@@ -1144,7 +1066,7 @@ static uint64_t item_give(nat_ref ped, uint32_t h, uint32_t count);
 #define INV_FIND_RVA 0x2ec22c0u
 #define INV_REG_RVA 0x3338d40u
 #define INV_REFUSED_RVA 0xab3cd80u
-#define INV_REASON 0xbc9403c8u /* the PS5 menu's reason for gives */
+#define INV_REASON 0xbc9403c8u
 
 static int inv_fns_ok(void) {
     static int ok = -1;
@@ -1171,8 +1093,7 @@ static int inv_fns_ok(void) {
     return ok;
 }
 
-/* The ped's inventory (PS5 FUN_0014083e) and the pointer the game hands the
- * give / take functions ([inv+0x198], inv itself if that isn't readable). */
+/* Returns ped inventory; *owner receives [inv+0x198] (or inv if invalid) for give/take calls. */
 static uintptr_t inv_of(nat_ref ped, uintptr_t *owner) {
     if (!ped.a || !inv_fns_ok()) return 0;
     __declspec(align(16)) uint64_t h[2] = {ped.a, ped.b};
@@ -1190,13 +1111,12 @@ static uint32_t inv_refused(void) {
     return g_image_base && ptr_ok(p) ? *(const uint32_t *)p : 0;
 }
 
-/* How many of the item the inventory holds (PS5 game_834a90). */
 static int inv_have(uintptr_t inv, uint32_t h) {
     if (!inv) return -1;
     return ((int (*)(void *, uint32_t))(g_image_base + INV_COUNT_RVA))((void *)(inv + 0x190), h);
 }
 
-/* PS5 game_3afc1e0 for the ped: 1 given, 0 refused, -1 not available. */
+/* Returns 1 given, 0 refused, -1 unavailable. */
 static int inv_give(nat_ref ped, uint32_t h, int count) {
     uintptr_t own = 0, inv = inv_of(ped, &own);
     if (!inv || count <= 0) return -1;
@@ -1210,10 +1130,7 @@ static int inv_give(nat_ref ped, uint32_t h, int count) {
     log_printf("features: inv give %08x x%d: txn %x%s, have %d -> %d (inv %p, [+0x198] %p)", h, count, out[0],
                ok ? "" : " (refused)", before, inv_have(inv, h), (void *)inv, (void *)own);
     if (!ok) {
-        /* Why: 0x8f8c70 (the place search in the give) first looks the item
-         * up in the item database ([image+0xabb75a0], 0xb1ed80, a binary
-         * search over 0x68-byte entries); no entry = the item doesn't exist
-         * in this build, otherwise the inventory had no place for it. */
+        /* Check the item DB to distinguish unknown items from a full inventory. */
         static const uint8_t lk[12] = {0x56, 0x57, 0x48, 0x83, 0xec, 0x28, 0x89, 0xd6, 0x48, 0x89, 0xcf, 0xe8};
         const uint8_t *f = (const uint8_t *)(g_image_base + 0xb1ed80u);
         const uintptr_t *db = (const uintptr_t *)(g_image_base + 0xabb75a0u);
@@ -1226,17 +1143,8 @@ static int inv_give(nat_ref ped, uint32_t h, int count) {
     return ok;
 }
 
-/* Money (PS5 FUN_001408ac -> game_24d8e20, menu_main.c ~4560): one grant of
- * the cash item 0x64c35a35 (label 0xe9458527) or the bank item 0x5a4bcfc9
- * (label 0x42b5aa6a), at most 100000 / 300000 per transaction. On Xbox
- * through native 0xD164F9540BA81328 (handler 0x3e89b20 -> 0x3eabfc0, which
- * converts the script record of op 0xc2c570759322ba5b with 0x1a2c0e0 into
- * the object game_24d8e20 takes, PS5 converter 0x3877c90 / vtable 0xa647ff0,
- * and submits it with 0x1bdfa40 = PS5 game_24d8e20). Script record: +0 the
- * op descriptor (hash at +0x10), +8 reason, +0xc u64 0, +0x14 label, +0x18
- * a script array of {item, float amount, u8} (count +8, capacity +0xc,
- * stride +0x10, items from +0x28), +0x20 a second array (none).
- * Returns the dollars added. */
+/* Grants cash/bank via INVENTORY_APPLY_DELTA (max $100k cash / $300k bank per tx).
+ * Record: +0 op desc, +8 reason, +0x14 label, +0x18 array of {item, float amt}. */
 static uint32_t inv_last_money_txn;
 static int inv_money_add(nat_ref ped, int bank, int amount) {
     static uint8_t desc[32], rec[0x28];
@@ -1272,17 +1180,8 @@ static int inv_money_add(nat_ref ped, int bank, int amount) {
     return added;
 }
 
-/* Remove bank / cash (PS5 menu_main.c ~4460): the stacks of item 0x7c407083
- * of the bank (0x545aa73a) or cash (0x96f2de61) kind that cover the amount
- * (game_5ac4210, list entries of 0x38 bytes: +0, +8, +0x10 / +0x18 the stack
- * GUID, +0x20 count, +0x30 non-zero), then one transaction (reason 0x518e5c1c)
- * with a remove op per stack. The PS5 builds the op objects itself (vtable
- * 0xa65d680); here they go through the transaction natives as the Weapon
- * Editor's removes do (op 0x5c1d1191fbc36cf7, wed_tx_remove; the native's
- * converter 0x3eaca50 reads the GUID as script words, each 64-bit half with
- * its 32-bit words swapped, 0x10ff7b0), item at +0x14, count at +0x28.
- * The game's own "take N" (PS5 0x36fc680) builds its removes from the same
- * list fields. Returns the dollars taken. */
+/* Finds cash/bank stacks (0x38-byte entries: +0x10/+0x18 GUID, +0x20 count, +0x30 active)
+ * and commits a remove transaction (native expects each 64-bit GUID half word-swapped). */
 static int inv_money_take(nat_ref ped, int bank, int amount) {
     static struct {
         uint32_t cap, cnt;
@@ -1314,7 +1213,7 @@ static int inv_money_take(nat_ref ped, int bank, int amount) {
         log_printf("features: money take: transaction refused (%llx)", (unsigned long long)t);
         return 0;
     }
-    uint64_t rm_op = 0x5c1d1191fbc36cf7ull; /* wed_tx_remove's op */
+    uint64_t rm_op = 0x5c1d1191fbc36cf7ull;
     memset(d_remove, 0, sizeof d_remove);
     memcpy(d_remove + 0x10, &rm_op, 8);
     int64_t taken = 0;
@@ -1347,12 +1246,7 @@ static int inv_money_take(nat_ref ped, int bank, int amount) {
     return (int)taken;
 }
 
-/* Dollars of the bank (0x545aa73a) or cash (0x96f2de61) kind: the money item
- * 0x7c407083's stacks of that kind, listed by the same game search the take
- * uses (0x2ec22c0, asked for more than anyone holds so it lists them all),
- * summed from the entries' counts (+0x20). The plain item count (0xd15860 on
- * inv+0x190) doesn't see bank money: run6 counted 0 after +bank $1000 while
- * -bank then found and took a $1000 stack. -1 if unreadable. */
+/* Sums money stacks via INV_FIND_RVA (inv_have does not report bank balance); -1 on error. */
 static int64_t inv_money_count(nat_ref ped, int bank) {
     static struct {
         uint32_t cap, cnt;
@@ -1378,9 +1272,7 @@ static int64_t inv_money_count(nat_ref ped, int bank) {
     return sum;
 }
 
-/* Gives an inventory item (food, drink, armour...) the PS5 way (inv_give,
- * game_3afc1e0); falls back to VI_GIVE_ITEM_TO_PED_ASYNC when the game
- * functions aren't the expected ones. 1 if the game took it. */
+/* Gives item via inv_give, falling back to async native; returns 1 on success. */
 static int give_inventory_item(nat_ref ped, uint32_t item_hash, int count) {
     if (!ped.a || count <= 0) return 0;
     int g = inv_give(ped, item_hash, count);
@@ -1390,20 +1282,12 @@ static int give_inventory_item(nat_ref ped, uint32_t item_hash, int count) {
     return r != 0;
 }
 
-/* In degrees, as every caller takes it. GET_ENTITY_HEADING gives radians in
- * this build (0..2 pi: it matches GET_GAMEPLAY_CAM_ROT z, and cam z minus
- * it is GET_GAMEPLAY_CAM_RELATIVE_HEADING in the freecam logs), so "in front"
- * (heading * pi/180) pointed ~1 degree per radian, off to the side: ESP's ped
- * and car 6-10 m "in front" were off screen at heading 1.93. Callers that
- * hand it to a spawn as is convert back (their old, radian, behaviour). */
+/* Returns degrees; GET_ENTITY_HEADING returns radians in this build. */
 static float entity_heading(nat_ref e) {
     return ped_get_float(N_GET_ENTITY_HEADING, e) * 57.2957795f;
 }
 
-/* A line of sight probe (PS5 FUN_0013b65e): START_SHAPE_TEST_LOS_PROBE from
- * -> to with the flags, ignoring `skip`, then GET_SHAPE_TEST_RESULT; 1 and
- * the hit point when it hit something. */
-static nat_ref ray_last_ent; /* the entity the last ray_hit hit (0 none / a miss) */
+static nat_ref ray_last_ent; /* entity hit by the last ray_hit */
 static int ray_hit(vec3 from, vec3 to, uint32_t flags, nat_ref skip, vec3 *hit) {
     ray_last_ent = (nat_ref){0, 0};
     float f[4] = {from.x, from.y, from.z, 0}, t[4] = {to.x, to.y, to.z, 0};
@@ -1419,7 +1303,7 @@ static int ray_hit(vec3 from, vec3 to, uint32_t flags, nat_ref skip, vec3 *hit) 
     uint64_t st4 = nat_call(N_GET_SHAPE_TEST_RESULT, q, 6, NULL);
     if ((int)st4 != 2 || !got) return 0;
     if (hit) *hit = (vec3){end[0], end[1], end[2]};
-    ray_last_ent = (nat_ref){ent[0], ent[1]}; /* 16 bytes, as the PS5's FUN_0013b65e reads it */
+    ray_last_ent = (nat_ref){ent[0], ent[1]};
     return 1;
 }
 
@@ -1478,7 +1362,7 @@ static uint64_t spawn_veh_async(uint64_t model, vec3 pos) {
     uint64_t a[14] = {0};
     a[0] = model;
     float pv[4] = {pos.x, pos.y, pos.z, 0};
-    memcpy(&a[4], pv, 16); /* rdi+0x20 = coords */
+    memcpy(&a[4], pv, 16);
     a[13] = ASYNC_RESULT_TYPE;
     return nat_call(N_VI_CREATE_VEHICLE_ASYNC, a, 14, NULL);
 }
@@ -1494,8 +1378,7 @@ static void set_ped_money(nat_ref ped, int amt) {
     nat_call(N_SET_PED_MONEY, a, 3, NULL);
 }
 
-/* Jenkins one-at-a-time over lower-cased text, continuing from h (the PS5's
- * FUN_0014108b), and its finish. */
+/* Case-insensitive JOAAT hash. */
 static uint32_t joaat_part(uint32_t h, const char *s) {
     for (; *s; s++) {
         h += (uint8_t)(*s >= 'A' && *s <= 'Z' ? *s + 32 : *s);
@@ -1519,7 +1402,7 @@ static uint64_t fmix64(uint64_t k) {
     k *= 0xc4ceb9fe1a85ec53ull;
     return k ^ k >> 33;
 }
-/* MurmurHash3 x64_128, seed 0: the first half (h1). */
+/* MurmurHash3 x64_128 (seed 0), first 64 bits. */
 static uint64_t murmur3_h1(const uint8_t *d, size_t n) {
     const uint64_t c1 = 0x87c37b91114253d5ull, c2 = 0x4cf5ad432745937full;
     uint64_t h1 = 0, h2 = 0, k1, k2;
@@ -1545,8 +1428,6 @@ static uint64_t murmur3_h1(const uint8_t *d, size_t n) {
     return h1 + h2;
 }
 
-/* A VI model key from a name (the PS5's FUN_00140e72): prefix + name,
- * lower-cased, '\' as '/'. */
 static uint64_t model_key(const char *prefix, const char *name) {
     char buf[128];
     size_t n = 0;
@@ -1560,7 +1441,6 @@ static uint64_t model_key(const char *prefix, const char *name) {
 
 static int model_valid(uint64_t h) { return h && (nat_call(N_IS_MODEL_VALID, (uint64_t[1]){h}, 1, NULL) & 1); }
 
-/* "0x..." as a number, else 0. */
 static uint64_t typed_hex(const char *t) {
     if (t[0] != '0' || (t[1] | 32) != 'x' || !t[2]) return 0;
     uint64_t v = 0;

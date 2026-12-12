@@ -1,23 +1,4 @@
-/* Draws the menu on the HUD movie the way the PS5 menu does (art_00132b51 and
- * its helpers, with the default theme and style 0). Runs from the HUD's
- * Advance hook (its own thread).
- *
- * Coordinates are the HUD stage's (3840 x 2160; 1080p shows it at half size).
- * The PS5 numbers, by address in menu_embedded.elf:
- *   0x19fb58 x 2804, 0x19fb60 y 367, 0x19fb50 width 805 (top right)
- *   0x19fb78 header 173, 0x19fc08 sub-bar 64, 0x19fb70 first row 604,
- *   0x19fb80 row 64, 0x19fb88 footer 75, 0x19fb90 corner 18, 0x19fbb8 padding 18,
- *   0x19fbc0 right edge of row content 3591, 0x19fb98 icon 46, 0x19fb48 scale 1.15
- *   theme (0x199b90, FUN_0014f4ae): fonts $font25 title, $font26 link, $font30 text;
- *   palette 0 colours, see colour[] below.
- * Panels are horizontal gradients drawn as 3-unit stripes (FUN_0015ce45); the
- * header palms and alligator, the footer palms, the toggles, chevrons and
- * list arrows are game textures (img://dictionary/texture) in Loaders.
- *
- * Not done like the PS5 yet: the blurred backdrop behind the rows (a
- * screen-grab texture the PS5 menu makes; here a dark translucent fill), the
- * inline icons in labels (hearts around the footer text, main menu icons).
- */
+/* Scaleform HUD renderer (3840x2160 stage coordinates; runs on the HUD Advance thread). */
 #include <windows.h>
 #include <stdio.h>
 #include <string.h>
@@ -27,8 +8,6 @@
 #include "ui/menu.h"
 #include "ui/ui.h"
 
-/* The geometry above for the default layout; layout_apply() recomputes it
- * from Settings > Layout the way the PS5's FUN_00154c28 does (style 0). */
 static double X = 2804.0, Y = 367.0, W = 805.0, HEADER_H = 173.0, SUB_H = 64.0, ROWS_Y = 604.0, ROW_H = 64.0,
               FOOTER_H = 75.0, CORNER = 18.0, PAD = 18.0, RIGHT = 3591.0, ICON = 46.0, SCALE = 1.15;
 static ui_layout lay = UI_LAYOUT_DEFAULT;
@@ -36,19 +15,19 @@ static ui_layout lay = UI_LAYOUT_DEFAULT;
 #define SIZE(v) ((int)((v) * SCALE + 0.5))
 #define ROW_Y(i) ((i) * ROW_H + ROWS_Y)
 
-/* Default theme, palette 0 (FUN_0014f4ae). Alpha in percent. */
 static const uint32_t colour[0x27] = {
     0x1E5BFF, 0x0A1A5E, 0x1E5BFF, 0x0A1A5E, 0x1E5BFF, 0x0A1A5E, 0x1E5BFF, 0x0A1A5E, 0x1E5BFF, 0x0A1A5E,
     0x1E5BFF, 0x0A1A5E, 0xFFFFFF, 0xFFFFFF, 0x0A1A5E, 0x1E5BFF, 0x0A1A5E, 0x1E5BFF, 0xFFFFFF, 0xFFFFFF,
     0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0x0A0A0A, 0x0A0A0A, 0x143AAE,
     0x969696, 0xEDEDF0, 0x20202C, 0x143AAE, 0x143AAE, 0x70707A, 0xE6E6E6, 0xFFFFFF, 0xFFFFFF,
 };
+/* C_HEADER..C_SECTION index gradient pairs (c -> c+1). */
 enum {
-    C_HEADER = 0,    /* 0 -> 1 */
-    C_SUB = 2,       /* 2 -> 3 */
-    C_FOOTER = 4,    /* 4 -> 5 */
-    C_HIGHLIGHT = 6, /* 6 -> 7 */
-    C_SECTION = 8,   /* 8 -> 9, the lines beside a section heading */
+    C_HEADER = 0,
+    C_SUB = 2,
+    C_FOOTER = 4,
+    C_HIGHLIGHT = 6,
+    C_SECTION = 8,
     C_ALLIGATOR = 0xe,
     C_PALMS = 0xf,
     C_FOOTER_LEFT = 0x10,
@@ -62,11 +41,10 @@ enum {
 #define FONT_LINK "$font26"
 #define FONT_TEXT "$font30"
 
-/* Textures (FUN_00155a7e's table at 0x19d318, FUN_00156554's at 0x19d340). */
 enum { T_TOGGLE, T_CHEVRON, T_ALLIGATOR, T_PALMS, T_ARROW, T_COUNT };
 static const struct {
     const char *url;
-    double w, h; /* size the PS5 menu scales from */
+    double w, h; /* native texture size for Scaleform scaling */
 } tex[T_COUNT] = {
     [T_TOGGLE] = {"img://8486224716504694811/-2089682202", 64, 32},
     [T_CHEVRON] = {"img://8486224716504694811/59257064", 32, 64},
@@ -78,7 +56,7 @@ static const struct {
 typedef struct image {
     gfx_value loader;
     int tex;
-    int ready; /* width seen > 0 */
+    int ready;
 } image;
 
 static int built, failed;
@@ -93,7 +71,6 @@ static gfx_value highlight, highlight_g;
 static gfx_value lines, lines_g;
 static gfx_value scrollbar, scrollbar_g;
 static gfx_value preview, preview_g, preview_name_tf, preview_info_tf;
-/* Side panel texture (pages 0x07 / 0x09 / 0x0a, menu_set_preview_text). */
 static gfx_value pvimg, pvimg_req;
 static int pvimg_built, pvimg_ready, pvimg_have_req;
 static char pvimg_url[64];
@@ -107,8 +84,6 @@ static unsigned have_version, frame;
 static menu_view view;
 static gfx_value esp_shape, esp_g, esp_tf[UI_ESP_LABELS];
 static int esp_built;
-
-/* ---- Scaleform helpers ---- */
 
 static int is_object(const gfx_value *v) {
     unsigned t = v->type & 0x0f;
@@ -177,7 +152,6 @@ static void fill_round_rect(const gfx_value *g, uint32_t rgb, double x, double y
     gfx_invoke(root, g, NULL, "endFill", NULL, 0);
 }
 
-/* FUN_0015d08a: c0 at t = 0 to c1 at t = 1, per channel, rounded. */
 static uint32_t blend(double t, uint32_t c0, uint32_t c1) {
     if (t > 1) t = 1;
     if (!(t > 0)) t = 0;
@@ -187,9 +161,7 @@ static uint32_t blend(double t, uint32_t c0, uint32_t c1) {
     return out;
 }
 
-/* FUN_0015ce45: a left-to-right gradient from colour[c] (at t0) to colour[c+1]
- * (at t1), as stripes 3 units wide (12 for thin bars), each overlapping the
- * next by one unit. */
+/* Horizontal gradient as overlapping stripes (1-unit overlap avoids seams). */
 static void gradient(const gfx_value *g, int c, double x, double y, double w, double h, double t0, double t1) {
     uint32_t c0 = colour[c], c1 = colour[c + 1];
     if (c0 == c1) {
@@ -205,8 +177,6 @@ static void gradient(const gfx_value *g, int c, double x, double y, double w, do
         fill_rect(g, rgb, 1, x0, y, x1 - x0, h);
     }
 }
-
-/* ---- text (FUN_0015d3e3 builds the html, FUN_0015d4bb places it) ---- */
 
 static void put_escaped(char *out, size_t cap, const char *s) {
     size_t n = strlen(out);
@@ -229,7 +199,6 @@ static int make_text(gfx_value *tf, const gfx_value *parent) {
     return 1;
 }
 
-/* The text centred vertically in y..y+h, at x..x+w: the PS5's place_text. */
 static void text(const gfx_value *tf, double x, double w, double y, double h, const char *align, const char *font,
                  int size, uint32_t rgb, const char *s) {
     char html[512];
@@ -246,8 +215,6 @@ static void text(const gfx_value *tf, double x, double w, double y, double h, co
     set_num(tf, "y", (h - used) * 0.5 + y - 2);
     set_num(tf, "height", used + 4);
 }
-
-/* ---- images ---- */
 
 static int make_image(image *im, int t, const gfx_value *parent) {
     im->tex = t;
@@ -269,19 +236,17 @@ static void color_transform(const gfx_value *obj, const double m[8]) {
     gfx_release(&ct);
 }
 
-/* Multiplied by a colour (FUN_00155dbd, the icon groups). */
 static void tint(image *im, uint32_t rgb) {
     double m[8] = {(rgb >> 16 & 0xff) / 255.0, (rgb >> 8 & 0xff) / 255.0, (rgb & 0xff) / 255.0, 1, 0, 0, 0, 0};
     color_transform(&im->loader, m);
 }
 
-/* A solid silhouette in a colour (the header and footer art). */
 static void silhouette(image *im, uint32_t rgb) {
     double m[8] = {0, 0, 0, 1, rgb >> 16 & 0xff, rgb >> 8 & 0xff, rgb & 0xff, 0};
     color_transform(&im->loader, m);
 }
 
-/* FUN_00160978: at x, y scaled to w x h (negative w mirrors). */
+/* Negative w mirrors horizontally. */
 static void place(image *im, double x, double y, double w, double h, int visible) {
     if (visible) {
         set_num(&im->loader, "x", x);
@@ -292,8 +257,7 @@ static void place(image *im, double x, double y, double w, double h, int visible
     set_bool(&im->loader, "visible", visible);
 }
 
-/* The PS5 menu reloads an image every 15 frames until it has a size (its
- * texture may not be streamed in yet). */
+/* Retry unloaded textures periodically while they stream in. */
 static void retry_images(void) {
     if (++frame % 30) return;
     int waiting = 0;
@@ -313,14 +277,8 @@ static void retry_images(void) {
     if (waiting && frame % 600 == 0) log_printf("ui: %d images still loading", waiting);
 }
 
-/* ---- texture dictionaries ----
- * The header and footer art is in a dictionary the game doesn't keep loaded.
- * The PS5 menu asks the game to stream it in (native handler 0x6d193b0 with
- * the dictionary's hash, art_00132b51). On Xbox the game's own helper at
- * 0x45eaf0 does the same: it finds the TxdStore slot for a 64-bit hash, keeps
- * a streaming request in `req` and returns 1 with the dictionary in `out`
- * once it is in memory (0 while it streams; 1 with out NULL for an unknown
- * hash). Its first bytes are checked so another build doesn't get called. */
+/* Stream non-resident texture dictionaries via the game's TxdStore helper;
+ * returns 1 when resident (or 1 with out == NULL if hash is unknown). */
 #define TXD_REQUEST_RVA 0x45eaf0
 typedef uint8_t (*txd_request_fn)(uint64_t hash, int mode, uint32_t *index, uint32_t *req, void **out);
 static const uint8_t txd_request_head[] = {0x41, 0x56, 0x56, 0x57, 0x55, 0x53, 0x48, 0x83, 0xec, 0x30};
@@ -342,9 +300,6 @@ static int txd_ok(void) {
     return txd_state > 0;
 }
 
-/* The side panel texture's dictionary, streamed in the same way while its
- * page is on screen (the PS5 texture browsers read the game's loaded
- * dictionaries). */
 static uint64_t pv_dict;
 static uint32_t pv_req = 0x0fffffff;
 static void *pv_txd;
@@ -367,11 +322,9 @@ static void request_art(void) {
         uint8_t done = ((txd_request_fn)fn)(art_dicts[i], 0, &index, &art_req[i], &art_txd[i]);
         if (done) log_printf("ui: dictionary %016llx %s (slot 0x%x)", (unsigned long long)art_dicts[i],
                              art_txd[i] ? "streamed in" : "not found", index);
-        if (done && !art_txd[i]) art_txd[i] = (void *)1; /* unknown hash: stop asking */
+        if (done && !art_txd[i]) art_txd[i] = (void *)1; /* sentinel: stop asking for unknown hash */
     }
 }
-
-/* ---- layout (Settings > Layout) ---- */
 
 static SRWLOCK lay_lock = SRWLOCK_INIT;
 static ui_layout lay_in = UI_LAYOUT_DEFAULT;
@@ -380,12 +333,7 @@ static double SCROLL_GAP = 16, SCROLL_W = 14;
 
 static double rnd(double v) { return (double)(int)(v + 0.5); }
 
-/* FUN_00154c28 for style 0 (byte table 0x19d1d0: footer 65, padding 16, the
- * sub-bar as tall as a row): sizes are the settings times scale / 100,
- * rounded; the icon is 40 (row / 56 x 40 under 56); the panel sits at the
- * anchor (right edge 3609, centred, left edge 231) plus the offset, kept on
- * the 3840 x 2160 stage between 192 and 3648 and from y 108; the rows on
- * screen are what fits above 2052, at most "Max visible options" and 18. */
+/* Compute visible row count and clamped Y within 3840x2160 stage margins (108..2052). */
 static int layout_rows(const ui_layout *l, double *y) {
     double s = l->scale / 100.0, top = rnd(s * l->header) + rnd(s * l->row) + (l->footer ? rnd(s * 65) : 0);
     double row = rnd(s * l->row), want = l->voff + 367.0;
@@ -431,23 +379,18 @@ void ui_layout_set(const ui_layout *l) {
     menu_set_visible(layout_rows(l, NULL));
 }
 
-/* Settings > Title font (PS5 page 0x02: "$font<n>", 7..30) and Layout >
- * Animations (PS5 0x92000008a4: the panel eases in over 15 frames, cubic,
- * menu_0014bad2.c ~1305 / 0x170978; drawn here as a fade-in on opening). */
 static volatile LONG title_font = 25, open_anim = 1;
 void ui_set_title_font(int n) {
     if (n < 0 || n > 99) return;
     InterlockedExchange(&title_font, n);
     AcquireSRWLockExclusive(&lay_lock);
-    lay_version++; /* redraws the chrome */
+    lay_version++;
     ReleaseSRWLockExclusive(&lay_lock);
 }
 int ui_title_font(void) { return (int)title_font; }
 void ui_set_open_anim(int on) { InterlockedExchange(&open_anim, !!on); }
 int ui_open_anim(void) { return (int)open_anim; }
 
-/* Everything drawn once per layout: header, sub-bar and their masks, the
- * header and footer art, the highlight bar, the footer, the fixed text. */
 static void draw_chrome(void) {
     clear(&header_g);
     gradient(&header_g, C_HEADER, X, Y, W, HEADER_H + 1, 0, 1);
@@ -472,7 +415,6 @@ static void draw_chrome(void) {
     }
     set_bool(&footer, "visible", FOOTER_H > 0);
     set_bool(&footer_tf, "visible", FOOTER_H > 0);
-    /* Fixed text: logo, link, version. */
     char tfont[16];
     _snprintf_s(tfont, sizeof tfont, _TRUNCATE, "$font%d", (int)title_font);
     text(&title_tf, X, W, Y, HEADER_H, "center", tfont, (int)(84 * HEADER_H / 150 + 0.5), 0xffffff, "Leonida");
@@ -483,7 +425,6 @@ static void draw_chrome(void) {
     set_bool(&left_tf, "visible", lay.version);
 }
 
-/* Takes a changed layout (HUD thread): recomputes and redraws the panel. */
 static int layout_take(void) {
     AcquireSRWLockShared(&lay_lock);
     int changed = lay_version != lay_drawn;
@@ -498,8 +439,6 @@ static int layout_take(void) {
     return 1;
 }
 
-/* ---- building ---- */
-
 static int build(void) {
     if (!gfx_get_variable(root, &stage, "root") || !is_object(&stage)) {
         log_printf("ui: no root display object");
@@ -509,7 +448,7 @@ static int build(void) {
         gfx_value url = gfx_string(tex[t].url);
         if (!make(&requests[t], "flash.net.URLRequest", &url, 1, NULL)) return 0;
     }
-    /* ESP layer first, so the menu draws over it. */
+    /* Build ESP layer below the menu panel. */
     esp_built = make_shape(&esp_shape, &esp_g, &stage);
     for (int i = 0; esp_built && i < UI_ESP_LABELS; i++) {
         esp_built = make_text(&esp_tf[i], &stage);
@@ -519,10 +458,8 @@ static int build(void) {
     if (!make(&panel, "flash.display.Sprite", NULL, 0, &stage)) return 0;
     set_bool(&panel, "visible", 0);
 
-    /* Rows backdrop (the PS5 draws a blurred screen grab here). */
     if (!make_shape(&rows_bg, &rows_bg_g, &panel)) return 0;
 
-    /* Header and sub-bar, rounded at the top (FUN_0015e3f2 mask 0). */
     if (!make(&header, "flash.display.Sprite", NULL, 0, &panel) || !make_shape(&header_mask, &header_mask_g, &panel))
         return 0;
     {
@@ -533,25 +470,21 @@ static int build(void) {
     }
     gfx_set_member(root, &header, "mask", &header_mask);
 
-    /* Header art: alligator left, palms right, as silhouettes (icons 0x43, 0x44). */
     if (!make(&art, "flash.display.Sprite", NULL, 0, &panel) || !make_shape(&art_mask, &art_mask_g, &panel)) return 0;
     gfx_set_member(root, &art, "mask", &art_mask);
     if (!make_image(&alligator, T_ALLIGATOR, &art) || !make_image(&palms, T_PALMS, &art)) return 0;
     silhouette(&alligator, colour[C_ALLIGATOR]);
     silhouette(&palms, colour[C_PALMS]);
 
-    /* Highlight bar, lines beside section headings, the scrollbar. */
     if (!make_shape(&highlight, &highlight_g, &panel)) return 0;
     if (!make_shape(&lines, &lines_g, &panel)) return 0;
     if (!make_shape(&scrollbar, &scrollbar_g, &panel)) return 0;
-    /* Side panel (PS5 0x9200002180 .. 0x9200002240): boxes, name, detail. */
     if (!make_shape(&preview, &preview_g, &panel) || !make_text(&preview_name_tf, &panel) ||
         !make_text(&preview_info_tf, &panel))
         return 0;
     pvimg_built = make(&pvimg, "flash.display.Loader", NULL, 0, &panel);
     if (pvimg_built) set_bool(&pvimg, "visible", 0);
 
-    /* Footer: gradient and palms, rounded at the bottom (masks 2 and 4). */
     if (!make(&footer, "flash.display.Sprite", NULL, 0, &panel) || !make_shape(&footer_mask, &footer_mask_g, &panel))
         return 0;
     {
@@ -565,7 +498,6 @@ static int build(void) {
     silhouette(&footer_right, colour[C_FOOTER_RIGHT]);
     silhouette(&footer_left, colour[C_FOOTER_LEFT]);
 
-    /* Row images and text. */
     for (int i = 0; i < MENU_VISIBLE; i++) {
         if (!make_image(&toggle_img[i], T_TOGGLE, &panel) || !make_image(&chevron_img[i], T_CHEVRON, &panel) ||
             !make_image(&arrow_r[i], T_ARROW, &panel) || !make_image(&arrow_l[i], T_ARROW, &panel))
@@ -584,17 +516,6 @@ static int build(void) {
     return 1;
 }
 
-/* ---- per change ---- */
-
-/* Side panel beside the menu (PS5 FUN_00158106 + preview_chrome_0015f5b8,
- * geometry from FUN_00154c28): 520 x scale wide, outside the scrollbar
- * (left of the panel, right of it when anchored left), from the panel's top:
- *   - a row-tall box with the sub-bar gradient and the highlighted name,
- *   - a box of theme colour 0x1b at 95% alpha, half as tall as wide on the
- *     vehicle and weapon lists; the item's picture goes over it, drawn by
- *     the script thread with a game draw native (features.c, preview_frame),
- *     from the box published here (ui_preview_box),
- *   - a 65 x scale box with the footer gradient and the page title. */
 static SRWLOCK box_lock = SRWLOCK_INIT;
 static double box[4];
 static int box_on;
@@ -614,8 +535,6 @@ static void set_box(int on, double x, double y, double w, double h) {
     ReleaseSRWLockExclusive(&box_lock);
 }
 
-/* The highlighted texture in the middle box, fitted keeping its shape
- * (img://dictionary/texture through a Loader, as the header art). */
 static double pvimg_box[4];
 static void pvimg_show(void) {
     int w = view.preview_w, h = view.preview_h;
@@ -647,8 +566,7 @@ static void pvimg_place(double x, double y, double w, double h) {
     pvimg_show();
 }
 
-/* Every 15 frames: shown once it has a size, else asked again (the
- * dictionary may still be streaming in). */
+/* Poll every 15 frames until the streamed preview texture has a size. */
 static void pvimg_tick(void) {
     if (!pvimg_built || frame % 15) return;
     if (!view.open || !view.preview || !pvimg_url[0]) return;
@@ -673,12 +591,10 @@ static void draw_preview(void) {
         if (pvimg_built) set_bool(&pvimg, "visible", 0);
         return;
     }
-    /* the middle box: half as tall as wide on 0x27 / 0x30, square on the
-     * texture browsers (FUN_00158106: local_38 = width, x 0.5 on the lists) */
     double pw = rnd(SCALE * 520), info_h = rnd(SCALE * 65), mid_h = view.preview == 2 ? pw : rnd(pw * 0.5);
     double px = lay.anchor == 2 ? X + W + SCROLL_GAP + SCROLL_W + PAD : X - SCROLL_GAP - SCROLL_W - PAD - pw;
     double y0 = Y, y1 = Y + ROW_H, y2 = y1 + mid_h;
-    set_box(1, px, y1, pw, view.preview == 2 ? pw : pw * 0.5); /* the PS5 picture uses the unrounded half width */
+    set_box(1, px, y1, pw, view.preview == 2 ? pw : pw * 0.5); /* unrounded half-width matches native sprite draw */
     pvimg_place(px, y1, pw, mid_h);
     gradient(&preview_g, C_SUB, px, y0, pw, ROW_H, 0, 1);
     fill_rect(&preview_g, colour[0x1b], 0.95, px, y1, pw, mid_h);
@@ -721,7 +637,7 @@ static void redraw(void) {
         set_bool(&value_tf[i], "visible", on && (arrows || r->kind == ROW_INFO || typed));
         place(&toggle_img[i], RIGHT - ICON * 1.2, mid - ICON * 0.3, ICON * 1.2, ICON * 0.6, on && r->kind == ROW_TOGGLE);
         place(&chevron_img[i], RIGHT - ICON * 0.5, mid - ICON * 0.5, ICON * 0.5, ICON, on && r->kind == ROW_SUB);
-        double a = 0.75 * 0.922; /* list arrows: 0x19fbf0 x 0.922 */
+        double a = 0.75 * 0.922;
         place(&arrow_r[i], RIGHT + a * -32 + 0.75 * -30, mid + a * -32, a, a, on && arrows);
         place(&arrow_l[i], RIGHT + 0.75 * -105.5, mid + a * -32, -a, a, on && arrows);
         if (!on) continue;
@@ -753,9 +669,6 @@ static void redraw(void) {
         text(&footer_tf, X, W, bottom, FOOTER_H, "center", FONT_TEXT, SIZE(34), colour[0x16],
              view.status[0] ? view.status : "Made By AlexZero | Ported by DiM");
 
-    /* Scrollbar (PS5 menu_0015cc38.c ~1499, Layout's "Scrollbar"): beside the
-     * rows, outside the panel (left of it, right when anchored left), when
-     * the page has more rows than fit. */
     clear(&scrollbar_g);
     if (lay.scrollbar && n > 0 && view.total > n) {
         double sx = lay.anchor == 2 ? X + W + SCROLL_GAP : X - SCROLL_GAP - SCROLL_W, h = bottom - ROWS_Y;
@@ -767,8 +680,6 @@ static void redraw(void) {
     }
     draw_preview();
 }
-
-/* ---- ESP ---- */
 
 static SRWLOCK esp_lock = SRWLOCK_INIT;
 static ui_esp esp_in, esp_draw;
@@ -850,7 +761,7 @@ void ui_frame(void *movie) {
         have_version = view.version;
         redraw();
     }
-    /* Layout > Animations: fade in over 15 frames after opening */
+    /* Cubic ease-out fade-in over 15 frames on open. */
     static int anim_t = 15, shown;
     if (view.open && !shown) anim_t = open_anim ? 0 : 15;
     if (view.open && !shown && !open_anim) set_num(&panel, "alpha", 1.0);

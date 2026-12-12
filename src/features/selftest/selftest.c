@@ -1,11 +1,4 @@
-/* Part of features.c, compiled only through it: the self-test enum, names, harness and selftest_tick. */
-/* --- self-test -------------------------------------------------------------
- * Writing test names into leonida_test.txt next to the DLL runs them on the
- * script thread, each through the same code as its menu row, and checks the
- * result with the game's own getters. Results go to the log as
- * "selftest: NAME PASS|FAIL detail". Names: heal god clear never max stars clock
- * freeze slider all (= every one of those), gunstore (teleports into the gun
- * store where a crash happened and waits 60 s). */
+/* Self-test harness: reads test names from leonida_test.txt and logs PASS/FAIL results. */
 
 static int health(nat_ref p) {
     uint64_t a[2] = {p.a, p.b};
@@ -94,10 +87,10 @@ static const char *const test_names[T_COUNT] = {
 };
 
 static struct {
-    int queue[256], count, at; /* tests to run */
-    int step;                 /* within the current test */
-    ULONGLONG wake;           /* next step not before */
-    int a, b;                 /* scratch */
+    int queue[256], count, at;
+    int step;
+    ULONGLONG wake;
+    int a, b;
     int passed, failed;
 } st;
 
@@ -146,10 +139,7 @@ static int vcheck(const char *what, int ok, const char *fmt, ...) {
     return ok;
 }
 
-/* Self-test diagnostics (vpaint, vmaxnb): a part that isn't in its slot:
- * its mount (entry +0x6c), whether the record's bitset +0x3d0 holds that
- * mount, whether the part queue +0x288 is still pending, and the installed
- * parts on the same mount (offsets checked by cu_code). */
+/* Diagnostics for a missing vehicle part: mount occupancy, pending queue, and conflicting parts. */
 static void vp_why(nat_ref v, uint32_t part, const char *tag) {
     uintptr_t rec = vp_record(v), q = 0, arr = 0;
     uint32_t bits[0x21] = {0}, n = 0;
@@ -176,17 +166,9 @@ static void vp_why(nat_ref v, uint32_t part, const char *tag) {
                q ? "pending" : "empty", n, who[0] ? who : " none");
 }
 
-/* No car close by (some saves start by the water): spawn the first Super
- * vehicle through the menu's own spawn row, with Spawn inside, and give it
- * time to stream in and seat the player. */
 static vec3 noclip_home;
 
-/* A new stock car (the first Super) with the player seated in it, for the
- * tests that read the car's parts (vpaint, vstance): run12's vpaint ran in
- * the car vmaxnb maxed out (body paint slot empty: Colour 20 and Rainbow
- * read 00000000) and vstance in one Spawn inside left off (Disable all
- * mods) never seated. Call on step 0 until it returns 0 (ready) or -1
- * (no car in 20 s); a wait > 0 keeps the caller on step 0. */
+/* Spawns a stock Super with the player seated; returns >0 ms to wait, 0 when ready, or -1 on timeout. */
 static int fresh_car(nat_ref ped) {
     static int ph, tries, was_in;
     static nat_ref before;
@@ -194,7 +176,7 @@ static int fresh_car(nat_ref ped) {
         before = vs.made, tries = 0, ph = 1;
         was_in = menu_get(PG_SPAWN_OPT, r.so_in);
         menu_set(PG_SPAWN_OPT, r.so_in, 1);
-        menu_set(PG_SPAWN_OPT, r.so_delprev, 0); /* starts on (PS5): t_keep puts it back */
+        menu_set(PG_SPAWN_OPT, r.so_delprev, 0);
         char note[64];
         vehicle_spawn(vehicle_cats[0].first, note, sizeof note);
         return 500;
@@ -215,9 +197,7 @@ static int test_spawn_car(nat_ref ped) {
     return 9000;
 }
 
-/* Gets the player into the closest vehicle, then checks the Vehicle rows one
- * by one. Vehicle setters land a frame later, so each check reads on the step
- * after the change. */
+/* Vehicle setters take effect a frame later, so each check reads on the next step. */
 static int test_vehicle(nat_ref ped) {
     static nat_ref v;
     static float f0;
@@ -225,8 +205,7 @@ static int test_vehicle(nat_ref ped) {
     float rot[3];
     if (st.step == 0) reseats = 0;
     if (st.step >= 2 && st.step <= 12 && v.a && exists(v)) {
-        /* VI puts the player out of a car whose engine was at 0 a moment
-         * ago: seat them again before the next check. */
+        /* Re-seat if the game ejected the player after engine health hit 0. */
         nat_ref in = my_vehicle(ped);
         if (!same(in, v) && reseats < 4) {
             log_printf("selftest: vehicle: player out of the car before step %d, seating again", st.step);
@@ -361,7 +340,7 @@ static int test_vprobe(nat_ref ped) {
             uint64_t out[2] = {nv.a, nv.b};
             if (out[0]) warp_into_veh(ped, (nat_ref){out[0], out[1]});
         }
-        st.step = 99; /* the next step is 100 */
+        st.step = 99;
         return 1500;
     }
     if (st.step == 100) {
@@ -425,12 +404,7 @@ static int test_vprobe(nat_ref ped) {
     return -1;
 }
 
-/* Gun tests (shootguns, anywhere, rapid, aimbot): a handgun for the player.
- * VI_GIVE_ITEM_TO_PED_ASYNC lands only the first give of a session (see
- * XBOX_NOTES), so when the player has no pistol or revolver, the give is
- * backed by the weapon collection "Give all weapons" uses. test_gun() is
- * the one to draw: the Girardi ES9 if owned, else the first owned handgun
- * (weapons[] 0..12: Pistols, Revolvers), 0 for none. */
+/* Async item give only works once per session, so test_arm falls back to the weapon collection; 0..12 are pistols/revolvers. */
 static uint32_t test_gun(nat_ref me) {
     if (has_weapon(me, 0x362c337eu)) return 0x362c337eu;
     for (int i = 0; i < 13 && i < WEAPON_COUNT; i++)
@@ -447,12 +421,7 @@ static void test_draw(nat_ref me) {
     uint32_t g = test_gun(me);
     if (g) nat_call(N_SET_CURRENT_PED_WEAPON, (uint64_t[8]){me.a, me.b, g, 1, 0, 0, 0, 0}, 8, NULL);
 }
-/* Shooting tests (rapid, anywhere): turn the camera to a heading with
- * nothing in the way for 14 m at chest height (the camera's own first, then
- * 45-degree steps either side). run8 shot from where the camera ray met the
- * map 5 m out: 28 rapid-fire bullets and every Shoot anywhere ray stopped
- * there (entity 0), short of the ped placed 8 m out; run7, elsewhere,
- * passed rapid. */
+/* Turn the camera to a heading with 14 m clear line of sight at chest height. */
 static void test_face_clear(nat_ref me, const char *nm) {
     vec3 p = coords_of(me);
     float y0 = cam_yaw();
@@ -475,9 +444,7 @@ static void test_face_clear(nat_ref me, const char *nm) {
 static int test_step(nat_ref ped, int t);
 
 static int prep_restore_in, prep_restore_del;
-/* Rows the PS5 starts on (ps5_start_values) that tests switch: taken as
- * they are when each test starts and put back when it ends, so a test that
- * needs one off sets it itself and the next test sees the start state. */
+/* Default-on rows snapshot before each test and restored afterward. */
 static const struct {
     int pg;
     const int *row;
@@ -487,7 +454,7 @@ static const struct {
               {PG_AIMBOT, &r.ab_anim},      {PG_AIMBOT, &r.ab_pol},       {PG_AIMBOT, &r.ab_veh}};
 static int t_keep_v[sizeof t_keep / sizeof t_keep[0]], t_keep_have;
 
-/* once per test: a test that goes back to step 0 (cleararea) keeps the first */
+/* Snapshot once per test so looping back to step 0 preserves the initial state. */
 static void t_keep_take(void) {
     if (t_keep_have) return;
     t_keep_have = 1;
@@ -512,20 +479,17 @@ static void selftest_tick(nat_ref ped) {
     ULONGLONG now = GetTickCount64();
     if (now < st.wake) return;
     int t = st.queue[st.at];
-    /* Tests that need a car near: when there's none (a quiet spawn point),
-     * spawn the first Super next to the player first (not seated), up to 15 s. */
     static int prep, prep_tries;
     int needs_car = t == T_VEHICLE || t == T_AUTOFLIP || t == T_DESTROY || t == T_V_DRIVE || t == T_TP_VEH ||
                     t == T_HANDLING || t == T_HDMEM || t == T_MAKEPV || t == T_V_FUEL || t == T_ESP || t == T_VPAINT || t == T_VSTANCE;
     if (st.step == 0 && needs_car && !my_vehicle(ped).a) {
-        /* a seatable car, not just any vehicle: the one Explode vehicle left
-         * close by counted as "a car near" and the warp then failed on it */
+        /* Require a seatable vehicle, not a wreck left by earlier tests. */
         if (!find_nearest_veh_kind(ped, 0.0f, 5).a) {
             if (!prep) {
                 int was_in = menu_get(PG_SPAWN_OPT, r.so_in);
                 menu_set(PG_SPAWN_OPT, r.so_in, 0);
                 prep_restore_del = menu_get(PG_SPAWN_OPT, r.so_delprev);
-                menu_set(PG_SPAWN_OPT, r.so_delprev, 0); /* starts on (PS5): not the car the player is in */
+                menu_set(PG_SPAWN_OPT, r.so_delprev, 0); /* don't delete the player's current car */
                 char note[64];
                 vehicle_spawn(vehicle_cats[0].first, note, sizeof note);
                 prep_restore_in = was_in;
@@ -543,11 +507,7 @@ static void selftest_tick(nat_ref ped) {
         menu_set(PG_SPAWN_OPT, r.so_in, prep_restore_in);
         menu_set(PG_SPAWN_OPT, r.so_delprev, prep_restore_del);
     }
-    /* Tests that need a human ped near (the spawn point can be empty, and
-     * Clear area deletes everyone within 60 m): when none is within 30 m (on
-     * foot, alive, not a guard), spawn the first valid "Pedestrians: Men"
-     * model through Peds & animals and wait for one, up to 15 s. Melee needs
-     * a fresh one each round (its rounds start at step 100). */
+    /* Ensure a living on-foot human ped is within 30 m (melee needs a fresh one at step 100). */
     static int pprep_tries;
     int needs_ped = (st.step == 0 && (t == T_MELEE || t == T_ANYWHERE || t == T_RAPID || t == T_AIMBOT ||
                                       t == T_GUARDATK || t == T_STRIP || t == T_POSSESS || t == T_ANIMSYNC ||
@@ -564,7 +524,7 @@ static void selftest_tick(nat_ref ped) {
             have = (q.x - p.x) * (q.x - p.x) + (q.y - p.y) * (q.y - p.y) < 30.0f * 30.0f;
         }
         if (!have && pprep_tries < 30) {
-            if (pprep_tries % 10 == 0) { /* again every 5 s: a busy spawn pipeline refuses */
+            if (pprep_tries % 10 == 0) { /* retry every 5 s if the spawn pipeline was busy */
                 const model_cat *c = &model_cats[15];
                 for (int i = c->first; i < c->first + c->count; i++)
                     if (nat_call(N_IS_MODEL_VALID, (uint64_t[1]){models[i].hash}, 1, NULL) & 1) {
@@ -579,11 +539,7 @@ static void selftest_tick(nat_ref ped) {
         }
     }
     pprep_tries = 0;
-    /* Tests that move the player on foot (No clip, Walk through walls, Super
-     * jump) start on foot and on the ground: the car tests before them left
-     * the player seated in a wreck, and once under the map (z -150 and
-     * falling), so the jump "rose 0.0 m" while falling. Where the run started
-     * (on foot) is the way back. */
+    /* Return player on foot to starting ground before movement tests if seated or under the map. */
     static vec3 test_home;
     static int home_ok, foot_prep;
     if (st.at == 0 && st.step == 0) {
@@ -605,14 +561,14 @@ static void selftest_tick(nat_ref ped) {
         foot_prep = 0;
     }
     if (st.step == 0) log_printf("selftest: running %s", test_names[t]);
-    /* -2 from a test: wait 1.3 s more, then end it (No clip: switch off after the way down) */
+    /* wait == -2: wait 1.3 s for noclip descent, then turn off and finish. */
     static int finishing;
-    if (st.step == 0 && !finishing) t_keep_take(); /* PS5 "on" rows, put back after the test */
+    if (st.step == 0 && !finishing) t_keep_take();
     int wait;
     if (finishing) {
         finishing = 0;
         press(ped, PG_MOVE, r.noclip, 0);
-        put_at(ped, noclip_home); /* back where the test started, on the ground */
+        put_at(ped, noclip_home);
         wait = -1;
     } else {
         wait = test_step(ped, t);

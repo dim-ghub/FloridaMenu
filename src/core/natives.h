@@ -1,17 +1,5 @@
-/* Calling the game's script natives directly (Xbox build 1.0.2.1).
- *
- * Every native handler is `void handler(nat_ctx *)`. Its cold path, taken
- * when argc is negative, writes the native's 64-bit id into args[0], so each
- * handler carries its own id. nat_init checks that id is at the expected
- * address before a native is used, so a different exe build can't call the
- * wrong function. Ids and addresses: our own scan of the exe
- * (docs/DEV_NOTES.md), names from scripthook-vi's nativedb (CC BY 4.0,
- * https://github.com/adraenor/scripthook-vi).
- *
- * Arguments and results are 8-byte cells. An entity (ped, vehicle, and in VI
- * also "player", which is the player's ped) is a 16-byte ref taking 2 cells.
- * Each handler takes the game's script lock itself.
- */
+/* Direct script native calls (8-byte arg/ret cells; entity refs take 2 cells).
+ * nat_init verifies each handler's embedded 64-bit id before use. */
 #pragma once
 #include <stdint.h>
 
@@ -259,7 +247,7 @@ enum nat_id {
     N_ZOMBIE_DENSITY_B,
     N_START_SHAPE_TEST_LOS_PROBE,
     N_GET_SHAPE_TEST_RESULT,
-    N_MODEL_IS_PED, /* PS5 0x6cd2250: true for a ped model */
+    N_MODEL_IS_PED,
     N_CREATE_CAMERA_WITH_PARAMS,
     N_DESTROY_CAM,
     N_SET_CAM_ACTIVE,
@@ -331,16 +319,13 @@ enum nat_id {
     N_COUNT
 };
 
-/* Checks every handler against its id; returns how many are usable. */
 int nat_init(uintptr_t base);
 int nat_ok(enum nat_id id);
-/* The handler's address, for hooking (0 when not verified). */
 uintptr_t nat_handler(enum nat_id id);
 /* Lets the script hook call PLAYER_PED_ID through its trampoline. */
 void nat_set_handler(enum nat_id id, uintptr_t fn);
 
-/* Calls a native with `argc` cells; returns ret[0] (0 if unusable). */
+/* Returns ret[0] (0 if unverified); optional `ret` receives up to 4 cells. */
 uint64_t nat_call(enum nat_id id, const uint64_t *args, int argc, uint64_t *ret);
 
-/* Typed helpers for the natives above. */
 nat_ref nat_player_ped(void);

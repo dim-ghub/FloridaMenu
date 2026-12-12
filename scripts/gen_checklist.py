@@ -1,33 +1,16 @@
 #!/usr/bin/env python3
-"""Writes docs/FEATURES.md: every row of the original Leonida menu (from
-src/data/menu_pages.h, generated from the PS5 menu), with what the Xbox port
-does with it.
-
-  - ported: features.c marks the row live (find(PG_X, "label") and the
-    specials below). stub(PG_X, "label") rows are looked up but left "not
-    ported yet": no handler, or the old one did the wrong thing.
-  - verified: a self-test that checks the result with the game's own getters
-    passed
-  - runs: a self-test only checks that the row runs without breaking the game
-  - test fails: the row's self-test failed on the last run that ran it
-
-Self-test results are kept in tests/results.tsv; pass leonida.log
-files as arguments to merge their "selftest: NAME PASS|FAIL" lines in first.
-
-  scripts/gen_checklist.py [build/leonida.log ...]
-"""
+"""Generate docs/FEATURES.md from menu_pages.h, src/features/, and tests/results.tsv."""
 import os
 import re
 import sys
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 PAGES_H = os.path.join(ROOT, "src/data/menu_pages.h")
-FEATURES_DIR = os.path.join(ROOT, "src/features")  # features.c includes these pieces
+FEATURES_DIR = os.path.join(ROOT, "src/features")
 RESULTS = os.path.join(ROOT, "tests/results.tsv")
 OUT = os.path.join(ROOT, "docs/FEATURES.md")
 
-# Which rows each self-test covers, and whether it checks the result
-# ("verified") or only that the row runs ("runs").
+# Self-test coverage: name -> ("verified"|"runs", [(page, label), ...]).
 TESTS = {
     "vspawn": ("verified", [(0x26, "*"), (0x5a, "Spawn inside"), (0x5a, "Delete previous spawn"),
                             (0x5a, "Delete last spawned")]),
@@ -70,7 +53,6 @@ TESTS = {
     "jump": ("verified", [(0xce, "Super jump"), (0xce, "Jump height")]),
     "undetect": ("runs", [(0xcf, "Undetectable (NPCs and police can't see you)")]),
     "forcefield": ("verified", [(0xd0, "Forcefield")]),
-    # "armour" (0x31 "Refill armour"): see UNTESTABLE
     "firstperson": ("verified", [(0x31, "First person (on foot)")]),
     "possess": ("verified", [(0xd0, "Possess radius (m)"), (0xd0, "Possess nearest ped"),
                              (0xd0, "Return to my character"), (0xd0, "Hold Square to possess")]),
@@ -285,23 +267,17 @@ TESTS = {
                                   (0x5b, "Type object name"), (0x5b, "Type ped / animal name")]),
 }
 
-# Rows that can't be ported yet, and why. Shown as "[ ] blocked".
 BLOCKED_PAGES = {}
 
-# Runtime pages the handoff filled with invented rows (labels and coordinates
-# that are not the PS5 menu's). The Xbox build now shows one "not ported to
-# Xbox yet" row on each until it's rebuilt from the PS5 tables.
+# Runtime pages still showing a placeholder until rebuilt from PS5 tables.
 PLACEHOLDER = {0x02, 0x03, 0x07, 0x08, 0x0a, 0x10, 0x14, 0x18, 0x1b,
                0x34, 0x46, 0x47, 0x48, 0x69}
 
-# Runtime pages features.c now fills from the PS5 tables (menu_set_fill),
-# whatever PLACEHOLDER still says. Without a test result they show as
-# "populated, not tested yet".
+# Runtime pages populated via menu_set_fill (overrides PLACEHOLDER).
 POPULATED = {0x0d, 0x46, 0x47, 0x64, 0x16, 0x18, 0x1a, 0x48, 0x30, 0x14, 0x1b, 0x02, 0x28, 0x29, 0x10,
              0x03, 0x07, 0x08, 0x0a}
 
-# Runtime pages the port builds row by row where only some rows work:
-# (label, kind, live). Listed like static pages.
+# Runtime pages built row by row: (label, kind, live).
 RUNTIME_ROWS = {
     0x2d: [("Engine power", "ROW_SLIDER", True), ("Brake force", "ROW_SLIDER", True),
            ("Handbrake", "ROW_SLIDER", True), ("Grip", "ROW_SLIDER", True), ("Slide grip", "ROW_SLIDER", True),
@@ -316,16 +292,12 @@ RUNTIME_ROWS = {
            ("Edit entity: Invincible", "ROW_TOGGLE", True), ("Edit entity: Scale % (props, test)", "ROW_SLIDER", False),
            ("Edit entity: Manual Placement", "ROW_SUB", True), ("Edit entity: Attachment", "ROW_SUB", True),
            ("Edit entity: Animations", "ROW_SUB", True), ("Edit entity: Outfit Changer", "ROW_SUB", True)],
-    # PS5 rows (open_menu_00153303, order 0x19c180) plus the Xbox's Settings
-    # sub-pages under "Theme"; PS5 page 0xe0 (Save & load) inline.
     0x34: [("Disable all mods", "ROW_ACTION", True), ("Save settings now", "ROW_ACTION", True),
            ("Load saved settings", "ROW_ACTION", True), ("Delete saved settings", "ROW_ACTION", True),
            ("Load on start", "ROW_TOGGLE", True), ("Saved settings", "ROW_INFO", True),
            ("Open menu: left button", "ROW_LIST", True), ("Open menu: right button", "ROW_LIST", True),
            ("Language file", "ROW_TOGGLE", True), ("Language", "ROW_INFO", True)],
 }
-# Rows that need Xbox engine addresses (no native does what the PS5 row
-# does); see docs/DEV_NOTES.md "Rows that need engine addresses".
 _WDATA = ("zeroes the u16 at +0x30 of 11 records (hashes at menu 0x18aef0, plus the weapon's own via FUN_00142472 "
           "+0x10 -> +0x22c / +0x230) looked up in the game's record registry [0xc986260] (PS5 lookup 0x9fb8d0: "
           "list +4 count / +8 maps, map +0x18 buckets / +0x20 size, record +8 = hash); the Xbox registry and "
@@ -346,7 +318,6 @@ BLOCKED = {
         "image+0x9ac740), but no Xbox code reading the +0xc0 ints was found, so writing them is unconfirmed"),
 }
 
-# Second pass over the remaining rows (non-outfit pages).
 _SND = ("the player is mapped (PS5 game_2312970 on 0xd12ad40 = Xbox image+0x1d28d60 on image+0xab43450, "
         "features.c snd_play) but the page isn't rebuilt: the PS5 lists the 68 sounds of its table 0x19bf20 with "
         "names from the label builder at menu 0x150e1e and assigns the pick to one of the menu's sound slots "
@@ -405,9 +376,7 @@ BLOCKED.update({
         "TRIGGER_SCREENBLUR_FADE_IN 0xA328A24AAA6B7FDC and the nativedb names "
         "aren't in the repo; a timecycle blur would fight Screen effects 0x23 for the one modifier slot"),
 })
-# Rows of the PS5 menu left out of the Xbox port: they only work through the
-# PS5 loader or PS5 hardware (on Xbox, larp's own settings cover resolution,
-# aspect and frame rate). Listed at the end of FEATURES.md with the reason.
+# PS5-only rows omitted from the Xbox port.
 REMOVED = {k: BLOCKED.pop(k) for k in [
     (0xc0, "FPS"), (0xc0, "Resolution (restart)"), (0xc0, "PS5 Pro preset (restart)"),
     (0xc0, "Ultrawide (restart)"), (0xc0, "Skip intro logos (restart)"), (0xc0, "Close game fix")]}
@@ -423,7 +392,6 @@ BLOCKED_PAGES.update({
            "no Xbox equivalent"),
 })
 
-# Ported rows a test can't check, and why.
 UNTESTABLE = {
     (0xcd, "Infinite focus"): "charges special ability 0, which reads full (20) and nothing drains it in a test",
     (0x31, "Refill armour"): (
@@ -434,8 +402,6 @@ UNTESTABLE = {
         "for it; the PS5 logs the same refusal). The self-test logs SKIP then; test by hand with armour on"),
 }
 
-# Rows features.c makes live without a plain find() call.
-# Settings > Layout rows features.c finds through its ly_labels[] table.
 LAYOUT_ROWS = ["Menu scale", "Menu width", "Max visible options", "Header height", "Row height", "Corner radius",
                "Anchor", "Horizontal offset", "Vertical offset", "Header images", "Link text", "Footer", "Scrollbar",
                "Version text"]
@@ -464,11 +430,9 @@ def parse_live():
     live = set()
     for m in re.finditer(r'\b(?:find|menu_row)\((PG_\w+), "((?:[^"\\]|\\.)*)"\)', src):
         live.add((pg[m.group(1)], m.group(2)))
-    # find() and menu_row() take the first row with that label on the page;
-    # the specials name the row kind too.
+    # Special-case rows wired dynamically; 3-tuples disambiguate duplicate labels by kind.
     if "r.weather0" in src:
         live.update((0x1e, w, "ROW_ACTION") for w in WEATHERS)
-    # Paint's "Colour" slider sits under a "Colour" heading; Stance's rows come from vp_stn_label[].
     if 'vp.col = menu_row(PG_PAINT, "Colour") + 1' in src:
         live.add((0x2a, "Colour", "ROW_SLIDER"))
     m = re.search(r"vp_stn_label\[20\] = \{(.*?)\};", src, re.S)
@@ -481,7 +445,6 @@ def parse_live():
         live.add((0xcf, "Invisible", "ROW_TOGGLE"))
     if "r.ws_bh =" in src:
         live.add((0xd4, "Black hole", "ROW_TOGGLE"))
-    # "Zombies" is a section heading first, then the count slider under it.
     if "menu_mark_live(PG_CHAOS, r.ch_zombies)" in src:
         live.add((0xd1, "Zombies", "ROW_SLIDER"))
     if "ly_row[i] = find(PG_LAYOUT_PAGE" in src:
@@ -493,7 +456,6 @@ def parse_live():
         for lbl in ["Midnight 00:00", "Dawn 05:00", "Morning 08:00", "Noon 12:00",
                     "Afternoon 16:00", "Sunset 19:00", "Night 22:00"]:
             live.add((0x20, lbl))
-    # View / Screen Effects / VI-Patches look rows come from vx_find_rows()'s label tables.
     if "static void vx_find_rows(void) {" in src:
         for lbl in ["No vignette", "No dark edges", "No lens flare", "No depth of field"]:
             live.add((0x61, lbl))
@@ -537,10 +499,7 @@ def main():
                     TESTS["consumables"][1].append((pg, lbl))
     res = load_results(sys.argv[1:])
     status = {}  # (page, label) -> (state, test)
-    # The weather test picks each weather in turn and logs the state each one
-    # read back: a weather is verified when its reading is unique.
-    # A PASS covers every weather: a state two weathers share (THUNDER /
-    # THUNDERSTORM) passes only when the game's weather type name is the pick.
+    # Weather test logs per-weather hashes on failure; unique hashes still count as verified.
     if "weather" in res and res["weather"][0] == "PASS":
         for w in WEATHERS:
             status[(0x1e, w)] = ("verified", "weather")
@@ -563,7 +522,6 @@ def main():
             if not old or rank[new] > rank[old[0]]:
                 status[key] = (new, test)
 
-    # Walk the page tree from the main menu so pages come in menu order.
     order, seen = [], set()
 
     def walk(n, depth):

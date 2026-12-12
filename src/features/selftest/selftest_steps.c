@@ -1,5 +1,4 @@
-/* Part of features.c, compiled only through it: the self-test steps (test_step). */
-/* One step of the current test; returns ms to wait before the next, or -1 when the test is over. */
+/* Runs one step of test t; returns ms to wait, -1 when done, or -2 for noclip finish. */
 static int test_step(nat_ref ped, int t) {
     switch (t) {
     case T_HEAL:
@@ -19,7 +18,6 @@ static int test_step(nat_ref ped, int t) {
         }
         return -1;
     case T_GOD:
-        /* Invincible: setting health to 0 should not kill, i.e. health stays above 0 shortly after. */
         if (st.step == 0) {
             press(ped, PG_SELF, r.god, 1);
             st.a = max_health(ped);
@@ -36,12 +34,8 @@ static int test_step(nat_ref ped, int t) {
         press(ped, PG_SELF, r.god, 0);
         return -1;
     case T_CLEAR:
-        /* A real crime report (first PS5 crime 0x80fdc759, like the menu's
-         * "report crime"), so a police incident runs as in play; then
-         * Clear wanted level must give 0 stars, still 0 six seconds later. */
         if (st.step == 0) {
-            /* a real crime: the player shoots the nearest ped dead in front
-             * of them (witnesses report it, police start an incident) */
+            /* Trigger a real police incident by shooting a nearby ped so witnesses report it. */
             press(ped, PG_WANTED, r.never_wanted, 0);
             press(ped, PG_SELF, r.god, 1);
             nat_ref list[32], v = {0, 0};
@@ -233,7 +227,6 @@ static int test_step(nat_ref ped, int t) {
         float max = ped_get_float(N_GET_PED_MAX_STAMINA, ped);
         if (st.step == 0) {
             press(ped, PG_HEALTH, r.stamina, 1);
-            /* use some up: the tick puts it back */
             uint64_t a[3] = {ped.a, ped.b, 0};
             float d = -max / 2;
             memcpy(&a[2], &d, 4);
@@ -248,12 +241,6 @@ static int test_step(nat_ref ped, int t) {
         return -1;
     }
     case T_WEATHER: {
-        /* each weather in turn: the game's weather state must change to something new each time */
-        /* THUNDER and THUNDERSTORM read back the same state (0xfa4d667f) on
-         * Xbox while the other 12 are distinct; the menu passes the PS5's own
-         * hashes, so a shared state is the game's. A weather whose state is
-         * shared counts when the game's weather type name (prev / next hash
-         * name) is the picked one. */
         static uint32_t seen[N_WEATHERS], tn[N_WEATHERS][2];
         if (st.step > 0) {
             seen[st.step - 1] = weather_now();
@@ -263,7 +250,7 @@ static int test_step(nat_ref ped, int t) {
                        weathers[st.step - 1].name, seen[st.step - 1], tn[st.step - 1][0], tn[st.step - 1][1],
                        weathers[st.step - 1].hash);
         }
-        if (st.step == 0) press(ped, PG_WEATHER, r.hold_weather, 0); /* starts on (PS5); put back after */
+        if (st.step == 0) press(ped, PG_WEATHER, r.hold_weather, 0);
         if (st.step < N_WEATHERS) {
             press(ped, PG_WEATHER, r.weather0 + st.step, 0);
             return 2000;
@@ -275,10 +262,7 @@ static int test_step(nat_ref ped, int t) {
             for (int j = 0; j < i; j++) dup |= seen[j] == seen[i];
             for (int j = 0; j < N_WEATHERS; j++) shared |= j != i && seen[j] == seen[i];
             distinct += !dup;
-            /* THUNDER (10) and THUNDERSTORM (11) are one weather type in the
-             * game's data (both names resolve to state and type fa4d667f;
-             * the change from RAIN to it lands): equal by design, so each
-             * counts when the two share a state no other weather has */
+            /* THUNDER (10) and THUNDERSTORM (11) share one engine weather state. */
             int pair = 0;
             if (i == 10 || i == 11) {
                 pair = seen[10] && seen[10] == seen[11];
@@ -290,7 +274,7 @@ static int test_step(nat_ref ped, int t) {
             strncat_s(d, sizeof d, one, _TRUNCATE);
         }
         result("weather", landed == N_WEATHERS,
-               "%d/%d landed, %d distinct: %s", landed, /* fits the 160-byte line with all 14 states */
+               "%d/%d landed, %d distinct: %s", landed,
                N_WEATHERS, distinct, d);
         press(ped, PG_WEATHER, r.weather0, 0);
         return -1;
@@ -311,8 +295,7 @@ static int test_step(nat_ref ped, int t) {
                menu_get(PG_WEATHER, r.hold_weather), (unsigned)weather_now());
         return -1;
     case T_WEAPON:
-        /* There's no give-weapon native in this build's list: check the rows run, with or without a gun. */
-        if (st.step == 0) { /* a gun in hand first (the pistol the save has, if any) */
+        if (st.step == 0) { /* equip any owned gun, skipping unarmed hashes */
             for (int i = 0; i < WEAPON_COUNT; i++)
                 if (has_weapon(ped, weapons[i].hash) && weapons[i].hash != 0xa2719263u && weapons[i].hash != 0x5595784fu) {
                     nat_call(N_SET_CURRENT_PED_WEAPON, (uint64_t[8]){ped.a, ped.b, weapons[i].hash, 1, 0, 0, 0, 0}, 8,
@@ -334,8 +317,7 @@ static int test_step(nat_ref ped, int t) {
         {
             uint32_t w = current_weapon(ped);
             int type = w ? ammo_type_of(ped, w) : 0, mx = w ? ammo_max_of(ped, w) : 0;
-            /* no ammo getter is mapped yet: Max ammo needs a gun, its ammo
-             * type and a max from the game; the rows must not break anything */
+            /* No ammo getter mapped; verify ammo type and max resolve when holding a gun. */
             int gun = w && w != 0xa2719263u && w != 0x5595784fu;
             result("weapon", health(ped) > 0 && (!gun || (type && mx > 0)),
                    "weapon in hand %08x: ammo type %08x, max %d; No reload, Infinite ammo, Max ammo, Refill clip ran", w,
@@ -395,8 +377,7 @@ static int test_step(nat_ref ped, int t) {
         if (st.step == 0) {
             respawned = 0;
             v = my_vehicle(ped);
-            /* not the wreck Explode vehicle (the test before) leaves the player
-             * in: Destroy on it would "pass" on the old damage */
+            /* Avoid testing on a wreck left by an earlier test. */
             if (!v.a || !driveable(v)) {
                 nat_ref nv = find_nearest_veh_kind(ped, 0.0f, 5);
                 uint64_t out[2] = {nv.a, nv.b};
@@ -407,11 +388,9 @@ static int test_step(nat_ref ped, int t) {
         if (st.step == 1) {
             v = my_vehicle(ped);
             if ((!v.a || !driveable(v)) && !respawned) {
-                /* the warp into the car near didn't seat the player: a new
-                 * car spawned with the player in it (once) */
                 log_printf("selftest: %s: not in a driveable car after the warp, spawning one", test_names[t]);
                 respawned = 1;
-                st.step = 0; /* back to step 1 after the wait */
+                st.step = 0; /* re-run step 1 after spawn */
                 return test_spawn_car(ped);
             }
             if (!v.a) {
@@ -470,29 +449,25 @@ static int test_step(nat_ref ped, int t) {
             p1 = coords_of(ped);
             if (t == T_WALLS) {
                 press(ped, PG_MOVE, row, 0);
-                /* back where it started, as No clip: run12's walk (no
-                 * collision) ended 3.8 m on at a new spot (z 10.2), and the
-                 * jump test after it never left the ground (z 10.22 for 3 s,
-                 * IS_PED_JUMPING 0): stood inside whatever it walked into */
+                /* Restore start position so player isn't left stuck inside geometry. */
                 put_at(ped, noclip_home);
                 float d = sqrtf((p1.x - p0.x) * (p1.x - p0.x) + (p1.y - p0.y) * (p1.y - p0.y));
                 result("walls", d > 2.0f && fabsf(p1.z - p0.z) < 3.0f, "1 s forward moved %.1f m, height %.1f -> %.1f", d,
                        p0.z, p1.z);
                 return -1;
             }
-            input_test_pad(0, 0, GP_RB, 1000); /* up 1 s */
+            input_test_pad(0, 0, GP_RB, 1000); /* up */
             return 1300;
         }
         {
             vec3 p2 = coords_of(ped);
-            input_test_pad(0, 0, GP_LB, 1000); /* back down */
+            input_test_pad(0, 0, GP_LB, 1000); /* down */
             float d = sqrtf((p1.x - p0.x) * (p1.x - p0.x) + (p1.y - p0.y) * (p1.y - p0.y));
-            /* speed "Normal" is 8 m/s (PS5 0x18b360); allow for the stick's ramp */
-            press(ped, PG_MOVE, r.noclip_speed, 1); /* the PS5's start value (Normal), not Slow */
+            press(ped, PG_MOVE, r.noclip_speed, 1);
             result("noclip", d > 5.0f && fabsf(p1.z - p0.z) < 1.0f && p2.z - p1.z > 5.0f,
                    "1 s forward moved %.1f m (height %.1f -> %.1f), 1 s up rose %.1f m", d, p0.z, p1.z, p2.z - p1.z);
         }
-        return -2; /* wait for the way down, then switch off: see below */
+        return -2; /* finish descent before turning off */
     }
     case T_JUMP: {
         static float z0, zmax;
@@ -511,7 +486,6 @@ static int test_step(nat_ref ped, int t) {
                 log_printf("selftest: jump t+%d00ms z %.2f jumping %d", st.step, z,
                            (int)(nat_call(N_IS_PED_JUMPING, a, 2, NULL) & 0xff));
             if ((st.step == 5 || st.step == 10) && zmax - z0 < 0.3f) {
-                /* no jump yet: what holds the player, and the button again */
                 log_printf("selftest: jump: still on the ground (in vehicle %d, ragdoll %d, menu open %d), X again",
                            my_vehicle(ped).a != 0, (int)(nat_call(N_IS_PED_RAGDOLL, a, 2, NULL) & 1), menu_is_open());
                 input_press_game(GP_X, 200);
@@ -523,7 +497,6 @@ static int test_step(nat_ref ped, int t) {
         return -1;
     }
     case T_FORCEFIELD: {
-        /* Push: the nearest vehicle should move away. */
         static nat_ref target;
         static vec3 t0;
         if (st.step == 0) {
@@ -541,7 +514,7 @@ static int test_step(nat_ref ped, int t) {
                 result("forcefield", 0, "no vehicles nearby (%d listed)", n);
                 return -1;
             }
-            /* within reach in 3D: the nearest car on the map can be on another level */
+            /* Pull target closer if nearest car is out of 3D reach. */
             if (best > 49.0f) put_at(target, (vec3){me.x + 5.0f, me.y, me.z});
             return 500;
         }
@@ -573,7 +546,6 @@ static int test_step(nat_ref ped, int t) {
         result("undetect", health(ped) > 0, "Undetectable on 2 s (wanted level %d after a raise), then off", st.a);
         return -1;
     case T_ABILITIES: {
-        /* how the two enabled abilities (0, 1) respond to charging and filling */
         static const int how[][3] = {{0, 0, 0}, {1, 0, 0}, {0, 1, 0}, {1, 1, 0}, {-1, 0, 0}, {-1, 1, 0}, {-1, 2, 0}, {-1, 3, 0}};
         for (int ty = 0; ty < 2; ty++)
             for (int k = 0; k < 8; k++) {
@@ -621,7 +593,7 @@ static int test_step(nat_ref ped, int t) {
         static int gave_ok;
         if (st.step == 0) {
             gave_ok = 0;
-            for (int s = 0; s < 6; s++) { /* drain first, so the refill shows */
+            for (int s = 0; s < 6; s++) {
                 float m = get_vital_max(ped, s);
                 if (m > 0.0f) set_vital(ped, s, m * 0.5f);
             }
@@ -634,8 +606,6 @@ static int test_step(nat_ref ped, int t) {
         if (st.step == 2) {
             return 300;
         }
-        /* Refill armour sets each vital slot (0..5) with a max to its max,
-         * like the PS5 (menu_main.c ~5151): every such slot must read full */
         int slots_with_max = 0, full = 0;
         char vs[96] = "";
         for (int s = 0; s < 6; s++) {
@@ -644,11 +614,6 @@ static int test_step(nat_ref ped, int t) {
             _snprintf_s(vs + l, sizeof vs - l, _TRUNCATE, " %.0f/%.0f", v, m);
             if (m > 0.0f) slots_with_max++, full += v >= m - 0.01f;
         }
-        /* No slot at all: no armour worn (a slot record's +0x10 is empty ->
-         * -1, 0x2b84b60 / 0x4be9730) and the Body Armour give was refused
-         * ("no place" in the inventory; the PS5 logs the same refusal). The
-         * row has nothing to top up then, PS5 too: not a pass or a fail
-         * (gen_checklist.py lists the row as untestable). */
         if (!slots_with_max) {
             log_printf("selftest: armour SKIP no armour worn, nothing to refill (vital slots:%s)", vs);
             (void)gave_ok;
@@ -673,7 +638,6 @@ static int test_step(nat_ref ped, int t) {
         if (st.step == 2) {
             int fp_off = is_first_person();
             result("firstperson", fp_on == 1 && fp_off == 0, "on=%d off=%d gameplay_cam=%d", fp_on, fp_off, cam_r);
-            /* the same through VI-Patches > First person */
             press(ped, PG_VIPATCH, r.vp_fp, 1);
             return 800;
         }
@@ -793,7 +757,7 @@ static int test_step(nat_ref ped, int t) {
             press(ped, PG_TP_VEH, r.tp_near_min, 0);
             if (r.tp_near_type >= 0) menu_set(PG_TP_VEH, r.tp_near_type, 0); /* any kind */
             press(ped, PG_TP_VEH, r.tp_near_veh, 0);
-            return 1500; /* the warp retries every tick for up to 30 ticks (~1 s) */
+            return 1500; /* warp retries for up to ~1 s */
         }
         if (st.step == 1) {
             nat_ref v = my_vehicle(ped);
@@ -801,14 +765,10 @@ static int test_step(nat_ref ped, int t) {
                 result("tp_veh", 0, "Nearest vehicle didn't put player in a vehicle");
                 return -1;
             }
-            /* Remove tracker (on, as on the PS5) takes the tracker part off
-             * this car right after the warp; run12's launch 1.3 s later
-             * didn't lift it (dz -1.2) while the car's part queue (record
-             * +0x288, see vcust) was still being worked: up to 5 s more for
-             * it to empty, then the PS5's single velocity set. */
+            /* Wait up to 5 s for the vehicle part queue (+0x288, e.g. tracker removal) to drain before launching. */
             uintptr_t rec = vp_record(v), q = 0;
             if (rec && mem_read(rec + 0x288, &q, 8) && q && st.a++ < 20) {
-                st.step = 0; /* back to step 1 */
+                st.step = 0;
                 return 250;
             }
             if (q) log_printf("selftest: tp_veh: part queue still busy after 5 s, launching anyway");
@@ -864,10 +824,6 @@ static int test_step(nat_ref ped, int t) {
         return -1;
     }
     case T_CONSUMABLES: {
-        /* One item from each page, given one at a time 2.5 s apart (through
-         * the menu rows for the first two; the last two straight through
-         * item_give with the PS5's reason hash 0xbc9403c8): the player's
-         * inventory count must go up. */
         static const int pick[4] = {2, 56, 59, 67}; /* Granola Bar, Raine Water, First Aid Kit, first Other */
         static int before[4], after[4];
         nat_ref me = nat_player_ped();
@@ -1027,8 +983,6 @@ static int test_step(nat_ref ped, int t) {
         }
         press(ped, PG_FUN, r.fn_slowmo, 0);
         press(ped, PG_CHAOS, r.ch_chaos, 0);
-        /* Ped chaos left on (Riot) recruits every ped spawned by later tests
-         * (melee / rapid targets, bodyguards) and tasks it to fight */
         press(ped, PG_CHAOS, r.ch_ped, 0);
         press(ped, PG_CHAOS, r.ch_light_storm, 0);
         press(ped, PG_INSANITY, r.in_launch_loop, 0);
@@ -1041,7 +995,7 @@ static int test_step(nat_ref ped, int t) {
         press(ped, PG_WORLDSKY, r.ws_money, 0);
         press(ped, PG_WORLDSKY, r.ws_bh, 0);
         press(ped, PG_WEATHER, r.w_waves, 0);
-        press(ped, PG_WEATHER, r.w_clouds, 0); /* was left on for the rest of the run */
+        press(ped, PG_WEATHER, r.w_clouds, 0);
         press(ped, PG_WATER, r.wt_wave, 0);
         result("fun_world", 1, "fun/world/water rows ran");
         return -1;
@@ -1068,9 +1022,8 @@ static int test_step(nat_ref ped, int t) {
         press(ped, PG_FUNGUNS, r.fg_ppow, 5);
         press(ped, PG_FUNGUNS, r.fg_epunch, 1);
         press(ped, PG_FUNGUNS, r.fg_ohk, 1);
-        /* restore off */
         press(ped, PG_AIMBOT, r.ab_on, 0);
-        press(ped, PG_AIMBOT, r.ab_norecoil, 0); /* No recoil / No sway (nr_*) put back */
+        press(ped, PG_AIMBOT, r.ab_norecoil, 0);
         press(ped, PG_AIMBOT, r.ab_nosway, 0);
         press(ped, PG_AIMBOT, r.ab_silent, 0);
         press(ped, PG_BULLETS, r.bl_exp, 0);
@@ -1078,8 +1031,6 @@ static int test_step(nat_ref ped, int t) {
         press(ped, PG_FUNGUNS, r.fg_tp, 0);
         press(ped, PG_FUNGUNS, r.fg_grav, 0);
         press(ped, PG_FUNGUNS, r.fg_bh, 0);
-        /* the rest too: left on they skew later tests (rapid fire, shoot
-         * anywhere, one hit kill / punches under the melee test) */
         press(ped, PG_AIMBOT, r.ab_anim, 0);
         press(ped, PG_AIMBOT, r.ab_pol, 0);
         press(ped, PG_AIMBOT, r.ab_veh, 0);
@@ -1156,10 +1107,8 @@ static int test_step(nat_ref ped, int t) {
         press(ped, PG_PAINT, r.pt_rb, 0);
         press(ped, PG_PAINT, r.pt_rbspd, 5);
         press(ped, PG_SPAWN_OPT, r.so_rand, 1);
-        /* off again (PS5 starts it off): left on, run12's vcust waited 2 s
-         * for a customize Random style puts 3 s out (90 frames) and failed */
         press(ped, PG_SPAWN_OPT, r.so_rand, 0);
-        press(ped, PG_SPAWN_OPT, r.so_cust, 0); /* live now (vcust tests it): don't leave it on */
+        press(ped, PG_SPAWN_OPT, r.so_cust, 0);
         press(ped, PG_REM_ENT, r.re_last, 0);
         press(ped, PG_REM_ENT, r.re_all, 0);
         press(ped, PG_REM_ENT, r.re_anim, 0);
@@ -1195,14 +1144,9 @@ static int test_step(nat_ref ped, int t) {
         return -1;
     }
     case T_MONEY: {
-        /* Cash and bank are both stacks of the money item 0x7c407083 (PS5
-         * money requests 1..4), counted by the game (PS5 game_834a90). An
-         * add is a transaction the game queues (0x1bdfa40 -> 0xdaac10 puts
-         * it on the inventory's queue) and applies on a later frame, so each
-         * row is followed by a wait before the count is read. Order: +cash,
-         * -cash, +bank, -bank, $1000 each. */
+        /* Money transactions are queued asynchronously, so wait after each +/-$1000 step. */
         static int c[5];
-        static int64_t bk[5]; /* bank dollars: the plain count doesn't see them (inv_money_count) */
+        static int64_t bk[5];
         static uint32_t txn_cash, txn_bank;
         uintptr_t inv = inv_of(ped, NULL);
         if (st.step <= 4) c[st.step] = inv_have(inv, 0x7c407083u), bk[st.step] = inv_money_count(ped, 1);
@@ -1235,20 +1179,14 @@ static int test_step(nat_ref ped, int t) {
         return -1;
     }
     case T_MODEL: {
-        /* Story Characters' first model via the menu, then back to the original. */
         static uint64_t before, want;
-        static int idx, go; /* go: the step the model was pressed at, -1 not yet */
+        static int idx, go; /* step when model was pressed, or -1 */
         if (st.step == 0) go = -1;
-        /* wardrobe_patches (run just before) starts a change to Ufo
-         * Abduction Cattle; pressing a model while that one is still being
-         * created overwrote it mid-spawn (runs 1, 2, 5: neither ped ever
-         * turned up). Let it finish or give up first (at most 30 s; the
-         * polls below must still end before step 99). */
+        /* Wait up to 30 s for any prior model change to finish before starting a new one. */
         if (go < 0 && st.step < 60 && (mc.idx >= 0 || os.stage)) {
             if (st.step == 0) log_printf("selftest: model: waiting for the change in progress (%d) to end", mc.idx);
             return 500;
         }
-        /* that change may have landed: start from the player's own body */
         static int backed;
         if (st.step == 0) backed = 0;
         if (go < 0 && !backed && mc.home.a && !same(ped, mc.home)) {
@@ -1273,15 +1211,14 @@ static int test_step(nat_ref ped, int t) {
             return 1000;
         }
         if (st.step < 99) {
-            /* poll each second while the model streams in (the change gives up
-             * after 25 s of loading plus 10 s for the spawn) */
+            /* Poll up to 37 s while model streams in and spawns. */
             uint64_t now = model_of(nat_player_ped());
             if (now != want && mc.idx >= 0 && st.step - go < 37) return 1000;
             st.a = now == want;
             log_printf("selftest: model %s %016llx -> %016llx", models[idx].name, (unsigned long long)before,
                        (unsigned long long)now);
             press(ped, PG_MODEL, r.md_back, 0);
-            st.step = 99; /* the next step is 100 */
+            st.step = 99;
             return 3000;
         }
         uint64_t back = model_of(nat_player_ped());
@@ -1290,8 +1227,6 @@ static int test_step(nat_ref ped, int t) {
         return -1;
     }
     case T_EFFECTS: {
-        /* An effect from each category through the page's rows: the game's
-         * timecycle modifier index must change from none to something. */
         static int before, got[EFFECT_CATS], k;
         if (st.step == 0) {
             nat_call(N_CLEAR_TIMECYCLE_MODIFIER, NULL, 0, NULL);
@@ -1316,11 +1251,6 @@ static int test_step(nat_ref ped, int t) {
         return -1;
     }
     case T_ANYWHERE: {
-        /* The nearest human ped is put 6 m in front of the player and given
-         * all proofs and can't-be-damaged. With Shoot anywhere on and a
-         * pistol, the test holds LT (lock on) + RT for 3 s: the ped must
-         * lose health and flag 214 must be on. Off: the ped's proofs and
-         * the flag must be back as they were. */
         static nat_ref t;
         static int hp0, hit, flag_on, back;
         nat_ref me = nat_player_ped();
@@ -1342,16 +1272,13 @@ static int test_step(nat_ref ped, int t) {
                 return -1;
             }
             test_face_clear(me, "anywhere");
-            /* along the camera (the player's heading can point elsewhere,
-             * off screen, where LT doesn't lock on), standing still */
+            /* Place along camera forward (player heading may face off-screen). */
             vec3 f = cam_forward();
             float fl = sqrtf(f.x * f.x + f.y * f.y);
             if (fl < 0.1f) fl = 1.0f;
             ped_only(N_CLEAR_PED_TASKS_IMMEDIATELY, t);
             ped_bool(N_SET_BLOCKING_OF_NON_TEMPORARY_EVENTS, t, 1);
             put_at(t, (vec3){p.x + f.x / fl * 6.0f, p.y + f.y / fl * 6.0f, p.z});
-            /* step 2 puts it on the aim camera's ray (the feature takes what
-             * that ray hits) */
             nat_call(N_SET_ENTITY_PROOFS, (uint64_t[4]){t.a, t.b, 0xff, 0}, 4, NULL);
             nat_call(N_SET_ENTITY_CAN_BE_DAMAGED, (uint64_t[3]){t.a, t.b, 0}, 3, NULL);
             test_arm(me);
@@ -1363,15 +1290,13 @@ static int test_step(nat_ref ped, int t) {
             log_printf("selftest: anywhere: weapon %08x", current_weapon(me));
             hp0 = health(t);
             press(ped, PG_FUNGUNS, r.fg_any, 1);
-            /* LT held; a held RT fires a semi-automatic pistol once, so
-             * 7 pulls on steps 2..8 (the first bullet only unproofs it) */
+            /* Hold LT; semi-auto needs repeated RT pulls (first shot unproofs target). */
             input_press_triggers(4500, 0);
             return 700;
         }
         if (st.step >= 2 && st.step <= 8) {
             if (st.step == 2) {
-                /* the aim camera has settled: the ped onto its ray, 6 m past
-                 * the player, its middle on the ray (as the rapid test) */
+                /* Snap target onto the settled aim-camera ray 6 m past the player. */
                 uint64_t cr[4] = {0};
                 nat_call(N_GET_FINAL_RENDERED_CAM_COORD, NULL, 0, cr);
                 float cam[3];
@@ -1386,9 +1311,7 @@ static int test_step(nat_ref ped, int t) {
                            !aimed || !a.a ? "nothing" : same(a, t) ? "it" : "another", (unsigned long long)t.a,
                            (unsigned long long)t.b);
             }
-            /* back onto the ped before each pull: run7's first shot met it
-             * (7.7 m) and unproofed it, then the pistol's kick lifted the
-             * camera and the other six rays missed everything */
+            /* Re-aim before each pull to counter pistol recoil. */
             else aim_turn_to(me, coords_of(t));
             input_press_triggers(-1, 150);
             return 450;
@@ -1414,10 +1337,6 @@ static int test_step(nat_ref ped, int t) {
         return -1;
     }
     case T_SHOOTGUNS: {
-        /* With a pistol in hand the test holds LT and pulls RT 8 times:
-         * with Shoot vehicles on at least one car must be fired and be over
-         * 12 m away 1 s later; then the same with Shoot peds (Dog). The
-         * fired ones are deleted after. */
         static int veh_ok, ped_ok_, nv, np;
         static float dv, dp;
         nat_ref me = nat_player_ped();
@@ -1432,8 +1351,7 @@ static int test_step(nat_ref ped, int t) {
             log_printf("selftest: shootguns: weapon %08x", current_weapon(me));
             sv.fired = 0;
             press(ped, PG_FUNGUNS, r.fg_shoot_veh, 1);
-            /* LT held; the pistol is semi-automatic, so a held RT fires
-             * once: 8 pulls (steps 2..9) instead, 0.45 s apart */
+            /* Hold LT; semi-auto needs discrete RT pulls (steps 2..9). */
             input_press_triggers(5000, 0);
             return 1000;
         }
@@ -1463,7 +1381,7 @@ static int test_step(nat_ref ped, int t) {
             sp.fired = 0;
             refill_clip(me);
             press(ped, PG_FUNGUNS, r.fg_shoot_ped, 2);
-            input_press_triggers(5000, 0); /* pulls on steps 12..19 */
+            input_press_triggers(5000, 0);
             return 1000;
         }
         if (st.step == 20) {
@@ -1489,10 +1407,6 @@ static int test_step(nat_ref ped, int t) {
         return -1;
     }
     case T_RAPID: {
-        /* Rapid fire on, a pistol in hand, the nearest human ped put 10 m
-         * along the camera: holding RT for 2 s must shoot at least 15 bullets
-         * and the ped must lose health. With Rapid fire off, holding RT must
-         * shoot none of ours. */
         static nat_ref t;
         static int hp0, shots, shots_off;
         nat_ref me = nat_player_ped();
@@ -1515,15 +1429,13 @@ static int test_step(nat_ref ped, int t) {
             if (t.a) {
                 ped_only(N_CLEAR_PED_TASKS_IMMEDIATELY, t);
                 ped_bool(N_SET_BLOCKING_OF_NON_TEMPORARY_EVENTS, t, 1);
-                /* on the camera ray the bullets follow, chest high */
                 uint64_t cr[4] = {0};
                 nat_call(N_GET_FINAL_RENDERED_CAM_COORD, NULL, 0, cr);
                 float cam[3];
                 memcpy(cam, cr, 12);
                 vec3 f = cam_forward();
                 (void)yaw;
-                /* on the bullets' line (rapid_fire_tick: from the shoulder to
-                 * 300 m down the camera ray), 8 m out, the ped's middle on it */
+                /* Place ped center 8 m along the shoulder-to-camera-ray bullet line. */
                 vec3 a = {p.x + f.x * 1.2f, p.y + f.y * 1.2f, p.z + f.z * 1.2f + 0.6f};
                 vec3 b = {cam[0] + f.x * 300.0f, cam[1] + f.y * 300.0f, cam[2] + f.z * 300.0f};
                 float dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, len = sqrtf(dx * dx + dy * dy + dz * dz);
@@ -1532,7 +1444,6 @@ static int test_step(nat_ref ped, int t) {
                 hp0 = health(t);
             }
             if (!t.a) {
-                /* nobody about: spawn a passer-by on the camera ray and look again */
                 static int tries;
                 uint64_t m = models[model_cats[15].first].hash;
                 if (tries++ < 12) {
@@ -1548,9 +1459,7 @@ static int test_step(nat_ref ped, int t) {
             log_printf("selftest: rapid: weapon %08x, target %s", current_weapon(me), t.a ? "placed" : "none");
             shots = rapid_shots;
             press(ped, PG_BULLETS, r.bl_rapid, 1);
-            /* LT held as a player would: hip fire turns the player and
-             * shifts the camera, so the ray the bullets follow left the ped
-             * (28 shots, 0 damage); aiming locks the camera onto it */
+            /* Hold LT so hip-fire recoil doesn't swing the camera off target. */
             input_press_triggers(2300, 2000);
             return 2300;
         }
@@ -1569,10 +1478,6 @@ static int test_step(nat_ref ped, int t) {
         return -1;
     }
     case T_AIMBOT: {
-        /* The nearest human ped stands 12 m away, 30 degrees off the camera.
-         * Aimbot on (Head), LT held 1.5 s: the camera must turn to within 8
-         * degrees of it. Then Silent aim (Normal) on, aimbot off, LT+RT 2 s:
-         * at least one extra bullet must go to it and it must lose health. */
         static nat_ref t;
         static int hp0, turns0, shots0;
         static float off0;
@@ -1610,19 +1515,14 @@ static int test_step(nat_ref ped, int t) {
             put_at(t, (vec3){p.x - sinf(yaw) * 12.0f, p.y + cosf(yaw) * 12.0f, p.z});
             press(ped, PG_AIMBOT, r.ab_at, 0);
             press(ped, PG_AIMBOT, r.ab_pol, 1);
-            /* animals / people in vehicles start on (PS5): off, so the pick is a
-             * person on foot like the target (put back after the test) */
+            /* Exclude animals and vehicle occupants so aimbot picks our on-foot target. */
             press(ped, PG_AIMBOT, r.ab_anim, 0);
             press(ped, PG_AIMBOT, r.ab_veh, 0);
             press(ped, PG_AIMBOT, r.ab_on, 1);
-            /* the street keeps walking other peds into the middle of the
-             * view, which the pick then (rightly) prefers: name the target */
+            /* Prefer our test target over random passers-by entering the view. */
             aim_test_pref = t;
             turns0 = aim_turns;
-            /* run13: 51 turns left the camera 25 degrees off and RT fired
-             * nothing (0 silent shots) after the earlier shooting tests:
-             * the clip refilled so an empty gun (reload) is ruled out, and
-             * the aimbot's first turns logged */
+            /* Refill clip so an empty mag doesn't block RT. */
             nat_call(N_REFILL_AMMO_IN_CURRENT_PED_WEAPON, (uint64_t[2]){me.a, me.b}, 2, NULL);
             aim_turn_log_to = aim_turns + 6;
             log_printf("selftest: aimbot: weapon %08x, ragdoll %d", current_weapon(me),
@@ -1665,22 +1565,13 @@ static int test_step(nat_ref ped, int t) {
         return -1;
     }
     case T_GIVETYPES: {
-        /* The two weapon give paths, one give at a time: the first weapon the
-         * player lacks through VI_GIVE_ITEM_TO_PED_ASYNC with the usual
-         * result type (0x80000019, as the menu's give rows, givew and the
-         * guards), the second through inv_give (the game's give function).
-         * "Lacks" means both HAS_PED_GOT_WEAPON false and none in the
-         * inventory: run6 picked the Kalinga and the ES18, which the
-         * inventory already held once (inv_give: "have 1 -> 1", no place for
-         * a second), so neither give could add anything. The async give is
-         * polled for 8 s (givew waits 5 s, this waited 4); it lands when the
-         * ped has the weapon or the inventory count rose. */
         static int idx[2], got[2], direct, before[2], wait;
         nat_ref me = nat_player_ped();
         uintptr_t inv = inv_of(me, NULL);
         if (st.step == 0) {
             int k = 0;
             idx[0] = idx[1] = -1;
+            /* Require both !has_weapon and inventory count 0 so we don't pick an already-owned weapon. */
             for (int i = 0; i < WEAPON_COUNT && k < 2; i++)
                 if (!has_weapon(me, weapons[i].hash) && inv_have(inv, weapons[i].hash) <= 0) idx[k++] = i;
             if (idx[0] < 0) {
@@ -1717,10 +1608,6 @@ static int test_step(nat_ref ped, int t) {
         return -1;
     }
     case T_GUARDATK: {
-        /* One armed, invincible guard; the nearest human ped is put 12 m in
-         * front and the player hits it with one 5-damage bullet. With Attack
-         * my target on, the guard must take it as a target and it must lose
-         * more health (or die) within 15 s. Then the guard is deleted. */
         static nat_ref t;
         static int hp1, att0, shots, hp_pre;
         nat_ref me = nat_player_ped();
@@ -1758,7 +1645,7 @@ static int test_step(nat_ref ped, int t) {
             put_at(t, at);
             ped_bool(N_SET_BLOCKING_OF_NON_TEMPORARY_EVENTS, t, 0);
             shots = 0, hp_pre = health(t);
-            st.step = 34; /* shoot on the next step, once the ped is there */
+            st.step = 34;
             return 500;
         }
         if (st.step == 35) {
@@ -1783,17 +1670,14 @@ static int test_step(nat_ref ped, int t) {
         }
         if (st.step == 41) {
             hp1 = health(t), st.a = 0;
-            /* run7 / run12: the one bullet left it at 150 (no hit, so
-             * nothing for Attack my target to see): again, up to 3 shots */
+            /* Retry up to 3 shots if the bullet missed so guards have an aggro target. */
             if (hp1 >= hp_pre && hp1 > 0 && shots < 3) {
                 log_printf("selftest: guardatk: shot %d didn't hurt it (health %d), again", shots, hp1);
-                st.step = 34; /* next: 35 */
+                st.step = 34;
                 return 300;
             }
         }
-        /* guard_tick clears guard_target once the target dies, so whether
-         * the guards took it is kept here while it is set (run5: killed,
-         * 135 -> 0, but "target is it 0" read after the clear) */
+        /* Latch target lock before guard_tick clears guard_target on target death. */
         if (guard_attacks > att0 && same(guard_target, t)) st.a = 1;
         int took = st.a;
         if (st.step < 70 && !(took && health(t) < hp1)) return 500;
@@ -1806,9 +1690,6 @@ static int test_step(nat_ref ped, int t) {
         return -1;
     }
     case T_MAPBLIPS: {
-        /* Show spawned on map on, one bodyguard spawned: a blip must exist for
-         * it (in the game's blip pool: see map_blips_live). Off: none of
-         * those handles left in the pool. */
         static int live_on;
         static int32_t had[MAX_MAP_BLIPS];
         if (st.step == 0) {
@@ -1829,19 +1710,10 @@ static int test_step(nat_ref ped, int t) {
             press(ped, PG_ENT_SET, r.es_map, 0);
             return 1000;
         }
-        /* Off: the PS5 (menu_main.c ~2915) scales the blip to 0, calls
-         * REMOVE_BLIP and, while it still exists, retries for 300 ticks and
-         * then forgets it: it never waits for the pool entry to go. A blip
-         * that's released (no script holds it: refs 0, at scale 0) counts as
-         * off; one a script still holds does not. In run5-run8 the entry
-         * stayed in the pool at refs 0 for the whole 9 s wait. */
+        /* Released blips stay in the pool briefly with refs == 0; only count still-held blips. */
         int live_off = map_blips_live();
         for (int i = 0; i < MAX_MAP_BLIPS; i++)
             if (had[i] && blip_in_pool((uint32_t)had[i]) && blip_refs((uint32_t)had[i]) != 0) live_off++;
-        /* The blip manager frees a released entry (refs +0x149 at 0) later,
-         * not in the release itself: in run6 the blip the game's own
-         * REMOVE_BLIP released (handle cleared) was still in the pool 1 s on,
-         * like ours. Wait up to 3 s for a still-held one to be let go. */
         if (live_off && st.step < 42 + 6) return 500;
         if (live_off)
             for (int i = 0; i < MAX_MAP_BLIPS; i++)
@@ -1854,10 +1726,6 @@ static int test_step(nat_ref ped, int t) {
     }
     case T_STRIP:
     case T_NAKED: {
-        /* strip: the nearest human ped (put 4 m in front) through "Strip
-         * nearest ped"; naked: the player through "Naked". The clothing
-         * items it wears are counted before and after, read back from the
-         * game through a fresh outfit transaction. */
         static nat_ref sp;
         static int c0, done0;
         nat_ref me = nat_player_ped();
@@ -1893,7 +1761,7 @@ static int test_step(nat_ref ped, int t) {
         }
         if (st.step < 30 && strip.done == done0) return 500;
         if (st.step < 33) return 500; /* let the new outfit settle */
-        if (st.step > 33) { /* naked: dressed again (Undo) before the outfit tests */
+        if (st.step > 33) {
             if (ocx_busy() && st.step < 60) return 500;
             log_printf("selftest: naked: dressed again by Undo: %d clothing items", outfit_clothes(sp));
             return -1;
@@ -1902,20 +1770,13 @@ static int test_step(nat_ref ped, int t) {
         result(nm, c0 > 0 && c1 == 0 && strip.applied > 0, "clothing items before %d, after %d; requests applied %d of %d",
                c0, c1, strip.applied, strip.done);
         if (t == T_NAKED && opr.undo >= 0 && opr.nundo > 0) {
-            /* Naked kept the outfit for Undo last change: put it back, or the
-             * player stays without a top and the Outfit Changer test later
-             * had none to take off */
+            /* Restore outfit via Undo so later outfit tests have worn items to remove. */
             press(ped, PG_OUTFIT_PRE, opr.undo, 0);
             return 500;
         }
         return -1;
     }
     case T_VPAINT: {
-        /* Paint (0x2a): Finish Chrome puts the three chrome finish parts on,
-         * Colour 20 (pure red) a red body paint, Rainbow paint at speed 10
-         * changes the body paint and switching it off puts the paint from
-         * before back. Read back from the car's installed parts and the
-         * paint's colour (native 0xcc9674c536710c5c). */
         static int fin_ok, red_ok, rb_changed;
         static uint32_t body, rgb;
         nat_ref v = my_vehicle(ped);
@@ -1950,9 +1811,6 @@ static int test_step(nat_ref ped, int t) {
         if (st.step == 4) {
             body = vp_installed(v, VP_BODY);
             rgb = 0;
-            /* run12/13 (fresh stock Emerus, and vmaxnb's car): the body slot
-             * read empty before and after Colour 20 and Rainbow; run8's car
-             * (a random style on it) held a body paint that both replaced */
             if (!body) vp_why(v, vp_nearest(0, 255, 0, 0), "vpaint body paint not on");
             red_ok = body && vp_colour(body, &rgb) && (rgb >> 16) > 2 * (rgb >> 8 & 0xff) && (rgb >> 16) > 2 * (rgb & 0xff);
             rb_changed = 0;
@@ -1975,13 +1833,6 @@ static int test_step(nat_ref ped, int t) {
     case T_VCUST:
     case T_VCUSTOMIZE:
     case T_VMAXNB: {
-        /* All three spawn the first Super (Spawn inside is on) and wait 1.5 s.
-         * vcust: with Spawn customized on, every part it picked must be in
-         * its slot. vcustomize: 0x28 must list slots; a slot with two or more
-         * parts: picking another one (as from 0x29) must fit it; the Styles
-         * list must be the model's styles; with All parts all 0x6f slots.
-         * vmaxnb: after the run, the player's car has the Chrome finish and
-         * the performance parts. */
         const char *nm = test_names[t];
         static nat_ref before;
         static int seen;
@@ -1994,7 +1845,7 @@ static int test_step(nat_ref ped, int t) {
             }
             before = vs.made, seen = 0;
             if (t == T_VCUST) press(ped, PG_SPAWN_OPT, cu.cust, 1);
-            menu_set(PG_SPAWN_OPT, r.so_delprev, 0); /* starts on (PS5): keep the earlier car; put back after */
+            menu_set(PG_SPAWN_OPT, r.so_delprev, 0);
             char note[64];
             vehicle_spawn(vehicle_cats[0].first, note, sizeof note);
             return 500;
@@ -2010,18 +1861,7 @@ static int test_step(nat_ref ped, int t) {
             return 1500;
         }
         if (t == T_VCUST) {
-            /* Spawn customized queues one part per slot in one frame, as the
-             * PS5 does. The game's flush (0x51d6b50 -> 0x31a5d0) installs a
-             * slot's first queued part and drops a later one for a taken
-             * slot; a part whose mount (entry +0x6c) an installed part holds
-             * is retried while the queue makes progress, then dropped. So a
-             * pick can lose to a part an earlier pick pulled in (0x3812a30:
-             * the slot then holds a third part) or to a part on the same
-             * mount (run9: 29 picked, 23 fitted); the PS5's order meets the
-             * same. Those are named and allowed; a pick whose slot is
-             * unchanged with its mount free fails. First waits (up to 5 s)
-             * for the car's queue (record +0x288) to be flushed. */
-            /* the customize itself is put 90 frames out with Random style on */
+            /* Wait for part queue (+0x288) to flush; allow parts displaced by slot conflicts, held mounts (+0x6c), or packs. */
             if (cu.cust_at && st.a++ < 20) return 250;
             uintptr_t rec = vp_record(vs.made), q = 0;
             if (rec && mem_read(rec + 0x288, &q, 8) && q && st.a++ < 20) return 250;
@@ -2045,8 +1885,6 @@ static int test_step(nat_ref ped, int t) {
                 if (now != cu.before[k]) strcpy(why, "another queued part took the slot"), taken++;
                 else if (have_bits && m <= 0x41f && (bits[m >> 5] >> (m & 31) & 1)) strcpy(why, "its mount is held"), mount++;
                 else if ((nmem = vp_pack_members(p, mem, 64)) >= 0) {
-                    /* a pack (vp_pack_members): the game puts its members on
-                     * instead, never the pack itself; the PS5 game does the same */
                     int on = 0;
                     for (int j = 0; j < nmem; j++) {
                         const vp_pent *q2 = vp_lookup(mem[j]);
@@ -2076,8 +1914,7 @@ static int test_step(nat_ref ped, int t) {
                 return 500;
             }
             if (cu.nb_on && st.step < 60) return 500;
-            /* the car's part queue (record +0x288) flushed first, up to 5 s,
-             * as vcust does: run13 read 0.3 s after the last of 23 cars */
+            /* Wait up to 5 s for the vehicle part queue (+0x288) to flush. */
             {
                 uintptr_t rec = vp_record(v), q = 0;
                 if (rec && mem_read(rec + 0x288, &q, 8) && q && st.a++ < 20) return 250;
@@ -2131,9 +1968,6 @@ static int test_step(nat_ref ped, int t) {
         return -1;
     }
     case T_VSTYLE: {
-        /* Random style (0x5a): on, spawn the first Super; 5 frames later the
-         * car's record must name (+0x2e4, the style last applied) the style
-         * the row picked, and that style must be one of the model's. */
         static nat_ref before;
         static int seen;
         if (st.step == 0) {
@@ -2143,7 +1977,7 @@ static int test_step(nat_ref ped, int t) {
             }
             before = vs.made, seen = 0, vp.style_set = 0;
             press(ped, PG_SPAWN_OPT, vp.rand, 1);
-            menu_set(PG_SPAWN_OPT, r.so_delprev, 0); /* starts on (PS5): keep the earlier car; put back after */
+            menu_set(PG_SPAWN_OPT, r.so_delprev, 0);
             char note[64];
             vehicle_spawn(vehicle_cats[0].first, note, sizeof note);
             return 500;
@@ -2167,12 +2001,7 @@ static int test_step(nat_ref ped, int t) {
         return -1;
     }
     case T_VSTANCE: {
-        /* Stance (0x6e): each of the 20 values put on (sliders +4, Headlight
-         * tint Red, Tail light tint Smoked 30%) must put its part
-         * (cmn_statmod_* / light_tint_*, joaat of the PS5's name) in its slot,
-         * and back to 0 / Stock the part from before. In three passes (plain,
-         * front, rear) so a value's part can't take another's off. Read from
-         * the car's installed parts. */
+        /* Test in 3 passes (plain, front, rear) so stance parts don't overwrite each other. */
         static uint32_t s0[20], s1[20], s2[20];
         nat_ref v = my_vehicle(ped);
         if (st.step == 0) {
@@ -2213,11 +2042,6 @@ static int test_step(nat_ref ped, int t) {
             int ok = nm && *nm && s1[i] == joaat(nm) && s2[i] == s0[i];
             good += ok;
             if (!ok) {
-                /* run13: value 0 at 4 (suspension_raise_04 put on over the
-                 * stock suspension_lower_03) read back suspension_lower_01
-                 * 0.9 s later, the same car and parts held raise_04 in
-                 * run12. Name what the slot holds (the slider's other
-                 * values) so a part the game swapped in shows up as such. */
                 char held[80] = "?";
                 for (int v2 = -30; v2 <= 30 && held[0] == '?'; v2++) {
                     char hb[80];
@@ -2238,12 +2062,6 @@ static int test_step(nat_ref ped, int t) {
     case T_ENTPLACE:
     case T_ENTATTACH:
     case T_ENTANIM: {
-        /* Edit entity extras on favourite object 0 (entity 0, picked with
-         * ent_sel_force instead of opening its page):
-         *  entplace:  Manual Placement X +200 cm and Yaw 90 (coords / rotation read back)
-         *  entattach: Attach to Me (IS_ENTITY_ATTACHED_TO_ENTITY), Detach (not
-         *             attached), attach again, Remove spooner props stuck on me (gone)
-         *  entanim:   "Play on" 5 / the entity page's Animations target it */
         static nat_ref e;
         static vec3 p0;
         static int att1, att0;
@@ -2317,9 +2135,7 @@ static int test_step(nat_ref ped, int t) {
         return -1;
     }
     case T_ENTOUTFIT: {
-        /* Outfit Changer opened from the entity page (arg 1): no Ready
-         * outfits / Body shape (PS5 DAT_001a27b4); rows map to Worn items and
-         * the groups; off those pages it dresses the player. */
+        /* Entity Outfit Changer omits Ready outfits and Body shape (arg 1 vs player arg 0). */
         const char *title = NULL;
         const char *const *lb = NULL;
         int base = 0, a1 = -1, a2 = -1;
@@ -2335,9 +2151,6 @@ static int test_step(nat_ref ped, int t) {
         return -1;
     }
     case T_ANIMSYNC: {
-        /* Sync with partner = Nearest ped, Play on = Me: the first Quick pick
-         * asks for the partner's, the second plays yours on you and the
-         * partner's on the nearest ped (IS_ENTITY_PLAYING_ANIM on both). */
         static int flow;
         nat_ref me = nat_player_ped();
         if (st.step == 0) {
@@ -2369,10 +2182,7 @@ static int test_step(nat_ref ped, int t) {
         return -1;
     }
     case T_SETTINGS34: {
-        /* Settings 0x34: Open menu buttons (input.c's combo), Load on start
-         * (its .noload file), Disable all mods (God mode off, Layout's Footer
-         * left alone). Save / Load / Delete aren't pressed: they'd touch the
-         * player's settings file. */
+        /* Skip Save/Load/Delete so we don't clobber the user's settings file. */
         press(ped, PG_SETTINGS_MENU, ST_OPEN_L, 2);
         uint32_t c1 = input_open_buttons();
         press(ped, PG_SETTINGS_MENU, ST_OPEN_R, 3);
@@ -2388,10 +2198,7 @@ static int test_step(nat_ref ped, int t) {
         press(ped, PG_SETTINGS_MENU, ST_LOAD_START, 1);
         int unmark = GetFileAttributesW(q) == INVALID_FILE_ATTRIBUTES;
         int foot = ly_row[LY_FOOTER] >= 0 ? menu_get(PG_LAYOUT_PAGE, ly_row[LY_FOOTER]) : -1;
-        /* Every row that's set, taken before Disable all mods and put back
-         * after: run12's later tests met Spawn inside off (vstyle's car not
-         * entered, vstance then "not in a vehicle") and the other rows the
-         * PS5 / earlier tests had on. (0xe0: PAGE_COUNT, menu_pages.h) */
+        /* Snapshot all non-zero menu rows (0xe0 == PAGE_COUNT) so Disable all mods can be reverted. */
         static struct { short pg, row; int v; } was[4096];
         int nwas = 0;
         for (int pg = 0; pg < 0xe0; pg++)
@@ -2412,8 +2219,6 @@ static int test_step(nat_ref ped, int t) {
         return -1;
     }
     case T_MEDIA: {
-        /* Settings > Theme media pages (media block): the PS5 counts, a sound
-         * row plays, a texture row gives its img:// url, a menu sound plays. */
         const char *title = NULL;
         const char *const *lb = NULL;
         int base = 0, ns = fill_md_sounds(0, &title, &lb, &base), nb = fill_md_blips(0, &title, &lb, &base);
@@ -2440,8 +2245,6 @@ static int test_step(nat_ref ped, int t) {
         return -1;
     }
     case T_LANG: {
-        /* Settings > Language file: a test file in %TEMP% (not the user's
-         * language.json), then the row's own state back. */
         wchar_t p[MAX_PATH], dir[MAX_PATH];
         GetTempPathW(MAX_PATH, dir);
         _snwprintf_s(p, MAX_PATH, _TRUNCATE, L"%sleonida_lang_test.json", dir);
@@ -2469,14 +2272,11 @@ static int test_step(nat_ref ped, int t) {
         lang_apply(lr >= 0 ? menu_get(0x34, lr) : 1, nt, sizeof nt);
         result("lang", ok && rc_bad == -0x56, "loaded %d (%s): God mode -> %s, Leonida blue -> %s, Heal -> %s, bad file %d (%s)",
                got, st, a, b, c, rc_bad, bad);
-        /* the "Language" info row under the toggle shows the load state */
         int has = lr >= 0 && menu_get_info(0x34, lr + 1, info, sizeof info);
         result("lang_info", has && info[0] && !strcmp(info, nt), "info row %d: \"%s\" (state \"%s\")", has, info, nt);
         return -1;
     }
     case T_TITLEFONT: {
-        /* Title font 0x02 ($font7..30, "(current)" on the one in use) and
-         * Layout > Animations (ui.c's fade-in switch). */
         const char *title = NULL;
         const char *const *lb = NULL;
         int base = 0, cnt = fill_title_font(0, &title, &lb, &base);
@@ -2501,8 +2301,6 @@ static int test_step(nat_ref ped, int t) {
         return -1;
     }
     case T_OBJCLEAR: {
-        /* Clear area > Objects (entity pool block): a duffel spawned 3 m in
-         * front must go when Clear runs with only Objects picked. */
         static int n0;
         if (st.step == 0) {
             if (!ep_check()) {
@@ -2533,8 +2331,6 @@ static int test_step(nat_ref ped, int t) {
         return -1;
     }
     case T_OBJESP: {
-        /* ESP > Object model hashes: a duffel 3 m in front must get the
-         * label "0xcc8b2ec5037e818d" (its hash read through the pool). */
         static nat_ref duf;
         if (st.step == 0) {
             if (!ep_check()) {
@@ -2563,9 +2359,6 @@ static int test_step(nat_ref ped, int t) {
         return -1;
     }
     case T_WATER: {
-        /* Water level 20 must set the level float and stretch quads, 0 must
-         * put the quads back; Water look 3 must rewrite entry 0x45c49d82 and
-         * point the current weather's key at it, Game must put both back. */
         float *level = (float *)(g_image_base + WL_LEVEL_RVA);
         if (!wl_check() || !wk_check()) {
             result("water", 0, "water code doesn't match (level %d, look %d)", wl_check(), wk_check());
@@ -2584,7 +2377,6 @@ static int test_step(nat_ref ped, int t) {
         wl_tick();
         float l_off = *level;
         int back = wl.n0 == 0 && wl.n1 == 0;
-        /* look */
         uintptr_t wx = wx_base(), tab = 0;
         int32_t idx = -1;
         uint32_t key0 = 0, key1 = 0, key2 = 0;
@@ -2607,8 +2399,6 @@ static int test_step(nat_ref ped, int t) {
         return -1;
     }
     case T_GORE: {
-        /* Blood & gore: No blood must set the blood floats to 0.01 and the
-         * bytes to 1, Extra gore 2.0 and 0, Game the old values. */
         if (!gr_check()) {
             result("gore", 0, "blood code doesn't match");
             return -1;
@@ -2633,8 +2423,6 @@ static int test_step(nat_ref ped, int t) {
         return -1;
     }
     case T_UFO: {
-        /* Fly UFO: the heli must spawn, take the player, and get the UFO
-         * attached (state 4) within 25 s; off must remove the UFO. */
         static nat_ref u;
         if (st.step == 0) {
             press(ped, PG_ALIEN, r.al_fly_ufo, 1);
@@ -2648,7 +2436,7 @@ static int test_step(nat_ref ped, int t) {
             u = ufo.ufo;
             log_printf("selftest: fly_ufo: state %d after %d s, attached %d", ufo.st, st.step, att);
             st.a = st4 && att;
-            /* out of the heli first, so off deletes it (the next tests run on foot) */
+            /* Exit heli first so turning off deletes it. */
             if (ufo.heli.a && same(my_vehicle(ped), ufo.heli)) ped_only(N_CLEAR_PED_TASKS_IMMEDIATELY, ped);
             press(ped, PG_ALIEN, r.al_fly_ufo, 0);
             st.step = 100;
@@ -2659,9 +2447,7 @@ static int test_step(nat_ref ped, int t) {
         return -1;
     }
     case T_CLOUDS: {
-        /* Weather > Clouds: "Scattered" (3) must point the next weather's
-         * entry at cloud settings 18, "Game" must put the old pointer back. */
-        /* from off: an earlier test leaving it on made "before" our own pointer */
+        /* Reset to Game first so "before" isn't a stale override pointer. */
         press(ped, PG_WEATHER, r.w_clouds, 0);
         clouds_apply(0);
         uintptr_t b = wx_base(), tab = 0, arr = 0, before = 0, during = 0, after = 0;
@@ -2688,16 +2474,11 @@ static int test_step(nat_ref ped, int t) {
         return -1;
     }
     case T_MENU_SOUND: {
-        /* Preview > Action: the game's sound player, checked and called (the
-         * game gives nothing back to read). */
         int ok = snd_play(0x45021b6fu);
         result("menu_sound", ok, "%s", ok ? "sound 0x45021b6f played through image+0x1d28d60" : "sound function not found");
         return -1;
     }
     case T_NOTIFY_GAME: {
-        /* Notification page 0x15 through the game's UI functions: the toast,
-         * banner and central posts must return a message id, and the
-         * objective text must land in the objective manager (+0x130). */
         if (!nt_ok()) {
             result("notify_game", 0, "game UI functions not found");
             return -1;
@@ -2720,10 +2501,6 @@ static int test_step(nat_ref ped, int t) {
         return -1;
     }
     case T_READYOUT: {
-        /* Ready outfits (0x14) for the player: the list comes from the
-         * game's lookup; a picked outfit (as from the page) must be applied
-         * (the apply native answers 1) and change what's worn. The old
-         * outfit is put back after (op 7). */
         static uint64_t w0[256], w1[256];
         static int ph, n0, done0, applied0, idx;
         nat_ref me = nat_player_ped();
@@ -2756,9 +2533,6 @@ static int test_step(nat_ref ped, int t) {
         return -1;
     }
     case T_BODYSHAPE: {
-        /* Body shape (0x1b): the sliders are read from the apparel map and
-         * what's worn; moving one (bs_apply, what the page's tick does on a
-         * change) must wear that item, moving it back the old one. */
         static int ph, k, v0, v1, wore1;
         static uint32_t x0, x1;
         static uint64_t w[256];
@@ -2801,11 +2575,6 @@ static int test_step(nat_ref ped, int t) {
         return -1;
     }
     case T_OPRESETS: {
-        /* Outfit presets (0x3e) through its rows: Save into slot 20 must
-         * keep what's worn; Random outfit must change it; Undo last change
-         * must bring it back; Load (same model) must dress the slot; Remove
-         * tattoos must leave none. Slot 20, the file and the slider are put
-         * back as they were. */
         static int ph, slot0, n0, nkeep, saved, rnd, undo, load, tat;
         static uint64_t keep_model, keep[OPR_ITEMS], w0[256], w[256];
         nat_ref me = nat_player_ped();
@@ -2859,14 +2628,6 @@ static int test_step(nat_ref ped, int t) {
         return 500;
     }
     case T_SOFTSWAP: {
-        /* Soft swap (0xd5): as a non-protagonist body (a Pedestrians: Men
-         * model through the Model Changer when the player is Lucia / Jason),
-         * switching on the row of the protagonist the hidden own ped is must
-         * point that protagonist's map slot at the body's model index and make
-         * GET_ENTITY_MODEL of the player return the protagonist's hash (info
-         * +0x60); Keep walk & voice runs; off must put the slot and the hash
-         * back. The other protagonist's row is tried too (refused when they
-         * aren't around). Back to my character after. */
         static int ph, idx, who, on_ok, slot_ok, model_ok, back_ok, other, changed;
         static uint64_t body0;
         nat_ref me = nat_player_ped();
@@ -2925,9 +2686,6 @@ static int test_step(nat_ref ped, int t) {
         return -1;
     }
     case T_LOCKOUT: {
-        /* Lock outfit (0x13): on, the worn look must be stored; a change made
-         * as if by the game (a random outfit, then the menu-change window
-         * cleared) must be undone by the lock (worn = the stored look again). */
         static int ph, was, n0, stored, changed, restored0, back;
         static uint64_t w0[256], w[256];
         nat_ref me = nat_player_ped();
@@ -2970,14 +2728,7 @@ static int test_step(nat_ref ped, int t) {
         return -1;
     }
     case T_ANIMATK: {
-        /* Animal attack (R2): as a dog (Animals: Dogs, kind "dog") with a
-         * human near, an R2 press must run the attack to its end and bite:
-         * the target's health drops. Back to my character after.
-         * run9: the change started from the seat of the car vmaxnb left the
-         * player in (the body spawns 1.5 m in front: inside that car) and
-         * the dog never showed up; and nobody stood within the attack's 8 m.
-         * So: no change in progress, my own body, on foot first; after the
-         * change the nearest human is put 4 m in front of the dog. */
+        /* Return to own body on foot before swapping to a dog so the new ped doesn't spawn inside a car. */
         static int ph, idx, was, ends0, bites0, tries;
         static nat_ref tgt;
         nat_ref me = nat_player_ped();
@@ -3019,7 +2770,6 @@ static int test_step(nat_ref ped, int t) {
                 result("animal_attack", 0, "the model change to %s didn't happen", models[idx].name);
                 return -1;
             }
-            /* a human for the attack (pa_start's choice: < 8 m, in front) */
             uint64_t sr[4] = {0};
             nat_call(N_VI_GET_SECONDARY_PLAYER_PED, NULL, 0, sr);
             nat_ref list[32], other = {sr[0], sr[1]};
@@ -3038,7 +2788,7 @@ static int test_step(nat_ref ped, int t) {
             }
             if (tgt.a) {
                 ped_only(N_CLEAR_PED_TASKS_IMMEDIATELY, tgt);
-                ped_bool(N_SET_BLOCKING_OF_NON_TEMPORARY_EVENTS, tgt, 1); /* doesn't run off */
+                ped_bool(N_SET_BLOCKING_OF_NON_TEMPORARY_EVENTS, tgt, 1);
                 put_at(tgt, in_front(me, 4.0f));
                 log_printf("selftest: animal_attack: target %llx (was %d m away) put 4 m in front", (unsigned long long)tgt.a,
                            (int)sqrtf(best));
@@ -3066,11 +2816,6 @@ static int test_step(nat_ref ped, int t) {
         return -1;
     }
     case T_OPR_NEAR: {
-        /* Outfit presets (0x3e): Clear this slot must empty slot 20 after a
-         * save into it (slot 20 and leonida_outfits.txt are put back from a
-         * copy); Random outfit for nearest ped must change what the nearest
-         * human wears; Remove tattoos of nearest ped must leave it none
-         * (its outfit is put back after). */
         static int ph, slot0, nkeep, cleared, n0, rnd, tat;
         static uint64_t keep_model, keep[OPR_ITEMS], w0[256], w[256];
         static nat_ref p;
@@ -3122,10 +2867,6 @@ static int test_step(nat_ref ped, int t) {
         return -1;
     }
     case T_OPR_THEM: {
-        /* Outfit presets (0x3e) "Load this slot on them (same model)": the
-         * other protagonist gets a random outfit, then slot 20 holding their
-         * old outfit (their model) is loaded on them: they must wear it again.
-         * Slot 20, the slider and leonida_outfits.txt are put back. */
         static int ph, slot0, nkeep, n0, changed, back;
         static uint64_t keep_model, keep[OPR_ITEMS], w0[256], w[256];
         static nat_ref o;
@@ -3173,13 +2914,6 @@ static int test_step(nat_ref ped, int t) {
         return -1;
     }
     case T_ESP: {
-        /* ESP (0x1c): a living human ped 6 m in front (one from Pedestrians:
-         * Men spawned when none is near). NPC ESP with snap lines, box,
-         * skeleton and head circle must draw lines and a circle; Ped model
-         * names alone, then Vehicle names alone, must draw labels (a car is
-         * spawned near first when there's none); the colours, thickness,
-         * animals, dead, on screen, distance and lag rows run and the drawn
-         * thickness follows its slider; all off must stop it. */
         static nat_ref sp;
         static int made, idx, save[16], lines, circles, lab_p, lab_v, thick, opt_lines, was1;
         nat_ref me = nat_player_ped();
@@ -3227,10 +2961,7 @@ static int test_step(nat_ref ped, int t) {
         if (st.step == 60) {
             ped_only(N_CLEAR_PED_TASKS_IMMEDIATELY, sp);
             ped_bool(N_SET_BLOCKING_OF_NON_TEMPORARY_EVENTS, sp, 1);
-            /* 6 m ahead along the CAMERA's yaw, not the player's heading: an
-             * earlier test can leave the camera facing away from where the
-             * player points (run5 / run8: nothing drew, not even the names,
-             * while the same code drew in run6 / run7). */
+            /* Place along camera yaw (not player heading) so the ped projects on screen. */
             {
                 vec3 at = coords_of(me);
                 float yw = cam_yaw();
@@ -3264,11 +2995,9 @@ static int test_step(nat_ref ped, int t) {
         }
         if (st.step == 62) {
             lab_p = esp_out.labels;
-            /* A label is drawn only where the car projects on screen: the car
-             * near may be behind the camera, so the nearest one (not the
-             * player's own) is put 10 m in front, 3 m aside from the ped. */
+            /* Move nearest vehicle in front of camera so its ESP label renders on screen. */
             nat_ref cv = find_nearest_veh_kind(me, 0.0f, 0);
-            if (cv.a) { /* along the camera's yaw, as the ped */
+            if (cv.a) {
                 vec3 at = coords_of(me);
                 float hd = cam_yaw();
                 at.x += -sinf(hd) * 10.0f + cosf(hd) * 3.0f, at.y += cosf(hd) * 10.0f + sinf(hd) * 3.0f;
@@ -3320,12 +3049,6 @@ static int test_step(nat_ref ped, int t) {
         return -1;
     }
     case T_ENTEDIT: {
-        /* Spawned entities > one entity (0x4d, page arg 0) on favourite
-         * object 0: Duplicate (a second one in the list), Teleport to it (the
-         * player there), Move to me (it at the player), Snap to ground (3 m
-         * up and frozen, then back down), Visible off / on (IS_ENTITY_VISIBLE),
-         * Delete (gone). Collision and Invincible off / on have no getter
-         * here: they only run (GET_ENTITY_CAN_BE_DAMAGED is logged). */
         static nat_ref e;
         static vec3 home;
         static float zup;
@@ -3432,8 +3155,6 @@ static int test_step(nat_ref ped, int t) {
         return -1;
     }
     case T_MENUTIME: {
-        /* Misc > Time while menu is open = Slow motion: opening the menu
-         * must hold slow motion, closing it must let go. */
         static int was_open, on_open, on_closed;
         if (st.step == 0) {
             was_open = menu_is_open();
@@ -3458,11 +3179,6 @@ static int test_step(nat_ref ped, int t) {
         return -1;
     }
     case T_WED: {
-        /* Weapon Editor (0x64) on a pistol in hand: the read must find
-         * slots; "Max out (best parts)" queues parts and, once fitted (the
-         * queue runs from wed_tick with the menu closed too), slots must
-         * read other parts; "Reset look to stock" must leave every
-         * removable slot empty. */
         static uint32_t slot0[WED_SLOTS], cur0[WED_SLOTS];
         static int n0, queued, changed, done1, rq, ph, rd;
         nat_ref me = nat_player_ped();
@@ -3471,10 +3187,7 @@ static int test_step(nat_ref ped, int t) {
             if (!has_weapon(me, 0x362c337eu)) item_give(me, 0x362c337eu, 1);
             return 1500;
         }
-        /* The pistol in hand first. One try was not enough in run8 (after
-         * the cattle model swap gave a new player ped the give / equip had
-         * not landed: still fists 5595784f at the read): give again while it
-         * is missing and equip until it is the current weapon, up to ~12 s. */
+        /* Retry give/equip up to ~12 s until the pistol is actually in hand. */
         if (!rd && st.step < 9 && current_weapon(me) != 0x362c337eu) {
             if (!has_weapon(me, 0x362c337eu)) item_give(me, 0x362c337eu, 1);
             nat_call(N_SET_CURRENT_PED_WEAPON, (uint64_t[8]){me.a, me.b, 0x362c337eu, 1, 0, 0, 0, 0}, 8, NULL);
@@ -3540,11 +3253,6 @@ static int test_step(nat_ref ped, int t) {
         return -1;
     }
     case T_OUTFIT: {
-        /* Outfit Changer (0x16 .. 0x1a) on the player: a top from the
-         * category and Male / Female list of the top worn now (as picked on
-         * 0x17) must read back worn; Undo last change must take it off and
-         * bring the old top back. Worn items (0x1a): taking the old top off
-         * must leave it unworn (Undo puts it back); Remove all tattoos runs. */
         static uint32_t x, top, top0;
         static int ph, n, wore, undone, back, off, back2;
         static uint64_t w[256];
@@ -3572,10 +3280,7 @@ static int test_step(nat_ref ped, int t) {
             }
             int tci = top ? oc_cat_index(oc_cat_of(top)) : -1, b = top ? oc_bucket(oc_record(top)) : 2;
             if (!top) {
-                /* no top on (after the strip / naked / ready outfit tests): the
-                 * body's sex from the worn items' buckets, as Random outfit
-                 * does. The "Other" list was used before: its top applied
-                 * ("1 of 1 in") but never read back worn. */
+                /* Infer body sex from worn items' buckets when bare-chested ("Other" tops don't read back worn). */
                 int male = 0, female = 0;
                 for (int i = 0; i < n; i++) {
                     uintptr_t rec = oc_record((uint32_t)w[i]);
@@ -3589,9 +3294,7 @@ static int test_step(nat_ref ped, int t) {
                 for (int ci = 0; ci < OUTFIT_CAT_COUNT && !x; ci++) {
                     if (outfit_cats[ci].kind != 3 || (pass == 0 && ci != tci) || (pass == 1 && ci == tci)) continue;
                     oc_read_items(me, ci << 2 | ((outfit_cats[ci].flags & 4) ? 2 : b));
-                    /* one the apparel map gives a top category for: run12
-                     * tried 009a9fb2 from 2eb4cf52's list, "cat 00000000
-                     * group 32: 0 of 1 in" (the game never put it on) */
+                    /* Pick an item whose apparel map category is actually in the tops group (3). */
                     for (int j = 0; j < oc.nitems && !x; j++)
                         if (!oc_wears(w, n, oc.item[j]) && oc_group_of(oc_cat_of(oc.item[j])) == 3) x = oc.item[j];
                 }
@@ -3618,8 +3321,7 @@ static int test_step(nat_ref ped, int t) {
                    "%d apparel items; top %08x worn after picking %d; Undo: off %d, old top %08x back %d", oc.nall, x,
                    wore, undone, top, back);
             if (!top) {
-                /* nothing on to take off: wear the tried top for the Worn
-                 * items check (ph 5), taken off again at the end (ph 6) */
+                /* Temporarily wear x so the Worn-items removal check (ph 3-5) has a top to remove. */
                 if (!wore) {
                     oc.op = 3;
                     ph = 9, st.a = st.step;
@@ -3647,7 +3349,7 @@ static int test_step(nat_ref ped, int t) {
         }
         if (ph == 4) {
             back2 = oc_wears(w, n, top);
-            if (!top0) { /* the player had no top: take the test's off again */
+            if (!top0) { /* remove temporary top */
                 oc.op_item = top, oc.op = 4;
                 ph = 6, st.a = st.step;
                 return 500;
@@ -3670,7 +3372,6 @@ static int test_step(nat_ref ped, int t) {
     case T_PEDCHAOS: {
         static nat_ref first;
         static int first_group;
-        /* Riot for 3 s: peds recruited with the riot group; Off puts them back. */
         if (st.step == 0) {
             press(ped, PG_CHAOS, r.ch_ped, 1);
             return 3500;
@@ -3697,7 +3398,6 @@ static int test_step(nat_ref ped, int t) {
     case T_CHAOS: {
         static ULONGLONG next0;
         static int newperiod;
-        /* Every 5 s: an effect on at once, a new pick 5 s later, nothing left on when off. */
         if (st.step == 0) {
             press(ped, PG_CHAOS, r.ch_every, 5);
             press(ped, PG_CHAOS, r.ch_chaos, 1);
@@ -3729,7 +3429,6 @@ static int test_step(nat_ref ped, int t) {
         return -1;
     }
     case T_ZOMBIES: {
-        /* 3 zombies asked: some in within 25 s, in their group, then all gone when off. */
         static int got, grouped;
         if (st.step == 0) {
             press(ped, PG_CHAOS, r.ch_zombies, 3);
@@ -3748,8 +3447,6 @@ static int test_step(nat_ref ped, int t) {
         return -1;
     }
     case T_KEEPW: {
-        /* Keep weapons on model change: a pistol in hand, the row on, a
-         * model change; after 8 s the new body has the pistol too. */
         if (st.step == 0) {
             if (!has_weapon(ped, 0x362c337eu)) item_give(ped, 0x362c337eu, 1);
             press(ped, PG_MODEL, r.md_keepw, 1);
@@ -3773,8 +3470,6 @@ static int test_step(nat_ref ped, int t) {
         return -1;
     }
     case T_FREECAM: {
-        /* Freecam: the row makes a rendering script camera, the stick moves
-         * it forward and RB up, the player stays put; off destroys it. */
         static vec3 me0, cam0;
         static int cam, ok, gone_now;
         if (st.step == 0) {
@@ -3820,9 +3515,7 @@ static int test_step(nat_ref ped, int t) {
             gone_now = !(nat_call(N_DOES_CAM_EXIST, (uint64_t[1]){(uint64_t)cam}, 1, NULL) & 1);
             return 1000;
         }
-        /* Camera handles are pool slots: 1 s after DESTROY_CAM a game script
-         * can own the same handle again (late in the full run, cam 548 still
-         * "existed"), so gone right after off counts too. */
+        /* Pool handles can be recycled by game scripts within 1 s, so immediate destruction counts. */
         int later = !(nat_call(N_DOES_CAM_EXIST, (uint64_t[1]){(uint64_t)cam}, 1, NULL) & 1);
         int gone = gone_now || later;
         result("freecam", ok && gone && !fc.on, "checks %d (see log); camera gone after off %d (at once %d, 1 s later %d)",
@@ -3830,9 +3523,6 @@ static int test_step(nat_ref ped, int t) {
         return -1;
     }
     case T_QUICK: {
-        /* Quick lists: the five fill with all 67 PS5 entries, each dictionary
-         * is in this game, and "Techno (male)" picked from the menu plays on
-         * the player ("base" clip found in game memory), then stops. */
         static int total, exist;
         static ULONGLONG t0;
         if (st.step == 0) {
@@ -3875,9 +3565,6 @@ static int test_step(nat_ref ped, int t) {
         return -1;
     }
     case T_ANIMS: {
-        /* Animations: the browser's tree from anims.bin, a Dances dictionary
-         * loaded and its clips read from game memory (named from anims.bin),
-         * one played looped on the player, then stopped. */
         static uint32_t dict, clip, clips[ANIM_MAX_CLIPS];
         static int nclips, named;
         static ULONGLONG t0;
@@ -3888,7 +3575,6 @@ static int test_step(nat_ref ped, int t) {
             st.a = cnt > 0 && labels && base > 0;
             log_printf("features: anims test: Dances has %d children (first \"%s\", page %d)", cnt,
                        cnt > 0 && labels ? labels[0] : "", cnt > 0 ? fill_anim_tree_sub(1, 0, &sub) : -1);
-            /* the first leaves under Dances that are in this game */
             int stack_[64], sp = 0;
             stack_[sp++] = 1;
             dict = 0;
@@ -3899,7 +3585,6 @@ static int test_step(nat_ref ped, int t) {
                 char nm[25];
                 anim_node(i, &f, &n, nm);
                 if (!n) {
-                    /* a dance proper: a leaf named "dance..." / "*dance*" */
                     if ((strstr(nm, "danc") || !any) && (nat_call(N_DOES_ANIM_DICT_EXIST, (uint64_t[1]){f}, 1, NULL) & 1)) {
                         if (strstr(nm, "danc")) dict = f;
                         if (!any) any = f;
@@ -3978,8 +3663,6 @@ static int test_step(nat_ref ped, int t) {
         return -1;
     }
     case T_TYPED: {
-        /* Typed names (keyboard rows): each kind resolves as the PS5 does,
-         * then a weapon, a vehicle and an object come from typed names. */
         static char notes[3][64];
         if (st.step == 0) {
             uint64_t cone = 0;
@@ -4015,8 +3698,7 @@ static int test_step(nat_ref ped, int t) {
         return -1;
     }
     case T_VEXIT: {
-        /* Debugging: which vehicle row puts the player out of the car. Each
-         * row on for 800 ms, then whether the player is still in. */
+        /* Diagnostic: checks which vehicle row ejects the player. */
         static nat_ref v;
         const int rows_[7] = {r.v_alarm, r.v_doors, r.v_dirt, r.v_lights, r.v_god, r.v_nodamage, r.v_boost};
         static const char *names[7] = {"Alarm", "Open doors", "Dirt", "Lights", "God mode", "No visual damage", "Boost"};
@@ -4043,8 +3725,6 @@ static int test_step(nat_ref ped, int t) {
         return 1200;
     }
     case T_BHAIM: {
-        /* A downward probe finds the ground; the black hole, on with Follows
-         * aim, drifts from where it started. */
         static vec3 c0;
         static int ground;
         if (st.step == 0) {
@@ -4067,10 +3747,8 @@ static int test_step(nat_ref ped, int t) {
         return -1;
     }
     case T_REPRO: {
-        /* Crash hunting: presses the rows in leonida_repro.txt ("page row
-         * value" per line, hex or decimal; "wait SECS" sets how long to wait
-         * afterwards, default 90), one a second, then just waits. */
-        static int rp[64][3], rn, rwait; /* rp[i][0] -1: fire for rp[i][1] s */
+        /* Replays leonida_repro.txt ("page row val", "fire SECS", "wait SECS") for crash hunting. */
+        static int rp[64][3], rn, rwait; /* rp[i][0] == -1: fire for rp[i][1] s */
         if (st.step == 0) {
             rn = 0, rwait = 90;
             wchar_t path[MAX_PATH];
@@ -4089,7 +3767,6 @@ static int test_step(nat_ref ped, int t) {
             log_printf("selftest: repro: %d presses, then %d s", rn, rwait);
         }
         if (st.step < rn && rp[st.step][0] == -1) {
-            /* a gun in hand, peds 6-15 m in front, then the trigger held (LT aims, RT fires) */
             nat_ref me = nat_player_ped();
             if (!has_weapon(me, 0x362c337eu)) item_give(me, 0x362c337eu, 1);
             nat_call(N_SET_CURRENT_PED_WEAPON, (uint64_t[8]){me.a, me.b, 0x362c337eu, 1, 0, 0, 0, 0}, 8, NULL);
@@ -4116,13 +3793,9 @@ static int test_step(nat_ref ped, int t) {
         return -1;
     }
     case T_HOTKEYS: {
-        /* Hotkeys On, God mode on R3 + Down (its default): the test presses
-         * R3 + D-pad Down on the pad: God mode must turn on, and off again
-         * on a second press. With Hotkeys Off a press must change nothing.
-         * Then the PS5 defaults are put back. */
         static int on1, off1, ignored, hk0;
         if (st.step == 0) {
-            /* hotkeys only fire with the menu closed (an earlier test may leave it open) */
+            /* Hotkeys only fire while the menu is closed. */
             if (menu_is_open()) {
                 log_printf("selftest: hotkeys: menu open, closing it first");
                 menu_key(KEY_TOGGLE);
@@ -4154,12 +3827,6 @@ static int test_step(nat_ref ped, int t) {
         return -1;
     }
     case T_MELEE: {
-        /* Three rounds, each on the nearest human ped (put 1.2 m in front of
-         * the unarmed player, who presses B (melee) every 0.5 s): One hit kill alone
-         * must leave it dead after the first landed punch; Super punch
-         * (power 10) alone must throw it over 3 m within 1 s; Explosive
-         * punch alone must leave it dead (a punch alone doesn't) while the
-         * player keeps its health. */
         static int round, ok[3], hits0, hp0;
         static nat_ref t;
         static vec3 at;
@@ -4180,7 +3847,7 @@ static int test_step(nat_ref ped, int t) {
                 vec3 q = coords_of(list[i]);
                 float d = (q.x - p.x) * (q.x - p.x) + (q.y - p.y) * (q.y - p.y);
                 if (health(list[i]) <= 0) {
-                    if (d < 25.0f) delete_ped(list[i]); /* bodies near take the punch button (see below) */
+                    if (d < 25.0f) delete_ped(list[i]); /* corpses steal melee lock-on */
                     continue;
                 }
                 if (!(nat_call(N_IS_PED_HUMAN, (uint64_t[2]){list[i].a, list[i].b}, 2, NULL) & 1)) continue;
@@ -4192,12 +3859,10 @@ static int test_step(nat_ref ped, int t) {
                 return 10;
             }
             float hd = entity_heading(me) * 0.0174533f;
-            /* The player's tasks are cleared again: run5 did so and its round
-             * 0 punch landed at once (B); run6 left them alone and no round
-             * landed a punch (melee target none throughout). */
+            /* Clear player tasks so melee targeting engages cleanly. */
             ped_only(N_CLEAR_PED_TASKS_IMMEDIATELY, me);
             ped_only(N_CLEAR_PED_TASKS_IMMEDIATELY, t);
-            ped_bool(N_SET_BLOCKING_OF_NON_TEMPORARY_EVENTS, t, 1); /* stand there */
+            ped_bool(N_SET_BLOCKING_OF_NON_TEMPORARY_EVENTS, t, 1);
             put_at(t, (vec3){p.x - sinf(hd) * 1.0f, p.y + cosf(hd) * 1.0f, p.z});
             nat_call(N_SET_CURRENT_PED_WEAPON, (uint64_t[8]){me.a, me.b, 0xa2719263u, 1, 0, 0, 0, 0}, 8, NULL);
             vec3 q = coords_of(t);
@@ -4206,16 +3871,12 @@ static int test_step(nat_ref ped, int t) {
             set_health(me, nat_call(N_GET_ENTITY_MAX_HEALTH, (uint64_t[2]){me.a, me.b}, 2, NULL) & 0xffff);
             hits0 = melee_hits;
             hp0 = health(me);
-            st.a = health(t); /* to tell a punch that landed from one the feature saw */
+            st.a = health(t);
             return 500;
         }
         if (st.step < 199 && (st.step % 100) < 60) {
             if (melee_hits == hits0) {
-                /* The PS5 menu's punch path watches Square (Xbox X): it
-                 * goes first (run8 never pressed it and saw no punch).
-                 * GTA V's pad: B light attack, A heavy, RT alternate; RB is
-                 * cover (held with the others it ate the punch). Each in
-                 * turn for 2 s (4 taps), the last with LT held (lock on). */
+                /* Cycle X, B, RT, A, LT+B (4 taps each); avoid RB (cover eats punches). */
                 int which = ((st.step % 100) / 4) % 5;
                 if (which == 0) input_press_game(GP_X, 150);                /* X */
                 else if (which == 1) input_press_game(0x8, 150);            /* B */
@@ -4245,7 +3906,7 @@ static int test_step(nat_ref ped, int t) {
             hp0 = health(me);
             log_printf("selftest: melee round %d: punch landed (button %s)", round,
                        st.b == 0 ? "X" : st.b == 1 ? "B" : st.b == 2 ? "RT" : st.b == 3 ? "A" : "LT+B");
-            st.step = (st.step / 100) * 100 + 59; /* next: +60 */
+            st.step = (st.step / 100) * 100 + 59;
             return round == 1 ? 1000 : 2000;
         }
         if ((st.step % 100) == 60) {
@@ -4257,12 +3918,7 @@ static int test_step(nat_ref ped, int t) {
             if (round == 1) ok[1] = moved > 3.0f;
             if (round == 2) ok[2] = th <= 0 && mh >= hp0;
         }
-        /* run5: round 0 landed a punch at once, rounds 1 and 2 none in 30 s
-         * (no melee target at all) with round 0's body lying where the next
-         * target is put, after the player's tasks were cleared. Now the
-         * round's target goes (the next round gets a fresh one, see the ped
-         * prep); run6 also left the player's tasks alone and landed nothing,
-         * so they are cleared again at each round's start. */
+        /* Delete target so its corpse doesn't block melee targeting in the next round. */
         if (exists(t)) delete_ped(t);
         if (++round < 3 && st.step < 199) {
             st.step = 99;
@@ -4276,11 +3932,6 @@ static int test_step(nat_ref ped, int t) {
         return -1;
     }
     case T_GUARDS: {
-        /* Two guards with the Girardi, Follow me (Single file, 2 m) and
-         * Invincible: both must appear armed. The player then moves 25 m:
-         * after 10 s both guards must be within 8 m again. Follow me off,
-         * player moves 25 m back: they must stay over 15 m away. Then Kill
-         * (0 health) and Delete. */
         static int made, armed, near_, far_, dead;
         static nat_ref g[2];
         static vec3 home, gstart[2];
@@ -4293,15 +3944,14 @@ static int test_step(nat_ref ped, int t) {
             press(ped, PG_BODYGUARD, r.bg_space, 2);
             press(ped, PG_BODYGUARD, r.bg_follow, 1);
             press(ped, PG_BODYGUARD, r.bg_inv, 1);
-            /* Attack my target starts on (PS5): a guard that takes a target
-             * stops following (no renew), so it's off for this test */
+            /* Turn off Attack my target so guards don't break follow to engage. */
             press(ped, PG_BODYGUARD, r.bg_attack, 0);
             press(ped, PG_BODYGUARD, r.bg_spawn, 0);
             return 1000;
         }
         if (st.step < 40 && bg.n < 2) return 500;
         if (st.step < 50) {
-            st.step = 49; /* let the weapons land: the next step is 50 */
+            st.step = 49; /* wait for async weapons to land */
             return 2500;
         }
         if (st.step == 50) {
@@ -4310,9 +3960,7 @@ static int test_step(nat_ref ped, int t) {
             for (int i = 0; i < 2 && i < bg.n; i++) g[i] = bg.ped[i], armed += has_weapon(g[i], guard_weapons[1]);
             home = coords_of(me);
             for (int i = 0; i < 2; i++) gstart[i] = coords_of(g[i]);
-            /* 25 m in five 5 m hops, 1.2 s apart (steps 60..64), as a
-             * walk would: one 25 m jump left both guards standing where
-             * they were for 10 s (24.4 / 24.9 m) */
+            /* Move 25 m in 5 m hops (steps 60..64); a single 25 m warp stalls guard follow AI. */
             st.step = 60;
         }
         if (st.step >= 60 && st.step <= 64) {
@@ -4325,7 +3973,7 @@ static int test_step(nat_ref ped, int t) {
                 log_printf("selftest: guards: guard %d walked %.1f m from where it stood", i,
                            sqrtf((q.x - gstart[i].x) * (q.x - gstart[i].x) + (q.y - gstart[i].y) * (q.y - gstart[i].y)));
             }
-            st.step = 51; /* measure (step 51 below) now; the next step is 52 */
+            st.step = 51;
         }
         vec3 p = coords_of(me);
         float d0 = 999, d1 = 999;
@@ -4360,21 +4008,13 @@ static int test_step(nat_ref ped, int t) {
         return -1;
     }
     case T_CONS_HAND: {
-        /* Consumables Spawn to / Hand (cs_*): Hand Right + a food row (index
-         * 0, 0x9323dac4) must start the item interaction (CAN_START, start
-         * answers 1, IS_PED_RUNNING after); Spawn to Ground must drop its prop
-         * (registry def +0x20) into the spawn list; a six-pack (index 31)
-         * must get a carry task. */
         static int start, running, dropped, carried, hand0, spawn0, n0;
         static uint64_t m;
         if (st.step == 0) {
-            /* the right hand free: run11 / run12 had CAN_START refuse
-             * 0x9323dac4 with Hand Right (can 0) where Game picks started
-             * 9acf60dc on the same tree; the weapon tests before leave a gun
-             * out */
+            /* Holster any weapon so CAN_START doesn't refuse right-hand item use. */
             log_printf("selftest: cons_hand: weapon in hand %08x, holstering", current_weapon(ped));
             nat_call(N_SET_CURRENT_PED_WEAPON, (uint64_t[8]){ped.a, ped.b, 0xa2719263u, 1, 0, 0, 0, 0}, 8, NULL);
-            st.step = 9; /* next: 10 */
+            st.step = 9;
             return 800;
         }
         if (st.step == 10) {
@@ -4393,11 +4033,7 @@ static int test_step(nat_ref ped, int t) {
             return 6000; /* let it play out */
         }
         if (st.step == 2) {
-            /* Ground needs an item with a prop: 0x9323dac4 (index 0) has
-             * none in the Xbox registry (def +0x20 = 0; run11 "cons drop
-             * 9323dac4: model 0", the PS5's "no prop" answer), so the first
-             * Food / Drinks row whose def gives a valid model, past the
-             * PS5's no-prop indices and the six-packs */
+            /* Pick the first Food/Drinks item with a valid prop model (skipping six-packs and no-prop items). */
             static const uint8_t no_prop[6] = {50, 64, 65, 67, 68, 75};
             int k = -1;
             m = 0;
@@ -4417,10 +4053,7 @@ static int test_step(nat_ref ped, int t) {
             return 4000;
         }
         if (st.step == 3) {
-            /* run12: "Spawned Consumable" 0.4 s after the row, gone by this
-             * check 3.6 s later (its handle went to the six-pack): the drop
-             * is the prop appearing in the spawn list; whether the game then
-             * takes it up is its own (logged) */
+            /* Check spawn list history; the game may despawn or reclaim the dropped prop before this step. */
             dropped = 0;
             int still = 0;
             for (int i = n0 < n_spawned ? n0 : 0; i < n_spawned; i++)
@@ -4446,9 +4079,6 @@ static int test_step(nat_ref ped, int t) {
         return -1;
     }
     case T_VFX: {
-        /* vx_*: each look row on must leave its sites holding the patch
-         * (and the twin row on 0x61 / 0xc0 set), off must put the game's
-         * bytes back. */
         char d[160] = "";
         int ok = vx_code_ok(), done = 0;
         for (int k = 0; ok && k < 7; k++) {
@@ -4477,8 +4107,6 @@ static int test_step(nat_ref ped, int t) {
         return -1;
     }
     case T_VIEWCAM: {
-        /* View & Camera: FOV 65 must put the following camera up and
-         * rendering; Reset FOV must bring the row to 50 and take it down. */
         if (st.step == 0) {
             if (fc.on) press(ped, PG_VIPATCH, r.vp_freecam, 0);
             press(ped, PG_VIEW, r.vw_fov, 65);
@@ -4494,9 +4122,6 @@ static int test_step(nat_ref ped, int t) {
         return -1;
     }
     case T_CASHBAG: {
-        /* Cash bags (cb_*): Drop stash bag with Cash in bag $1000 must put a
-         * tracked bag out; moved onto the player it must be taken and its
-         * $1000 paid as cash; Money rain for 6 s must put out 2 or more. */
         static int out1, taken0, bags_rain, cv, outs0;
         static int64_t money0, paid0;
         int nb = 0;
@@ -4534,8 +4159,6 @@ static int test_step(nat_ref ped, int t) {
         return -1;
     }
     case T_EXTRAS: {
-        /* Spawn animal (Dogs), then Raining animals with max 4 for 9 s: at
-         * least 2 and at most 4 rained ones listed; then Delete spawned animals. */
         static int one, rained;
         if (st.step == 0) {
             press(ped, PG_REM_ENT, r.re_anim, 0);
@@ -4565,8 +4188,6 @@ static int test_step(nat_ref ped, int t) {
         return -1;
     }
     case T_CLEARAREA: {
-        /* Peds + vehicles picked, radius 60: none of those may be left within
-         * 60 m right after (animals not picked: their count must not drop). */
         static int before[3], after[3];
         nat_ref list[64], mine = my_vehicle(ped);
         vec3 me = coords_of(ped);
@@ -4591,13 +4212,10 @@ static int test_step(nat_ref ped, int t) {
         }
         static int filled, was_in, was_del;
         if (st.step == 0 && before[0] + before[1] == 0 && !filled) {
-            /* nothing near to clear (a quiet spot, or an earlier clear): put
-             * a car beside the player first (not seated: Spawn inside off
-             * until it's there), then count again */
             was_in = menu_get(PG_SPAWN_OPT, r.so_in);
             menu_set(PG_SPAWN_OPT, r.so_in, 0);
             was_del = menu_get(PG_SPAWN_OPT, r.so_delprev);
-            menu_set(PG_SPAWN_OPT, r.so_delprev, 0); /* starts on (PS5): not the car the player is in */
+            menu_set(PG_SPAWN_OPT, r.so_delprev, 0); /* don't delete player's car */
             char note[64];
             vehicle_spawn(vehicle_cats[0].first, note, sizeof note);
             log_printf("selftest: cleararea: nothing within 60 m, spawned a car to clear");
@@ -4623,8 +4241,6 @@ static int test_step(nat_ref ped, int t) {
         return -1;
     }
     case T_MAPLOC: {
-        /* Each type through row 0; then the nearest "All map icons" entry
-         * through its row: the player must end within 30 m of it (x, y). */
         static int cnt[5], pool;
         static float wx, wy;
         if (st.step < 5) {
@@ -4655,7 +4271,6 @@ static int test_step(nat_ref ped, int t) {
         return -1;
     }
     case T_HANDLING: {
-        /* Top speed +50% through the row, read back with GET_VEHICLE_ESTIMATED_MAX_SPEED, then Reset. */
         static float base, up, back;
         nat_ref v = my_vehicle(ped);
         if (st.step == 0) {
@@ -4690,10 +4305,6 @@ static int test_step(nat_ref ped, int t) {
         return -1;
     }
     case T_WEAP_PUTBACK: {
-        /* weap_putback (wi_*): Give all weapons, then Put moved weapons back:
-         * the weapons in your holsters (location +0x50 != -1, not melee) go
-         * to storage (+0x58 = 0). Then one press of Remove all only arms it
-         * (the PS5's press-twice guard) and takes nothing. */
         static int before, n_items;
         nat_ref me = ped;
         uint32_t id = (uint32_t)nat_call(N_INVENTORY_ID_FROM_PED, (uint64_t[2]){me.a, me.b}, 2, NULL);
@@ -4734,8 +4345,6 @@ static int test_step(nat_ref ped, int t) {
         return -1;
     }
     case T_NORECOIL: {
-        /* norecoil (nr_*): with both rows on, the 11 records' +0x30 read 0;
-         * with both off, their originals are back. */
         static uint16_t orig[20];
         static uint32_t hs[20];
         static int n, zeroed;
@@ -4767,9 +4376,6 @@ static int test_step(nat_ref ped, int t) {
         return -1;
     }
     case T_PVLIST: {
-        /* pv_list (pvl_*): Make personal vehicle on your car lists it on 0x10;
-         * out of the car, picking its row puts you back in; the row again
-         * removes it. */
         static nat_ref car;
         static int idx, listed;
         nat_ref v = my_vehicle(ped);
@@ -4812,8 +4418,6 @@ static int test_step(nat_ref ped, int t) {
         return -1;
     }
     case T_MAKEPV: {
-        /* Make personal vehicle on the car you're in (your last vehicle): a
-         * slot with a blip in the pool; the row again removes it. */
         static int made, gone;
         static uint32_t blip;
         nat_ref v = my_vehicle(ped);
@@ -4850,8 +4454,6 @@ static int test_step(nat_ref ped, int t) {
         return -1;
     }
     case T_HDMEM: {
-        /* Engine power 200 (x2) and Ride height +10 (+0.1) through the rows,
-         * read back from the handling records, then Reset puts both back. */
         static float e0, r0, e1, r1, o[HD_N], x[HD_N];
         nat_ref v = my_vehicle(ped);
         if (st.step == 0) {
@@ -4877,8 +4479,6 @@ static int test_step(nat_ref ped, int t) {
             press(ped, PG_HANDLING, 6, 10);
             return 300;
         case 4:
-            /* Brake force, Handbrake, Grip, Slide grip, Mass x2 (200) and
-             * Steering lock x1.5 (150, its maximum) */
             r1 = hd_read(v, 6);
             for (int f = 1; f < HD_N; f++)
                 if (f != 6) press(ped, PG_HANDLING, f, f == 7 ? 150 : 200);
@@ -4910,9 +4510,6 @@ static int test_step(nat_ref ped, int t) {
         return -1;
     }
     case T_ALLOBJ: {
-        /* All objects: the categories add up to the prop list, a sample of the
-         * props are models the game knows, and the bike ramp through its row
-         * on page 0x49 spawns that model; then "Delete last object". */
         static int idx, sane, n0;
         static nat_ref e;
         if (st.step == 0) {
@@ -4933,8 +4530,7 @@ static int test_step(nat_ref ped, int t) {
                 return -1;
             }
             press(ped, PG_REM_ENT, r.re_all, 0);
-            /* "Delete all objects" keeps animals from earlier tests in the
-             * list: the ramp is the entry added after them (the last) */
+            /* Delete all objects leaves animals in spawned[], so compare against n0. */
             n0 = n_spawned;
             press(ped, PG_ALL_OBJ_LIST, idx - obj_cats[cat].first, idx);
             return 500;
@@ -4953,11 +4549,7 @@ static int test_step(nat_ref ped, int t) {
         return -1;
     }
     case T_LAYOUT: {
-        /* Settings > Layout through its rows: "Max visible options" 8 must
-         * leave 8 rows on screen; scale 150 with row height 80 must leave the
-         * 10 that fit above the PS5's bottom edge (2052 - 367 - 443) / 120;
-         * "Reset layout" must bring back the PS5's defaults and 18 rows. The
-         * drawing itself (ui.c) isn't checked here. */
+        /* At scale 150 and row height 80, (2052 - 367 - 443) / 120 = 10 rows fit above the bottom edge. */
         int vis[3];
         press(ped, PG_LAYOUT_PAGE, ly_row[LY_ROWS], 8);
         vis[0] = menu_get_visible();
@@ -4973,9 +4565,6 @@ static int test_step(nat_ref ped, int t) {
         return -1;
     }
     case T_HIDDENW: {
-        /* Give weapon's "Hidden weapons" page: the first of its weapons the
-         * player lacks, through its row (value WEAPON_COUNT + k);
-         * HAS_PED_GOT_WEAPON must turn true. */
         static int k;
         if (st.step == 0) {
             const char *title = NULL;
@@ -4996,8 +4585,6 @@ static int test_step(nat_ref ped, int t) {
         return -1;
     }
     case T_CATTLE: {
-        /* Alien's "Ufo Abduction Cattle": the player becomes that model, then
-         * "Back to my character". */
         static uint64_t before, want;
         if (st.step == 0) {
             before = model_of(ped);
@@ -5022,8 +4609,6 @@ static int test_step(nat_ref ped, int t) {
         return -1;
     }
     case T_OBJECTS: {
-        /* Favourite object 0 through its row, then the entity page's "Place in
-         * front of me" and Freeze, then "Delete last object". */
         static nat_ref e;
         static vec3 want;
         if (st.step == 0) {
@@ -5061,7 +4646,6 @@ static int test_step(nat_ref ped, int t) {
         return -1;
     }
     case T_SPAWNPED: {
-        /* The first valid dog through Peds & animals, then "Delete spawned animals". */
         static int idx;
         static nat_ref e;
         if (st.step == 0) {
@@ -5093,7 +4677,6 @@ static int test_step(nat_ref ped, int t) {
         return -1;
     }
     case T_PLACES: {
-        /* Gun Stores' first entry, then a Viewpoints secret, through their rows; each must land within 5 m. */
         static vec3 want;
         if (st.step == 0 || st.step == 2) {
             int which = st.step / 2;
@@ -5115,9 +4698,6 @@ static int test_step(nat_ref ped, int t) {
         return -1;
     }
     case T_VSPAWN: {
-        /* The first Super vehicle through the menu row with Spawn inside: it
-         * must appear and seat us. Again with Delete previous spawn: the first
-         * must go. Then Delete last spawned: the second must go. */
         static int idx, seated, prev_gone;
         static nat_ref first;
         if (st.step == 0) {
@@ -5148,7 +4728,6 @@ static int test_step(nat_ref ped, int t) {
         return -1;
     }
     case T_GIVEW: {
-        /* The first pistol the player lacks; HAS_PED_GOT_WEAPON must turn true. */
         static int idx;
         if (st.step == 0) {
             idx = -1;
@@ -5189,8 +4768,6 @@ static int test_step(nat_ref ped, int t) {
             return 500;
         }
         press(ped, PG_POSSESS, r.clone_del, 0);
-        /* the guard it spawned: with Follow me / Attack my target on (PS5
-         * start) it would trail the player through the later tests */
         press(ped, PG_BODYGUARD, r.bg_del, 0);
         result("spawn", 1, "async ped spawn tok=0x%llx and 14 spawn rows ran", (unsigned long long)tok);
         return -1;
@@ -5202,19 +4779,15 @@ static int test_step(nat_ref ped, int t) {
             respawned = 0;
             nat_ref v = my_vehicle(ped);
             if (!v.a || !driveable(v)) {
-                /* (the fail read -1/-1: never got into a car) */
                 v = find_nearest_veh_kind(ped, 0.0f, 5);
                 if (!v.a || !warp_into_veh(ped, v)) return test_spawn_car(ped);
             }
             return 1500;
         }
         if (st.step == 1 && !my_vehicle(ped).a) {
-            /* run12: the player sat in the wreck fun_nearby's Explode left
-             * (tp_veh's car stayed on the ground) and the warp into the
-             * nearest world car failed: a spawned car once, as autoflip */
             if (!respawned) {
                 log_printf("selftest: v_fuel: not in a car after the warp, spawning one");
-                respawned = 1, st.step = 0; /* back to step 1 after the wait */
+                respawned = 1, st.step = 0; /* re-run step 1 after spawn */
                 return test_spawn_car(ped);
             }
             result("v_fuel", 0, "couldn't get into a vehicle");
@@ -5275,7 +4848,7 @@ static int test_step(nat_ref ped, int t) {
         result("wardrobe_patches", 1, "model, outfits, softswap, strip, spawn_ent, vi-patches ran");
         return -1;
     }
-    case T_MODEL_KEEP: /* debugging: the first story model, kept */
+    case T_MODEL_KEEP: /* debug: keep first story model */
         if (st.step == 0) {
             int idx = model_cats[1].first;
             for (int i = idx; i < idx + model_cats[1].count; i++)

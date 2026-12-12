@@ -1,7 +1,4 @@
-/* The Animations menu's Quick lists (PS5 0x161140: {u32 anim dictionary,
- * u8 list, char *label}; list 0 Dances, 1 Strip club, 2 Sexy, 3 Gestures,
- * 4 Fun), in the PS5's order. Generated from the PS5 menu; each played as
- * the PS5's sync_00148d00(dict, 0, 0). */
+/* Quick animation presets: list 0 Dances, 1 Strip club, 2 Sexy, 3 Gestures, 4 Fun. */
 static const struct { uint32_t dict; uint8_t list; const char *label; } anim_quick[] = {
     {0xfede5fb8u, 0, "Techno (male)"},
     {0x2cebb2a8u, 0, "Hip hop (male)"},

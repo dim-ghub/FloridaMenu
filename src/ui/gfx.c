@@ -3,19 +3,15 @@
 #include "core/game.h"
 #include "core/log.h"
 
-/* PS5 addresses: the menu's names for these (from the original PS5 menu). */
-typedef uint8_t (*get_variable_fn)(void *root, gfx_value *out, const char *path);                 /* 0x91df110 */
+typedef uint8_t (*get_variable_fn)(void *root, gfx_value *out, const char *path);
 typedef void (*create_object_fn)(void *root, gfx_value *out, const char *cls, const gfx_value *args,
-                                 unsigned nargs);                                                     /* 0x214f9b0 */
-typedef uint8_t (*get_member_fn)(void *root, void *data, const char *name, gfx_value *out);         /* 0x2149810 */
-typedef uint8_t (*set_member_fn)(void *root, void *data, const char *name, const gfx_value *v);     /* 0x214c170 */
+                                 unsigned nargs);
+typedef uint8_t (*get_member_fn)(void *root, void *data, const char *name, gfx_value *out);
+typedef uint8_t (*set_member_fn)(void *root, void *data, const char *name, const gfx_value *v);
 typedef uint8_t (*invoke_fn)(void *root, void *data, gfx_value *result, const char *name, const gfx_value *args,
-                             size_t nargs);                                                           /* 0x21516d0 */
-/* Scaleform::GFx::Value::ObjectInterface::ObjectRelease(Value *val, void *data).
- * Managed GFx::Values are linked into MovieImpl's intrusive doubly-linked list
- * via val->link[0..1]; every stack-allocated managed Value MUST be released
- * before its stack frame returns, or Scaleform will later unlink/link through
- * the stale stack address and corrupt worker thread stacks. */
+                             size_t nargs);
+/* Managed GFx::Values sit in MovieImpl's intrusive list via link[0..1]; stack
+ * values must be released before return or Scaleform unlinks stale stack memory. */
 #define RVA_OBJECT_RELEASE 0x00eaec00u
 typedef void (*object_release_fn)(gfx_value *val, void *data);
 static const uint8_t object_release_head[14] = {

@@ -1,42 +1,26 @@
-/* Part of features.c, compiled only through it: Paint, Random style, Stance & wheels, Customize, Remove tracker. */
-/* ---- Vehicle parts: Paint 0x2a, Random style 0x5a, Stance & wheels 0x6e ----
- * VI customises a car with parts: the vehicle's part record (PS5 game_a9cb50
- * on the u32 at entity +0x9c; Xbox 0x4e68150, byte-identical) keeps the
- * installed parts at +0x304 (count) / +0x308 (array of part entries); an entry
- * has its slot def at +0x10 (slot hash at def +0xc), "valid" at +0x19 and its
- * hash at +0x20 on Xbox (+0x1c on the PS5). The game's part list (PS5
- * 0xd065280 -> Xbox 0xab83eb8) and style list (PS5 0xd065208 -> Xbox
- * 0xa922f18) are {+0x14 count, +0x18 u32 offsets} into the store at 0xab83ec0
- * (PS5 0xea7dac0); a style entry's +0x28 is the model info it belongs to
- * (entity +0x20 -> +0x60), and the record's +0x2e4 is the style last applied.
- * All of it is read off the Xbox code below (vp_code): add part 0x3d1e490 /
- * 0x3d1e9b0, the add-part native's helper 0x4abe000, style apply 0x3815be0,
- * set style 0x3d45450. Parts go on and off through the natives the PS5 menu
- * calls (add 0xf8d9720ab9633c40, remove 0xbaf45734dd937c4e, style
- * 0x6641a3e95c5a9bcf); paint colours come from native 0xcc9674c536710c5c
- * instead of the PS5's own walk of the colour list (FUN_0013ecca /
- * FUN_0013f1f0). */
+/* Vehicle part record (entity +0x9c -> 0x4e68150): installed parts at +0x304/+0x308,
+ * last style at +0x2e4; entries have def +0x10 (slot +0xc), valid +0x19, hash +0x20. */
 static const struct {
     uint32_t rva;
     uint8_t n, b[28];
 } vp_code[] = {
     {0xd35050, 6, {0x56, 0x48, 0x83, 0xec, 0x20, 0xe8}},
     {0x4e68150, 14, {0x89, 0xc8, 0x25, 0x00, 0x00, 0x3e, 0x00, 0x3d, 0x00, 0x00, 0x04, 0x00, 0x75, 0x3a}},
-    /* the add-part native's helper: ref -> 0xd35050, entity +0x9c -> 0x4e68150 */
+    /* part record lookup */
     {0x4abe022, 21, {0xe8, 0x29, 0x70, 0x27, 0xfc, 0x48, 0x85, 0xc0, 0x74, 0x1a, 0x8b, 0x88, 0x9c, 0x00, 0x00, 0x00, 0xe8,
                      0x19, 0xa1, 0x3a, 0x00}},
-    /* installed parts: an array of entry pointers, hash at +0x20 */
+    /* installed parts */
     {0x3d1e9b0, 25, {0x85, 0xc9, 0x74, 0x27, 0x89, 0xc8, 0x45, 0x31, 0xc9, 0x48, 0x8d, 0x0c, 0xc5, 0xf8, 0xff, 0xff, 0xff,
                      0x4a, 0x8b, 0x04, 0x0a, 0x44, 0x39, 0x40, 0x20}},
     {0x3d1e580, 16, {0x8b, 0x89, 0x04, 0x03, 0x00, 0x00, 0x44, 0x89, 0xcd, 0x48, 0x8b, 0x96, 0x08, 0x03, 0x00, 0x00}},
     {0x3d1e716, 7, {0x48, 0x8b, 0x46, 0x10, 0x8b, 0x48, 0x0c}},
-    /* the part list (0xab83eb8), its count / offsets and the store (0xab83ec0) */
+    /* part list & store */
     {0x3d1e492, 7, {0x48, 0x8b, 0x05, 0x1f, 0x5a, 0xe6, 0x06}},
     {0x3d1e4bb, 21, {0x44, 0x8b, 0x40, 0x14, 0x4d, 0x85, 0xc0, 0x0f, 0x84, 0x94, 0x00, 0x00, 0x00, 0x4c, 0x8b, 0x48, 0x18,
                      0x4c, 0x8b, 0x15, 0xed}},
     {0x3d1e4e9, 3, {0x39, 0x56, 0x20}},
     {0x3d1e546, 4, {0x80, 0x78, 0x19, 0x01}},
-    /* the style list (0xa922f18): hash +0x20, valid +0x19, model info +0x28 */
+    /* style list */
     {0x3815bf0, 7, {0x48, 0x8b, 0x2d, 0x21, 0xd3, 0x10, 0x07}},
     {0x3815c1f, 27, {0x8b, 0x45, 0x14, 0x48, 0x85, 0xc0, 0x0f, 0x84, 0xa4, 0x00, 0x00, 0x00, 0x48, 0x8b, 0x4d, 0x18, 0x4c,
                      0x8b, 0x25, 0x8a, 0xe2, 0x36, 0x07, 0x48, 0xc1, 0xe0, 0x02}},
@@ -48,9 +32,8 @@ static const struct {
 #define VP_PART_LIST 0xab83eb8
 #define VP_STYLE_LIST 0xa922f18
 #define VP_STORE 0xab83ec0
-#define VP_BODY 0xfdb508cbu /* PS5 0x18a6d0[0]: the body paint slot */
-/* paint colour slots (PS5 0x18a6d0 / 0x18a790), finish slots (0x18a6e4) and
- * the finish parts for Gloss .. Chrome (0x18a6f0, 7 x 3) */
+#define VP_BODY 0xfdb508cbu /* body paint slot */
+/* Paint colour slots, finish slots, and finish parts (Gloss..Chrome). */
 static const uint32_t vp_col_slot[2][5] = {{0xfdb508cb, 0x96853611, 0x5a3d8325, 0xe2a9482f, 0xca4430c4},
                                            {0xace68306, 0x7f520968, 0x05271c29, 0x68dbe4f2, 0x69d2023b}};
 static const uint32_t vp_fin_slot[3] = {0xc22b0bd3, 0x1fd596cb, 0xdd9e4400};
@@ -58,13 +41,9 @@ static const uint32_t vp_fin_part[7][3] = {{0xfb76ceb1, 0x6fdfbf3f, 0xf33fd98e},
                                            {0x630af3e6, 0xf36e3644, 0xfe2c6d59}, {0xe3f888f4, 0xcdc6cd1e, 0x2cc959a4},
                                            {0x3ec79964, 0x3afa0810, 0x19a3fa89}, {0xb9fdd85a, 0x9edc4db3, 0x14be0963},
                                            {0xd7d4faba, 0xe82e4e98, 0x147395c8}};
-/* the Colour slider's gradient (0x18b7a0, FUN_00145a91): 7 steps of 20 */
+/* Colour slider gradient: 7 segments of 20 steps. */
 static const uint32_t vp_grad[8] = {0xffffff, 0xff0000, 0xffff00, 0x00ff00, 0x00ffff, 0x0000ff, 0xff00ff, 0x000000};
-/* Stance (menu_00100000.c ~8895 / ~9845): the 20 values' part slots
- * (0x198c50), the six groups (0x198d20) with their largest lowering /
- * raising part (0x198d0f / 0x198d15), the tints (0x198ca0). Values 0..17
- * are the page's sliders in order, 18 the headlight and 19 the tail light
- * tint (the page lists the tail light first). */
+/* Stance slots: 0..17 sliders, 18 headlight tint, 19 tail light tint. */
 static const uint32_t vp_stn_slot[20] = {0xe6de018f, 0x5dabd1fe, 0xd2ba6a19, 0x22102152, 0xf75a745a, 0x96c92330, 0x2709d15c,
                                          0x45331854, 0x7c20a488, 0x39d5e253, 0xc603838c, 0x8cbb1281, 0x70cc453c, 0x011a656d,
                                          0xf58f0e57, 0xaff34718, 0x5b3d6626, 0x3e67c803, 0x1ead7c99, 0x95786aeb};
@@ -79,9 +58,9 @@ static const char *const vp_stn_label[20] = {
     "Headlight tint (?)", "Tail light tint (?)"};
 
 #define VP_PAINT_MAX 4096
-#define VP_DEBOUNCE_MS 270 /* the PS5 waits 8 frames after the last change */
+#define VP_DEBOUNCE_MS 270 /* ~8 frames */
 static struct {
-    int ok; /* 0 not checked, 1 code matched, -1 not */
+    int ok; /* 0 unchecked, 1 ok, -1 mismatch */
     int col, fin, rb, rbspd, rand, reset, stn[20];
     int col_last, fin_last;
     ULONGLONG col_at, fin_at;
@@ -95,7 +74,7 @@ static struct {
     uint32_t rb_saved;
     nat_ref last_made;
     ULONGLONG style_at;
-    uint32_t style_set; /* the last random style put on, for the self-test */
+    uint32_t style_set;
     int stn_last[20];
     ULONGLONG stn_at[20];
     nat_ref stn_veh[20];
@@ -129,7 +108,6 @@ static uintptr_t vp_record(nat_ref v) {
     return (uintptr_t)((uint8_t * (*)(uint32_t))(void *)(g_image_base + 0x4e68150))(idx);
 }
 
-/* The part installed in a slot (PS5 FUN_0013eb50 / FUN_00146237), 0 if none. */
 static uint32_t vp_installed(nat_ref v, uint32_t slot) {
     uintptr_t rec = vp_record(v), arr = 0, p[64];
     uint32_t n = 0;
@@ -148,8 +126,7 @@ static uint32_t vp_installed(nat_ref v, uint32_t slot) {
     return 0;
 }
 
-/* A game list {+0x14 count, +0x18 u32 offsets} into the store: the offsets
- * (malloc'd, caller frees) and the store base. */
+/* Read a store-backed offset list (caller frees returned array). */
 static uint32_t *vp_list(uint32_t rva, uint32_t *count, uintptr_t *store) {
     uintptr_t l = 0, offs = 0;
     uint32_t n = 0;
@@ -171,8 +148,7 @@ static int vp_colour(uint32_t part, uint32_t *rgb) {
     return 1;
 }
 
-/* The paint parts of the ten colour slots, in the part list's order, with
- * their colour (what FUN_0013eba2 + FUN_0013ecca walk each time on the PS5). */
+/* Cache all paint parts across the colour slots with their RGB values. */
 static int vp_paints(void) {
     uint32_t n;
     uintptr_t store;
@@ -211,7 +187,6 @@ static void vp_part(enum nat_id id, nat_ref v, uint32_t part) {
     nat_call(id, a, 3, NULL);
 }
 
-/* FUN_0013ed70: the paint in colour slot k nearest to r, g, b. */
 static uint32_t vp_nearest(int k, int r, int g, int b) {
     uint32_t best = 0, bd = 0xffffffffu;
     for (int i = 0; i < vp.npaint; i++) {
@@ -224,8 +199,7 @@ static uint32_t vp_nearest(int k, int r, int g, int b) {
     return best;
 }
 
-/* FUN_0013ee35: put the paint on, then the same colour in the other slots
- * lo..hi of both tables (the PS5 matches the colour id; the colour's RGB here). */
+/* Apply part and matching-RGB paints to colour slots lo..hi. */
 static void vp_paint_apply(nat_ref v, uint32_t part, int lo, int hi) {
     uint32_t rgb = 0;
     int have = 0;
@@ -250,8 +224,7 @@ static uint32_t vp_rand(uint32_t n) {
     return n ? vp.rng % n : 0;
 }
 
-/* The styles of a vehicle's model (FUN_0013e8ff with param_4 set): the style
- * list's entries whose +0x28 is the vehicle's model info. */
+/* Collect style hashes matching vehicle v's model info (+0x28). */
 static int vp_styles(nat_ref v, uint32_t *out, int max) {
     uintptr_t e = vp_entity(v), a = 0, mi = 0, store;
     uint32_t n;
@@ -269,8 +242,6 @@ static int vp_styles(nat_ref v, uint32_t *out, int max) {
     return k;
 }
 
-/* Random style (FUN_0013e4d1 mode 0, 5 frames after a spawn): one of the
- * model's styles at random, through native 0x6641a3e95c5a9bcf. */
 static uint32_t vp_random_style(nat_ref v) {
     uint32_t st[256];
     int n = vp_styles(v, st, 256);
@@ -280,7 +251,6 @@ static uint32_t vp_random_style(nat_ref v) {
     return h;
 }
 
-/* The style the record says was applied last (+0x2e4, written by 0x3d45450). */
 static uint32_t vp_style_of(nat_ref v) {
     uintptr_t rec = vp_record(v);
     uint32_t h = 0;
@@ -288,8 +258,7 @@ static uint32_t vp_style_of(nat_ref v) {
     return h;
 }
 
-/* Rainbow (menu_main.c ~8436-8530): the body paints with some colour
- * (max - min > 59), by hue. */
+/* Build hue-sorted list of saturated body paints (chroma > 0x3b). */
 static void vp_rainbow_list(void) {
     int hue[256];
     vp.rb_n = 0;
@@ -312,8 +281,7 @@ static void vp_rainbow_list(void) {
     }
 }
 
-/* Stance value i (0..19) at value val: the part's name, "" for stock, NULL
- * when the PS5 has no part for it (it then does nothing). */
+/* Build stance part name for slot i and val ("" = stock, NULL = out of range). */
 static const char *vp_stance_name(int i, int val, char *buf, size_t n) {
     if (!val) return "";
     if (i >= 18) {
@@ -358,10 +326,9 @@ static void cu_tick(nat_ref ped, ULONGLONG now);
 static void cu_init(void);
 static void vp_tick(nat_ref ped) {
     ULONGLONG now = GetTickCount64();
-    cu_tick(ped, now); /* Customize, Max out nearby, Spawn customized */
+    cu_tick(ped, now);
     if (vp.col < 0) return;
-    /* Colour and Finish apply 8 frames after the last change; the first
-     * reading only takes the value (menu_main.c ~8395 / ~8655). */
+    /* Debounce Colour/Finish changes; seed initial values without applying. */
     int c = menu_get(PG_PAINT, vp.col), f = menu_get(PG_PAINT, vp.fin);
     if (vp.col_last < 0) vp.col_last = c;
     if (vp.fin_last < 0) vp.fin_last = f;
@@ -393,8 +360,6 @@ static void vp_tick(nat_ref ped) {
             }
         }
     }
-    /* Rainbow: on remembers the body paint, steps through the list every
-     * 72 - 6 x speed frames, off puts the remembered paint back. */
     int rb = menu_get(PG_PAINT, vp.rb);
     if (rb && !vp.rb_on) {
         vp.rb_veh = my_vehicle(ped);
@@ -411,11 +376,9 @@ static void vp_tick(nat_ref ped) {
         nat_ref v = my_vehicle(ped);
         if (v.a) vp.rb_i = (vp.rb_i + 1) % vp.rb_n, vp_paint_apply(v, vp.rb_part[vp.rb_i], 0, 2);
     }
-    /* Random style 5 frames after a spawn (menu_main.c ~2395, ~2214). */
     if (!same(vs.made, vp.last_made)) {
         vp.last_made = vs.made;
-        /* PS5: DAT_001bbe20 set on every spawn, 0 with the row off (a style
-         * still pending for the car before isn't put on this one) */
+        /* Always overwrite/clear pending timer on a new spawn so an older spawn doesn't leak. */
         vp.style_at = vs.made.a && vp.rand >= 0 && menu_get(PG_SPAWN_OPT, vp.rand) ? now + 170 : 0;
     }
     if (vp.style_at && now >= vp.style_at) {
@@ -430,7 +393,6 @@ static void vp_tick(nat_ref ped) {
 }
 
 static void vp_event(const menu_event *e) {
-    /* Reset to stock (PS5 menu_0014bad2.c ~2899): all 20 stance values to 0. */
     if (e->page == PG_STANCE && e->row == vp.reset)
         for (int i = 0; i < 20; i++)
             if (vp.stn[i] >= 0) menu_set(PG_STANCE, vp.stn[i], 0);
@@ -451,24 +413,8 @@ static void vp_init(void) {
     cu_init();
 }
 
-/* ---- Customize 0x28 / 0x2b / 0x29, All parts (modded), Spawn customized,
- * Max out nearby cars (chrome) ----
- * A car's parts per slot come from its kit and its model's styles (PS5
- * FUN_0013e8ff / FUN_0013ef5a). On Xbox, read off the code in cu_code:
- *  - kit list 0xa922f20 (PS5 0xe0ecdd8; 0x3816646): entry hash +0x20 = the
- *    record's kit hash +0x2e0 (0x3816656 / 0x381669d), def at +0x10, the
- *    def's u32 part-hash array {+0x2c count, +0x30 ptr} (0x32ec830..;
- *    PS5 +0x28 / +0x30);
- *  - style def's array {+0x24 count, +0x28 ptr}: 0x3744e0 returns def +0x20
- *    and 0x1698260 reads +4 count / +8 ptr from it (PS5 +0x20 / +0x28);
- *  - a part entry's wheel-type array (FUN_0013ec6a): u32s at +0x50 from the
- *    byte at +0x71 (0x4e68350); its count is taken at +0x4c, as every Xbox
- *    {cap, count, ptr} pair sits 4 past the PS5's count (not read by code
- *    seen here).
- * Slots, categories (PS5 0x18a350 / 0x16f090) and part names (loader
- * data.bin table 9) are in part_data.h. The rims filter page 0x2c (Street /
- * Muscle / Off-Road / Retro, part def +0x40 flags) isn't ported: rims slots
- * open the unfiltered list. */
+/* Customize / Max out / Spawn customized: kit hash at record +0x2e0 (kit parts at def +0x2c/+0x30),
+ * style parts at def +0x24/+0x28, wheel-type array at part +0x4c/+0x50 from index +0x71. */
 #include "data/part_data.h"
 #define PG_CUSTOMIZE 0x28
 #define PG_CUST_PARTS 0x29
@@ -493,15 +439,13 @@ static const struct {
     {0x1698297, 4, {0x8b, 0x48, 0x04, 0x48}},
     {0x16982b8, 4, {0x4c, 0x8b, 0x70, 0x08}},
     {0x4e68350, 12, {0x0f, 0xb6, 0x47, 0x71, 0x48, 0xc1, 0xe0, 0x02, 0x48, 0x03, 0x47, 0x50}},
-    /* the part queue's flush (0x51d6b50) reads the record's pending list
-     * +0x288; per part (0x31a5d0) its mount index +0x6c (u16), tested in the
-     * record's bitset +0x3d0 (0x55c6180, index <= 0x41f): the vcust test */
+    /* part queue flush & mount bitset (used by vcust self-test) */
     {0x51d6b69, 7, {0x4c, 0x8b, 0xa1, 0x88, 0x02, 0x00, 0x00}},
     {0x31a5e3, 5, {0x41, 0x0f, 0xb7, 0x50, 0x6c}},
     {0x55c6180, 6, {0x81, 0xfa, 0x1f, 0x04, 0x00, 0x00}},
     {0x55c618d, 7, {0x8b, 0x84, 0x81, 0xd0, 0x03, 0x00, 0x00}},
 };
-/* Max out nearby: the performance slots and parts it also fits (PS5 0x1704f0 / 0x170380) */
+/* Performance slots/parts fitted by Max out. */
 static const uint32_t cu_perf_slot[4] = {0x3a25339a, 0xda2aa669, 0x03bc4fb4, 0xcf237743};
 static const uint32_t cu_perf_part[4] = {0xe9c70ed1, 0x03b0dbd7, 0x20d4dd0a, 0x587b20f4};
 
@@ -511,17 +455,16 @@ typedef struct vp_pent {
 } vp_pent;
 static struct {
     int ok;
-    vp_pent *e;      /* the part list, in its order */
-    uint32_t *byh;   /* indexes into e sorted by hash */
+    vp_pent *e;
+    uint32_t *byh; /* indexes into e sorted by hash */
     uint32_t n;
     uintptr_t store;
-    int allparts, maxnb, cust; /* rows */
-    int mode;                  /* PS5 DAT_001bc368 */
+    int allparts, maxnb, cust;
+    int mode; /* 0 random, 1 kit last, 2 empty slots only */
     uint32_t pick[VP_SLOTS], cnt[VP_SLOTS];
-    uint32_t before[VP_SLOTS]; /* what each picked slot held before (vcust) */
+    uint32_t before[VP_SLOTS];
     uint32_t list[VP_LIST_MAX];
     int nlist;
-    /* 0x28 / 0x2b */
     volatile LONG slots_ready;
     uint8_t slot_idx[VP_SLOTS];
     int nslots;
@@ -530,17 +473,14 @@ static struct {
     int cat_of_row[VP_CATS + 1], ncat_rows;
     const char *slot_rows[VP_SLOTS];
     int slot_of_row[VP_SLOTS], nslot_rows;
-    /* 0x29 */
     volatile LONG parts_for;
     uint32_t part[VP_LIST_MAX];
     int nparts;
     char pname[VP_LIST_MAX][48];
     const char *pptr[VP_LIST_MAX];
     int last_page;
-    /* Max out nearby */
     nat_ref nb[32];
     int nnb, nbdone, nb_on;
-    /* Spawn customized */
     nat_ref last_made;
     ULONGLONG cust_at;
     int cust_added, cust_picked, cust_fitted;
@@ -564,7 +504,6 @@ static int cu_cmp(const void *a, const void *b) {
     return x < y ? -1 : x > y;
 }
 
-/* The part list read once (again when its count changes): hash, slot, valid. */
 static int vp_cache(void) {
     uint32_t n;
     uintptr_t store;
@@ -600,7 +539,6 @@ static int vp_cache(void) {
     return 1;
 }
 
-/* FUN_0013f142: the part entry with this hash */
 static const vp_pent *vp_lookup(uint32_t h) {
     int lo = 0, hi = (int)cu.n - 1;
     while (lo <= hi) {
@@ -613,7 +551,7 @@ static const vp_pent *vp_lookup(uint32_t h) {
     return NULL;
 }
 
-/* FUN_0013ec6a: how many of the part's wheel-type values are 0x10 */
+/* Count wheel-type entries equal to 0x10. */
 static int vp_wheel_type(const vp_pent *p) {
     uint8_t b[0x78];
     if (!p || !mem_read(cu.store + p->off, b, sizeof b)) return 0;
@@ -627,16 +565,8 @@ static int vp_wheel_type(const vp_pent *p) {
     return k;
 }
 
-/* A "pack" part (vcust test). ADD_VEHICLE_PART (0x3d1e560, pulling in
- * required parts) builds its list with 0x3812a30; that first asks the part's
- * extensions (0x4e682e0) for one of type 0x1b (iterator 0x55bdc10, class
- * 0xde1abc9): if there is one, it recurses into that extension's u32 part
- * hashes (object +0x14 count / +0x18 ptr: 0x32eb440 = obj + 0x10, then +4 /
- * +8) and returns WITHOUT adding the part itself, so a pack never sits in
- * its own slot; its members go on. Extensions: bitset +0x58 by type, types
- * u32 [+0x50] from index byte +0x71, pointers [+0x30] from byte +0x70, count
- * +0x2c minus byte +0x70; the object is [ext + 0x10] (0x4e683c9). Returns the
- * member count (hashes in out), -1 if not a pack or the code differs. */
+/* Extract member hashes of a pack part (extension type 0x1b; packs install their
+ * members instead of themselves). Returns member count, or -1 if not a pack. */
 static int vp_pack_members(const vp_pent *p, uint32_t *out, int max) {
     static const struct {
         uint32_t rva;
@@ -686,9 +616,7 @@ static int cu_in_list(uint32_t h) {
     return 0;
 }
 
-/* FUN_0013ef5a: a kit's or style's u32 part array. With buf, one part per
- * slot 12..0x6e into cu.pick (mode 0 at random, 1 the last, 2 only an empty
- * slot); without, the parts of `slot` (any when 0) added once to cu.list. */
+/* Scan a part array: buf=1 picks one per slot (mode 0 random, 1 last, 2 empty only); buf=0 appends to cu.list. */
 static void cu_parts_of(uintptr_t arr, uint32_t n, uint32_t slot, int buf) {
     static uint32_t h[0x1000];
     if (!arr || n >= 0x1000 || !n || !mem_read(arr, h, 4ull * n)) return;
@@ -709,8 +637,7 @@ static void cu_parts_of(uintptr_t arr, uint32_t n, uint32_t slot, int buf) {
     }
 }
 
-/* FUN_0013e8ff: the kit's parts (unless styles_only), then each style of the
- * model's (with styles_only and no buf, the styles themselves). */
+/* Collect parts from the vehicle's kit and model styles (or style hashes if styles_only). */
 static int cu_collect(nat_ref v, uint32_t slot, int styles_only, int buf) {
     uintptr_t e = vp_entity(v), rec = vp_record(v), a = 0, mi = 0, store, def;
     uint32_t n, kit = 0;
@@ -753,10 +680,7 @@ static int cu_collect(nat_ref v, uint32_t slot, int styles_only, int buf) {
     return cu.nlist;
 }
 
-/* FUN_0013e4d1 modes 1 (Spawn customized: a random part per slot, random
- * body paint) and 2 (Max out: the kit's last part, else the first style's,
- * silver-white body, Chrome finish). Returns the parts put on, -1 if the car
- * can't be read. */
+/* mode 1: random parts + paint; mode 2: max out (last kit/first style part, chrome + perf). */
 static int vp_customize(nat_ref v, int mode) {
     if (!vp_record(v) || !vp_cache()) return -1;
     memset(cu.pick, 0, sizeof cu.pick), memset(cu.cnt, 0, sizeof cu.cnt), memset(cu.before, 0, sizeof cu.before);
@@ -766,7 +690,7 @@ static int vp_customize(nat_ref v, int mode) {
     cu.mode = mode == 2;
     cu_collect(v, 0, 0, 1);
     cu.mode = 0;
-    /* rims: one that fits like the fitted one (same wheel type) */
+    /* Pick rims matching the current wheel type. */
     uint32_t ih = vp_installed(v, VP_RIMS);
     if (ih) {
         int t = vp_wheel_type(vp_lookup(ih)), c = 0;
@@ -779,14 +703,7 @@ static int vp_customize(nat_ref v, int mode) {
     }
     int added = 0;
     cu.cust_picked = 0;
-    /* Max out: Chrome and the performance parts are queued first. A part
-     * add only queues it (record +0x288, 0x3d1e560); the flush (0x51d6b50 ->
-     * 0x31a5d0) drops a part whose slot already holds one by then, so of two
-     * parts queued for a slot in one frame the first wins. In the PS5 order
-     * (kit and style parts, paint, Chrome, then the caller's performance
-     * parts) the kit's own Induction / Brakes / Transmission / Boost part
-     * won (run9: performance 2/4), and Chrome lost too (0/3: likely to
-     * finish parts the paint pulls in, 0x3812a30). */
+    /* Queue Chrome and perf parts first: when two parts queue for a slot in one frame, the first wins. */
     uint32_t fs[7], fp[7];
     int nf = 0;
     if (mode == 2) {
@@ -805,7 +722,7 @@ static int vp_customize(nat_ref v, int mode) {
         cu.cust_picked++;
         int taken = 0;
         for (int i = 0; i < nf; i++) taken |= fs[i] == vp_slots[k].hash;
-        if (taken) continue; /* its Chrome / performance part is queued */
+        if (taken) continue; /* already queued above */
         uint32_t cur = vp_installed(v, vp_slots[k].hash);
         cu.before[k] = cur;
         if (cur == cu.pick[k]) continue;
@@ -825,14 +742,11 @@ static int vp_customize(nat_ref v, int mode) {
     return added;
 }
 
-/* ui_rims_00153b2c / FUN_00153b00: a slot's or category's name */
 static void cu_name(uint32_t text, const char *fallback, char *out, size_t n) {
     const char *t = text ? text_label(text) : NULL;
     _snprintf_s(out, n, _TRUNCATE, "%s", t && t[0] ? t : fallback);
 }
 
-/* FUN_00145afd: the slots the car has a choice in (all with All parts),
- * then the category rows of 0x28. */
 static void cu_read_slots(nat_ref ped) {
     nat_ref v = my_vehicle(ped);
     cu.nslots = 0;
@@ -869,7 +783,7 @@ static void cu_read_slots(nat_ref ped) {
     InterlockedExchange(&cu.slots_ready, 1);
 }
 
-/* FUN_00145c4c: slot k's parts (k -1: the model's styles) and their names. */
+/* Populate parts for slot k (k == -1 for model styles). */
 static void cu_read_parts(nat_ref ped, int k) {
     nat_ref v = my_vehicle(ped);
     cu.nparts = 0;
@@ -966,12 +880,10 @@ static int fill_cust_parts(int arg, const char **title, const char *const **labe
     return 1;
 }
 
-/* A part picked on 0x29 (menu_main.c ~8590): a style through its native,
- * a part in place of the slot's fitted one. Max out nearby starts its run. */
 static void cu_pick(nat_ref ped, int k, int i, char *note, size_t n);
 static void cu_event(nat_ref ped, const menu_event *e, char *note, size_t n) {
     if (e->page == PG_VEHICLE && e->row == cu.maxnb && cu.maxnb >= 0) {
-        /* menu_main.c ~8995: cars and bikes within 60 m (2D), at most 32 */
+        /* Cars and bikes within 60 m (2D), up to 32. */
         nat_ref list[64], mine = my_vehicle(ped);
         int k = nearby(ped, 1, list, 64), have_mine = 0;
         vec3 me = coords_of(ped);
@@ -1014,7 +926,6 @@ static void cu_pick(nat_ref ped, int k, int i, char *note, size_t n) {
 }
 
 static void cu_tick(nat_ref ped, ULONGLONG now) {
-    /* the lists are read when their page opens (PS5 DAT_001cef94) */
     int pg = menu_current_page();
     if (pg != cu.last_page) {
         int from = cu.last_page;
@@ -1030,7 +941,7 @@ static void cu_tick(nat_ref ped, ULONGLONG now) {
             menu_refill(PG_CUST_PARTS);
         }
     }
-    /* Max out nearby: one car a frame (menu_00100000.c ~9040) */
+    /* Max out nearby: one vehicle per frame. */
     if (cu.nb_on) {
         if (cu.nnb == 0) {
             char m[48];
@@ -1040,19 +951,13 @@ static void cu_tick(nat_ref ped, ULONGLONG now) {
             log_printf("max out nearby: %d cars", cu.nbdone);
         } else {
             nat_ref c = cu.nb[--cu.nnb];
-            /* the performance parts (PS5: here, after FUN_0013e4d1) are
-             * queued by vp_customize mode 2, ahead of the kit's */
             if (exists(c) && vp_customize(c, 2) >= 0) cu.nbdone++;
         }
     }
-    /* Spawn customized: 5 frames after a spawn, 90 with Random style on
-     * (menu_main.c ~2398) */
+    /* Delay 170 ms after spawn (3 s if Random style is also on). */
     if (!same(vs.made, cu.last_made)) {
         cu.last_made = vs.made;
-        /* PS5 (menu_main.c ~2398): DAT_001bbe40 set on every spawn, 0 with
-         * the row off. Kept only when on, run12's vcustomize car got the
-         * customize still pending for vcust's car (Spawn customized was off
-         * again by then): 25 parts queued over the part it picked. */
+        /* Always clear pending timer on a new spawn when the option is off. */
         cu.cust_at = vs.made.a && cu.cust >= 0 && menu_get(PG_SPAWN_OPT, cu.cust)
                          ? now + (vp.rand >= 0 && menu_get(PG_SPAWN_OPT, vp.rand) ? 3000 : 170)
                          : 0;
@@ -1080,12 +985,7 @@ static void cu_init(void) {
     menu_set_fill(PG_CUST_PARTS, fill_cust_parts);
 }
 
-/* ---- Vehicle > Remove tracker (no police), on by default ----
- * PS5 menu_main.c ~9601: every 15 frames (frame % 15 == 7), in a vehicle,
- * FUN_00146136 looks up the part fitted in slot 0x8c570222 (the tracker,
- * FUN_00146237: model record +0x304 count, +0x308 parts) and, with the row
- * on, removes it with _0xBAF45734DD937C4E (vehicle, part). Here: vp_installed
- * (same record walk, checks vp_code_ok) and VI_REMOVE_TRACKER. */
+/* Remove vehicle tracker part (slot 0x8c570222) every 15 frames. */
 static void notracker_tick(nat_ref ped) {
     static int logged;
     if (ticks % 15 != 7 || r.v_notracker < 0 || !menu_get(PG_VEHICLE, r.v_notracker)) return;

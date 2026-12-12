@@ -14,8 +14,7 @@ void log_open(const wchar_t *dll_dir) {
     wchar_t path[MAX_PATH];
     wcsncpy_s(g_dir, MAX_PATH, dll_dir, _TRUNCATE);
     _snwprintf_s(path, MAX_PATH, _TRUNCATE, L"%sleonida.log", dll_dir);
-    /* Real play (not a test run, which sets LEONIDA_SETTINGS=0) keeps the
-     * last five logs, leonida.1.log newest, for looking into crashes. */
+    /* Rotate last 5 logs in normal play; skipped when LEONIDA_SETTINGS=0 (tests). */
     char env[8] = "";
     GetEnvironmentVariableA("LEONIDA_SETTINGS", env, sizeof env);
     if (strcmp(env, "0") != 0) {

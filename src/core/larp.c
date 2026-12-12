@@ -1,22 +1,4 @@
-/* Running under larp (https://git.larpcity.xyz/larpcity/larp), which has no mod API of its own.
- *
- * larp loads every DLL in its mods folder with LoadLibrary before it maps
- * the title, and calls nothing in them. So this file does what VIctory did
- * for us:
- *
- * - Finding the title: the title's path is larp's command line argument
- *   after "run". Its PE header on disk gives the image size and timestamp,
- *   and a scan of the process's memory finds the mapped copy with the same
- *   header. The menu starts (victory_mod_init) a few seconds after that, once
- *   larp has finished mapping and the title is running its boot.
- *
- * - Input: larp reads the keyboard with GetAsyncKeyState and pads with
- *   XInputGetState, both imported by larp.exe. Those two imports are
- *   redirected here. A thread reads the real keys and pads every 4 ms and
- *   runs them through victory_mod_input (input.c) as VIctory did; what larp
- *   then reads is that result: nothing while the menu is open, the menu's
- *   injected presses, the left stick held still for No clip.
- */
+/* Mod bootstrap and input hooking under larp (which lacks VIctory's mod API). */
 #include <windows.h>
 #include <stdint.h>
 #include <string.h>
@@ -42,7 +24,6 @@ typedef struct {
 typedef DWORD(WINAPI *xi_get_fn)(DWORD, xi_state *);
 typedef SHORT(WINAPI *gaks_fn)(int);
 
-/* VIctory's pad, as input.c takes it. */
 typedef struct mod_pad {
     uint32_t buttons;
     float left_trigger, right_trigger;
@@ -61,17 +42,17 @@ static uintptr_t g_title_base;
 static gaks_fn real_gaks;
 static xi_get_fn real_xi;
 
-/* The latest result of victory_mod_input, for the hooks. */
+/* Guarded by g_lock. */
 static SRWLOCK g_lock = SRWLOCK_INIT;
 static uint32_t g_swallow;
 static int g_hold_keys;
 static xi_state g_pad_out[SLOTS];
-static int g_pad_synth[SLOTS]; /* slot not connected, but a press is injected on it */
+static int g_pad_synth[SLOTS]; /* synthetic pad active on disconnected slot */
 static uint8_t g_file_keys[256];   /* held by LEONIDA_KEYS_FILE (headless tests) */
 
-void larp_victory_called(void) { InterlockedExchange(&g_under_victory, 1); }
-
-/* ---- button and stick conversions between XInput and VIctory's pad ---- */
+void larp_victory_called(void) {
+    if (!g_started) InterlockedExchange(&g_under_victory, 1);
+}
 
 static const struct { WORD xi; uint32_t v; } k_buttons[] = {
     {0x0001, 0x40},   /* up */
@@ -118,9 +99,7 @@ static void to_xi(const mod_pad *p, xi_gamepad *g) {
     g->sThumbRX = stick_out(p->right_x), g->sThumbRY = stick_out(p->right_y);
 }
 
-/* ---- the hooks larp.exe's imports go to ---- */
-
-/* Keys No clip steers with: they stay with the menu while it holds the player. */
+/* Movement keys swallowed while no-clip holds the player. */
 static int move_key(int vk) {
     switch (vk) {
     case 'W': case 'A': case 'S': case 'D': case 'Q': case 'E':
@@ -155,7 +134,7 @@ static DWORD WINAPI hook_xi(DWORD slot, xi_state *state) {
     if (r == ERROR_SUCCESS) {
         DWORD packet = state->dwPacketNumber;
         state->Gamepad = g_pad_out[slot].Gamepad;
-        state->dwPacketNumber = packet + 1; /* changes every read: the edit may differ */
+        state->dwPacketNumber = packet + 1; /* bump packet number so edits are seen */
     } else if (g_pad_synth[slot]) {
         state->Gamepad = g_pad_out[slot].Gamepad;
         state->dwPacketNumber = GetTickCount();
@@ -165,7 +144,6 @@ static DWORD WINAPI hook_xi(DWORD slot, xi_state *state) {
     return r;
 }
 
-/* Points larp.exe's import of `name` from `dll` at `to`; the old target goes to *old. */
 static int hook_import(HMODULE module, const char *dll, const char *name, void *to, void **old) {
     uint8_t *b = (uint8_t *)module;
     IMAGE_NT_HEADERS64 *nt = (IMAGE_NT_HEADERS64 *)(b + ((IMAGE_DOS_HEADER *)b)->e_lfanew);
@@ -190,8 +168,6 @@ static int hook_import(HMODULE module, const char *dll, const char *name, void *
     return 0;
 }
 
-/* ---- the input thread: real keys and pads through victory_mod_input ---- */
-
 static int focused(void) {
     HWND fg = GetForegroundWindow();
     DWORD pid = 0;
@@ -199,9 +175,6 @@ static int focused(void) {
     return pid == GetCurrentProcessId();
 }
 
-/* Headless tests hold keys by naming them in the file LEONIDA_KEYS_FILE
- * names (comma or space separated): Enter Esc Tab Back Space Shift Ctrl Alt
- * Up Down Left Right F1..F12, letters, digits. Held while named. */
 static int key_by_name(const char *n) {
     static const struct { const char *name; int vk; } k[] = {
         {"Enter", VK_RETURN}, {"Return", VK_RETURN}, {"Esc", VK_ESCAPE}, {"Escape", VK_ESCAPE},
@@ -279,25 +252,17 @@ static DWORD WINAPI input_thread(void *arg) {
                 memset(&pads[i], 0, sizeof pads[i]);
             }
         }
-        /* Test runs (LEONIDA_KEYS_FILE set): slot 0 counts as a connected,
-         * idle pad, as VIctory's VICTORY_KEYS pad did, so injected test
-         * presses and triggers reach the menu's pad view. */
+        /* Treat slot 0 as connected in headless tests so injected pad input works. */
         uint32_t mod_connected = connected | (keys_file_mode() ? 1u : 0u);
         uint32_t swallow = victory_mod_input(pads, SLOTS, mod_connected, keys, nkeys);
         AcquireSRWLockExclusive(&g_lock);
         g_swallow = swallow;
-        /* No clip holds the left stick (input.c zeroes it on the pads) and its keys. */
         g_hold_keys = input_holding_move();
         for (int i = 0; i < SLOTS; i++) {
             mod_pad p = pads[i];
             if (swallow & SWALLOW_PADS) memset(&p, 0, sizeof p);
             to_xi(&p, &g_pad_out[i].Gamepad);
-            /* An injected press (menu tests, aimbot fire) on a slot with no pad.
-             * Test runs keep slot 0 connected (idle when nothing is pressed):
-             * larp asks an empty slot about a pad only once a second, and
-             * drops it at the first failed read, so a pad that appears only
-             * while a press lasts loses up to a second of it and comes and
-             * goes with every press. */
+            /* Keep slot 0 synthetic in tests: larp polls empty slots only once/sec and drops on failure. */
             g_pad_synth[i] = i == 0 && !(connected & 1) &&
                              (keys_file_mode() || (!(swallow & SWALLOW_PADS) &&
                                                    (p.buttons || p.left_trigger > 0 || p.right_trigger > 0)));
@@ -307,9 +272,6 @@ static DWORD WINAPI input_thread(void *arg) {
     }
 }
 
-/* ---- finding the title ---- */
-
-/* The title's path: the argument after "run" on larp's command line. */
 static int title_path(wchar_t *out, size_t cap) {
     int argc = 0;
     LPWSTR *argv = CommandLineToArgvW(GetCommandLineW(), &argc);
@@ -324,7 +286,6 @@ static int title_path(wchar_t *out, size_t cap) {
     return ok;
 }
 
-/* Size of image and timestamp from the PE header of the file at `path`. */
 static int file_header(const wchar_t *path, uint32_t *size, uint32_t *stamp) {
     HANDLE f = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, 0, NULL);
     if (f == INVALID_HANDLE_VALUE) return 0;
@@ -342,9 +303,7 @@ static int file_header(const wchar_t *path, uint32_t *size, uint32_t *stamp) {
     return 1;
 }
 
-/* Newer larp first reads the title into a plain buffer (headers there, code not
- * yet placed) before mapping the real image elsewhere. Only the real one has its
- * first code section committed and executable. */
+/* Distinguishes the mapped image from larp's initial raw-file read buffer. */
 static int code_mapped(uintptr_t base, const IMAGE_NT_HEADERS64 *nt) {
     const IMAGE_SECTION_HEADER *sec = IMAGE_FIRST_SECTION(nt);
     for (WORD s = 0; s < nt->FileHeader.NumberOfSections; s++, sec++) {
@@ -357,7 +316,6 @@ static int code_mapped(uintptr_t base, const IMAGE_NT_HEADERS64 *nt) {
     return 0;
 }
 
-/* The mapped copy of that image: a committed region that starts with its header. */
 static uintptr_t find_mapped(uint32_t size, uint32_t stamp) {
     MEMORY_BASIC_INFORMATION mi;
     uintptr_t a = 0x10000;
@@ -384,12 +342,8 @@ static uintptr_t find_mapped(uint32_t size, uint32_t stamp) {
     return 0;
 }
 
-/* Under larp, crates/larp-loader/src/tls.rs redirects every `mov r64, gs:[0x58]`
- * in the title's .text to `call thunk; nop4` (where the thunk does
- * `mov r, gs:[0x58]; lea r, [r + index*8]; ret`) and then overwrites the
- * image's `_tls_index` with 0. Reading `_tls_index` directly therefore returns
- * 0 (larp.exe's own Rust TLS slot!) instead of the title's slot.
- * Recover the real slot from a patched TLS-load thunk when `_tls_index == 0`. */
+/* larp zeroes _tls_index and patches `mov r64, gs:[0x58]` to `call thunk; nop4`
+ * (`mov r, gs:[0x58]; lea r, [r + idx*8]; ret`); recover idx from the thunk. */
 static uint32_t find_redirected_tls_index(uintptr_t base) {
     const uint8_t *b = (const uint8_t *)base;
     const IMAGE_NT_HEADERS64 *nt = (const IMAGE_NT_HEADERS64 *)(b + *(const uint32_t *)(b + 0x3c));
@@ -405,16 +359,24 @@ static uint32_t find_redirected_tls_index(uintptr_t base) {
                 continue;
             int32_t rel;
             memcpy(&rel, code + i + 1, 4);
-            const uint8_t *t = code + i + 5 + rel;
-            /* Thunk: 65 (48|4C) 8B modrm 25 58 00 00 00  (48|4D) 8D modrm [24] disp32 C3 */
-            if (t[0] != 0x65 || (t[1] != 0x48 && t[1] != 0x4c) || t[2] != 0x8b || t[4] != 0x25 || t[5] != 0x58 ||
-                t[6] != 0 || t[7] != 0 || t[8] != 0)
+            uint8_t tk[18];
+            SIZE_T got = 0;
+            if (!ReadProcessMemory(GetCurrentProcess(), code + i + 5 + rel, tk, sizeof tk, &got) || got < 15) continue;
+            /* Thunk: 65 (48|4C) 8B modrm 25 58 00 00 00  (48|4D) 8D modrm [24] disp8/32 C3 */
+            if (tk[0] != 0x65 || (tk[1] != 0x48 && tk[1] != 0x4c) || tk[2] != 0x8b || tk[4] != 0x25 || tk[5] != 0x58 ||
+                tk[6] != 0 || tk[7] != 0 || tk[8] != 0)
                 continue;
-            if ((t[9] != 0x48 && t[9] != 0x4d) || t[10] != 0x8d) continue;
-            size_t disp_off = (t[11] & 7) == 4 ? 13 : 12;
-            if (t[disp_off + 4] != 0xc3) continue;
-            uint32_t disp;
-            memcpy(&disp, t + disp_off, 4);
+            if ((tk[9] != 0x48 && tk[9] != 0x4d) || tk[10] != 0x8d) continue;
+            uint8_t mod = tk[11] >> 6;
+            size_t disp_off = (tk[11] & 7) == 4 ? 13 : 12;
+            uint32_t disp = 0;
+            if (mod == 1 && got > disp_off + 1 && tk[disp_off + 1] == 0xc3) {
+                disp = tk[disp_off];
+            } else if (mod == 2 && got > disp_off + 4 && tk[disp_off + 4] == 0xc3) {
+                memcpy(&disp, tk + disp_off, 4);
+            } else {
+                continue;
+            }
             if (disp && (disp & 7) == 0 && disp < 0x10000) return disp / 8;
         }
     }
@@ -422,21 +384,25 @@ static uint32_t find_redirected_tls_index(uintptr_t base) {
 }
 
 uint32_t larp_title_tls_index(void) {
-    static uint32_t cached = ~0u;
-    if (cached != ~0u) return cached;
+    static int resolved;
+    static uint32_t cached;
+    if (resolved) return cached;
     if (!g_title_base) return 0;
     const uint8_t *b = (const uint8_t *)g_title_base;
     const IMAGE_NT_HEADERS64 *nt = (const IMAGE_NT_HEADERS64 *)(b + *(const uint32_t *)(b + 0x3c));
     IMAGE_DATA_DIRECTORY d = nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_TLS];
-    if (!d.VirtualAddress) return cached = 0;
-    const IMAGE_TLS_DIRECTORY64 *tls = (const IMAGE_TLS_DIRECTORY64 *)(b + d.VirtualAddress);
-    uint32_t idx = tls->AddressOfIndex ? *(const uint32_t *)tls->AddressOfIndex : 0;
-    if (idx == 0 && !g_under_victory) idx = find_redirected_tls_index(g_title_base);
-    cached = idx;
-    return idx;
+    uint32_t idx = 0;
+    if (d.VirtualAddress) {
+        const IMAGE_TLS_DIRECTORY64 *tls = (const IMAGE_TLS_DIRECTORY64 *)(b + d.VirtualAddress);
+        if (tls->AddressOfIndex) idx = *(const uint32_t *)tls->AddressOfIndex;
+        if (idx == 0 && !g_under_victory) idx = find_redirected_tls_index(g_title_base);
+    }
+    /* Under larp slot 0 belongs to larp.exe, not the title. */
+    cached = (idx == 0 && !g_under_victory) ? ~0u : idx;
+    resolved = 1;
+    return cached;
 }
 
-/* leonida_boot.log beside the DLL: the steps before leonida.log opens. */
 static void boot_note(const char *fmt, ...) {
     wchar_t path[MAX_PATH];
     HMODULE self = NULL;
@@ -462,7 +428,7 @@ static void boot_note(const char *fmt, ...) {
 
 static DWORD WINAPI boot_thread(void *arg) {
     (void)arg;
-    /* VIctory calls victory_mod_init right after loading us: give it a moment. */
+    /* Give VIctory time to call victory_mod_init first. */
     Sleep(500);
     if (g_under_victory) return 0;
     wchar_t path[MAX_PATH];
@@ -495,15 +461,15 @@ static DWORD WINAPI boot_thread(void *arg) {
     boot_note("hooks: keys %d pads %d; mapped title at 0x%llx", keys, pads, (unsigned long long)base);
     if (!base) return 0;
     g_title_base = base;
-    /* larp relocates, binds and starts the title right after it maps it;
-     * the hooks go in once that is done and the title is in its boot. */
+    /* Wait for larp to finish relocating and binding the title before hooking. */
     Sleep(3000);
     if (InterlockedExchange(&g_started, 1)) return 0;
     int rc = victory_mod_init(base, size, 1);
     boot_note("victory_mod_init returned %d", rc);
     if (rc != 0) return 0;
-    log_printf("larp: title at 0x%llx (0x%x bytes), TLS index %u; input hooks: keys %s, pads %s",
-               (unsigned long long)base, size, larp_title_tls_index(), keys ? "on" : "NOT PLACED",
+    uint32_t tls_idx = larp_title_tls_index();
+    log_printf("larp: title at 0x%llx (0x%x bytes), TLS index %d; input hooks: keys %s, pads %s",
+               (unsigned long long)base, size, tls_idx == ~0u ? -1 : (int)tls_idx, keys ? "on" : "NOT PLACED",
                pads ? "on" : "NOT PLACED");
     if (real_xi) CreateThread(NULL, 0, input_thread, NULL, 0, NULL);
     else log_printf("larp: no XInputGetState: menu input off");

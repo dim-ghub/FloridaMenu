@@ -1,23 +1,5 @@
-/* Pad and keyboard input, through VIctory's victory_mod_input export.
- *
- * VIctory calls it on its input thread about every 8 ms with the host pads
- * and the keys held down, before the game sees them. Presses turn into menu
- * keys (menu.c); while the menu is open the game gets neutral pads and no
- * keys, and it keeps getting none until everything is let go after closing,
- * so the button that closed the menu doesn't reach the game.
- *
- * Open / close: RB + D-pad right on a pad, or F4.
- * In the menu: D-pad or arrows / numpad 8 2 4 6 move, A / Enter / numpad 5
- * selects, B / Backspace / Escape / numpad 0 goes back.
- *
- * Testing: a file leonida_keys.txt next to the DLL is read and deleted; each
- * word in it (toggle up down left right select back) is one menu key. That
- * drives the menu without sending keystrokes to the desktop. Words
- * "pad:a pad:b pad:x pad:y pad:menu pad:view pad:up pad:down pad:left
- * pad:right" press that button for the game itself (on pad slot 0, 150 ms
- * each with 350 ms between), and "wait" leaves a 1 s gap: this gets the game
- * past its title screens without anyone at the pad.
- */
+/* Pad/keyboard input filter via VIctory's victory_mod_input callback.
+ * Swallows game input while open and until all buttons/keys are released after close. */
 #include <windows.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -44,7 +26,6 @@ enum {
     SWALLOW_KEYS = 2,
 };
 
-/* Logical buttons, from pads and keys together. */
 enum {
     B_UP = 1,
     B_DOWN = 2,
@@ -52,13 +33,11 @@ enum {
     B_RIGHT = 8,
     B_SELECT = 0x10,
     B_BACK = 0x20,
-    B_COMBO = 0x40, /* the open buttons held (RB + right unless Settings changed them) */
+    B_COMBO = 0x40, /* open-menu combo */
     B_F4 = 0x80,
 };
 
-/* Settings > "Open menu: left / right button" (PS5 0x34 rows 12 / 13, lists
- * 0x160c10 / 0x160be0): the pad bits both held open and close the menu.
- * The triggers count as pressed past half way (bits of their own). */
+/* Synthetic trigger bits for open-menu combo detection (> 0.5). */
 enum { PAD_LT_BIT = 0x40000000, PAD_RT_BIT = 0x80000000u };
 static volatile LONG open_combo = 0x800 | 0x200; /* RB + D-pad right */
 void input_set_open_buttons(int left, int right) {
@@ -109,7 +88,6 @@ static uint32_t from_keys(const uint8_t *keys, uint32_t n) {
     return b;
 }
 
-/* A key as typed text (menu_text_input), 0 for none. */
 static int vk_char(int vk, int shift) {
     if (vk >= 'A' && vk <= 'Z') return shift ? vk : vk + 32;
     if (vk >= '0' && vk <= '9') return vk;
@@ -141,10 +119,9 @@ static uint32_t from_pad(uint32_t p) {
     return b;
 }
 
-/* Game presses from the test file: buttons to hold and when. */
 #define PAD_QUEUE 64
 static struct {
-    uint32_t buttons; /* 0: a pause */
+    uint32_t buttons; /* 0 = pause */
     ULONGLONG ms;
 } pad_queue[PAD_QUEUE];
 static int pad_head, pad_count;
@@ -205,7 +182,7 @@ static void test_keys(void) {
                 queue_pad(0, 350);
             }
         if (!strcmp(w, "wait")) queue_pad(0, 1000);
-        if (!strncmp(w, "type:", 5)) /* '+' stands for a space */
+        if (!strncmp(w, "type:", 5))
             for (const char *c = w + 5; *c; c++) menu_text_input(*c == '+' ? ' ' : *c);
         if (!strcmp(w, "enter")) menu_text_input('\r');
     }
@@ -242,7 +219,6 @@ uint32_t input_take_hotkeys(void) { return (uint32_t)InterlockedExchange(&hotkey
 
 void input_press_triggers(int lt_ms, int rt_ms) {
     ULONGLONG t = GetTickCount64();
-    /* a negative time leaves that trigger as it is */
     if (lt_ms >= 0) InterlockedExchange64(&lt_until, lt_ms > 0 ? (LONG64)(t + (ULONGLONG)lt_ms) : 0);
     if (rt_ms >= 0) InterlockedExchange64(&rt_until, rt_ms > 0 ? (LONG64)(t + (ULONGLONG)rt_ms) : 0);
 }
@@ -254,7 +230,6 @@ void input_test_pad(float lx, float ly, uint32_t buttons, int ms) {
     ReleaseSRWLockExclusive(&pad_lock);
 }
 
-/* The keyboard as a pad: WASD moves, Q / E down / up (LB / RB), Shift fast (L3). */
 static void keys_as_pad(const uint8_t *keys, uint32_t n, game_pad *g) {
     for (uint32_t i = 0; i < n; i++) switch (keys[i]) {
         case 'W': g->ly = 1; break;
@@ -271,7 +246,7 @@ __declspec(dllexport) uint32_t victory_mod_input(mod_pad *pads, uint32_t count, 
                                                  const uint8_t *keys, uint32_t key_count) {
     static uint32_t held;
     static ULONGLONG repeat_at;
-    static int draining; /* closed, waiting for everything to be let go */
+    static int draining; /* swallow input until release after closing */
     static int said;
 
     if (!said) {
@@ -283,8 +258,6 @@ __declspec(dllexport) uint32_t victory_mod_input(mod_pad *pads, uint32_t count, 
         log_printf("input: env VICTORY_KEYS=\"%s\" VICTORY_KEYS_FILE=\"%s\"", e1, e2);
     }
     {
-        /* What reaches us, whenever it changes: pads connected, slot 0's
-         * buttons, the first key held. */
         static uint32_t last_c = ~0u, last_b = ~0u, last_k = ~0u;
         uint32_t b0 = (connected & 1) ? pads[0].buttons : 0, k0 = key_count ? keys[0] | key_count << 8 : 0;
         if (connected != last_c || b0 != last_b || k0 != last_k) {
@@ -307,7 +280,6 @@ __declspec(dllexport) uint32_t victory_mod_input(mod_pad *pads, uint32_t count, 
     int was_open = menu_is_open();
     int typing = menu_typing();
     {
-        /* Text entry: each newly pressed key as a character. */
         static uint8_t prev[256];
         uint8_t cur[256] = {0};
         for (uint32_t i = 0; i < key_count; i++) cur[keys[i]] = 1;
@@ -348,9 +320,7 @@ __declspec(dllexport) uint32_t victory_mod_input(mod_pad *pads, uint32_t count, 
     if (count && (LONG64)GetTickCount64() < lt_until) pads[0].left_trigger = 1.0f;
     if (count && (LONG64)GetTickCount64() < rt_until) pads[0].right_trigger = 1.0f;
     {
-        /* Hotkeys (as the PS5): with the menu closed and R3 (right stick
-         * click) held, a newly pressed D-pad / X / Y / B / A / LB / RB is
-         * queued by its index in the Hotkeys page's option list. */
+        /* R3 (0x2000) + button hotkeys while menu is closed. */
         static const uint32_t hk_bits[10] = {PAD_UP, PAD_DOWN, PAD_LEFT, PAD_RIGHT, 0x10, 0x20, PAD_B, PAD_A, 0x400, PAD_RB};
         static uint32_t hk_prev;
         uint32_t b = count && (connected & 1) ? pads[0].buttons : 0;
@@ -371,9 +341,7 @@ __declspec(dllexport) uint32_t victory_mod_input(mod_pad *pads, uint32_t count, 
                 break;
             }
         if (!open) keys_as_pad(keys, key_count, &g);
-        /* VIctory hands mods only real controllers; with mouse and keyboard
-         * aiming (right button) and firing (left button) reach the title as a
-         * separate pad, so read the buttons here, while the game has focus. */
+        /* VIctory omits M&K aim/fire from mod pads; mirror RMB/LMB into LT/RT when focused. */
         if (!open) {
             HWND fg = GetForegroundWindow();
             DWORD pid = 0;

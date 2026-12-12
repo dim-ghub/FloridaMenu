@@ -1,5 +1,4 @@
-/* Generated (once, by a script kept with the PS5 material) from the PS5 menu (0x18a350, 0x16f090) and
- * the loader (data.bin table 9). */
+/* Generated vehicle part slot definitions. */
 #pragma once
 #include <stdint.h>
 

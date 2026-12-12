@@ -1,4 +1,4 @@
-/* Generated (once, by a script kept with the PS5 material) from the PS5 menu and loader. */
+/* Generated misc page data tables. */
 #pragma once
 #include <stdint.h>
 #include "spawn_data.h"

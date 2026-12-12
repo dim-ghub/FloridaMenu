@@ -1,5 +1,3 @@
-/* Part of features.c, compiled only through it: Screen effects, notifications, menu sounds, View & Camera, menu time. */
-/* 0x23 Screen effects: the PS5 category (row arg) -> its timecycle modifiers. */
 static const char *effect_labels[EFFECT_COUNT];
 static int fill_effects(int arg, const char **title, const char *const **labels, int *base) {
     if (arg < 0 || arg >= EFFECT_CATS) return 0;
@@ -11,7 +9,6 @@ static int fill_effects(int arg, const char **title, const char *const **labels,
     return c->count;
 }
 
-/* As the PS5 (menu_main.c, DAT_001bad48): the modifier by hash, full strength. */
 static void effect_apply(int idx, char *note, size_t n) {
     if (idx < 0 || idx >= EFFECT_COUNT) return;
     nat_call(N_SET_TIMECYCLE_MODIFIER_HASH, (uint64_t[1]){effects[idx].hash}, 1, NULL);
@@ -19,32 +16,8 @@ static void effect_apply(int idx, char *note, size_t n) {
     _snprintf_s(note, n, _TRUNCATE, "Effect: %s", effects[idx].name);
 }
 
-/* ---- Re-examined blocked rows (2026-12-10) ----
- *
- * Notification page 0x15 (PS5 menu_main.c ~1575-1660). The PS5 menu calls
- * the game's UI message functions on the manager at PS5 [0xb3b1b18]. Xbox
- * counterparts, matched by the hashes they write and the message type each
- * posts through image+0x1ca1cd0(mgr, type, msg) (PS5 0x25cc510):
- *   help        PS5 0x5712040(mgr, text)   -> 0x225ca60(mgr, text)  (hash 0xede11bcf)
- *   timed help  its body, seconds given    -> 0x225caa0(mgr, float s, text)
- *   ticker      PS5 0x5712b80(mgr, text)   -> 0x5a79f60(mgr, text)  (hash 0xbc0debb4)
- *   toast       PS5 0x5712bc0, type 0xc    -> 0x225cfc0(mgr, msg)
- *   banner      PS5 0x5711eb0, type 3      -> 0x225c8c0(mgr, msg)
- *   central     PS5 0x5711c60, type 1      -> 0x225c6f0(mgr, msg)
- *   manager [image+0x78aef28], read by the getter 0x1268f0 every game caller
- *   of these uses (e.g. the cheat ticker 0x3011b60).
- *   objective   PS5 0x367a5c0 on [0xc71fce0] -> 0x1504870(mgr, text) on
- *   [image+0x9e24de8] (getter 0x5809fc0): what native 0xBB8C275AF34A2E1E does
- *   after unwrapping its script string; then UILOG_PRINT_CACHED_OBJECTIVE(0).
- *   clear       natives 0xD462AAF772414BFB(4) and 0xD884BE07200F2BE8().
- * Message records: the PS5 offsets + 8 from +0x28 on (the Xbox build doesn't
- * reuse the base's tail padding): +0x34 hash, +0x48 type, +0x4c seconds (the
- * Xbox base init 0x587b240 writes the type there); toast +0x85 = 1 and +0x88 =
- * 0x0fffffff (the toast init 0x587b200 writes both), +0x98 / +0xa8 the two
- * lines (the game's toast caller 0x2957d10 writes them there); banner +0x60
- * text, +0x68 hash; central +0x60 title, +0x68 text. The post copies the
- * record and duplicates its strings, so a zeroed stack record does, as the
- * PS5 menu's. The posts return the message id (0 = refused). */
+/* Game UI notification manager and post functions; post copies the stack record.
+ * Record offsets: +0x34 hash, +0x48 type, +0x4c secs; toast +0x98/+0xa8, banner/central +0x60/+0x68. */
 static const struct {
     uint32_t rva;
     int n;
@@ -92,8 +65,7 @@ static void *nt_mgr(uint32_t rva) {
 
 static void *nt_fn(int i) { return (void *)(g_image_base + nt_code[i].rva); }
 
-/* Row kind (0 help .. 9 clear, the page's order); returns the posted
- * message id where the game gives one, 1 for the rest, 0 when nothing ran. */
+/* kind 0..9 matches Notification page order; returns message id / 1, or 0 on failure. */
 static int nt_show(int kind, const char *text, const char *text2) {
     void *m = nt_mgr(NT_MGR_RVA);
     if (kind == 9) {
@@ -115,7 +87,7 @@ static int nt_show(int kind, const char *text, const char *text2) {
     _Alignas(16) uint8_t rec[0xd0];
     memset(rec, 0, sizeof rec);
     int fn;
-    if (kind >= 3 && kind <= 5) { /* toast, skinny, special: PS5 type 0xc, 8 s */
+    if (kind >= 3 && kind <= 5) { /* toast / skinny / special */
         static const uint32_t hash[3] = {0x33104e7c, 0xfdeccf42, 0x9840eeb7};
         *(uint32_t *)(rec + 0x34) = hash[kind - 3];
         *(uint32_t *)(rec + 0x48) = 0xc;
@@ -125,13 +97,13 @@ static int nt_show(int kind, const char *text, const char *text2) {
         *(const char **)(rec + 0x98) = text;
         *(const char **)(rec + 0xa8) = text2;
         fn = NT_TOAST;
-    } else if (kind == 6) { /* banner: type 3, 6 s */
+    } else if (kind == 6) { /* banner */
         *(uint32_t *)(rec + 0x48) = 3;
         *(float *)(rec + 0x4c) = 6.0f;
         *(const char **)(rec + 0x60) = text;
         *(uint32_t *)(rec + 0x68) = 0x6ed20db5;
         fn = NT_BANNER;
-    } else if (kind == 7) { /* central: type 1, 6 s */
+    } else if (kind == 7) { /* central */
         *(uint32_t *)(rec + 0x48) = 1;
         *(float *)(rec + 0x4c) = 6.0f;
         *(const char **)(rec + 0x60) = text2;
@@ -143,12 +115,6 @@ static int nt_show(int kind, const char *text, const char *text2) {
     return ((int (*)(void *, void *))nt_fn(fn))(m, rec);
 }
 
-/* Menu sounds. The PS5 menu queues an index (FUN_001391a1) into its table
- * at 0x1896b0 and plays it with game_2312970(-100.0f, &[0xd12ad40], sound,
- * set 0xc39b8368, 0, 0). Xbox: image+0x1d28d60(&[image+0xab43450], sound,
- * set, u8 0, u8 0, float -100.0f), matched by the game's own callers that
- * play the same sounds on the same object (PS5 0x2f0f8f4 sound 0x70c0eb35
- * set 0xc39b8368 / Xbox 0x1248080, PS5 0x2310722 0x4717a05e / Xbox 0x172f). */
 #define SND_PLAY_RVA 0x1d28d60
 #define SND_OBJ_RVA 0xab43450
 static int snd_play(uint32_t sound) {
@@ -173,11 +139,9 @@ static void rx_tick(void) {
     last = pick;
 }
 
-/* Returns 1 when it handled the event. */
 static int rx_event(nat_ref ped, const menu_event *e, char *note, size_t n) {
     (void)ped;
     if (e->page == PG_PREVIEW && e->row == r.pv_act && r.pv_act >= 0) {
-        /* PS5 row kind 0x30000: sound 3 of the table (0x45021b6f) */
         if (!snd_play(0x45021b6fu)) _snprintf_s(note, n, _TRUNCATE, "The game's sound function wasn't found");
         return 1;
     }
@@ -209,52 +173,8 @@ static int rx_event(nat_ref ped, const menu_event *e, char *note, size_t n) {
     return 0;
 }
 
-/* ==== Misc > View & Camera (0x60), Screen Effects (0x61) and the look rows
- * of VI-Patches (0xc0): vx_* (own block; see docs/DEV_NOTES.md "View,
- * screen effects and VI-Patches look rows").
- *
- * On PS5 the Screen Effects / VI-Patches rows are bits in the loader's block
- * (0x9200000840, menu_00100000.c ~12650) and LeonidaLoader_v0.5b's cf_set
- * writes code patches (its CF table, 0x16bff0) into the eboot. The same
- * patches, matched on the Xbox exe (every site's bytes are checked first;
- * "off" puts the original bytes back only if ours are still there):
- *   No vignette   PS5 0xe722b0 / 0xe724ce jne -> jno in the postfx pass
- *                 builder (modifier hashes 0x1791bd90, 0x7ad775a7): Xbox
- *                 0x496ab6 / 0x496b51 jne -> jmp (same hashes next to them).
- *   No dark edges PS5 0x68b746a.. 5 rip loads of the lens params (globals
- *                 0xdb9a06c.. = Xbox 0xab4982c.., same layout) pointed at a
- *                 1.0 vector / zeros: Xbox 0x162fa9a, 0x162faa2 -> 1.0 x4
- *                 (.rdata 0x6159fd0), 0x162fac9, 0x162fadb, 0x162fbb8,
- *                 0x162fbc6 -> zeros (.rdata 0x5f437d0).
- *   No lens flare PS5 0xe727e9 (always run the flare block at strength 1.0)
- *                 + hash 0x4b925e2c -> 0x17e9ad94: Xbox 0x494f2d (vmovss
- *                 xmm6,[1.0]; jmp 0x494fa9) + 0x494fb1.
- *   No Bloom      PS5 0xe727e9 + the apply call at 0xe732bb sent to a cave
- *                 (0x936bf00) that skips the flare modifier and applies
- *                 modifier 0x45a1580f at 1.0: Xbox 0x494f2d + the tail jump
- *                 at 0x494fd7 (to apply 0x52a9890) sent to vx_bloom_apply.
- *                 Lookup 0x494d20(map 0xab468c0, hash) = PS5 map 0xdb97100
- *                 (+0x48 alias pairs / +0x68 count, +0x88 sorted / +0x90).
- *   No motion blur PS5 0x3cec0e8 / 0x3cec232: the tuneable reads 0x7f06a17c /
- *                 0x9a53833d return 0: Xbox calls 0x578689e / 0x57869ae ->
- *                 vxorps xmm0. That reader (0x5786820) runs at load, so the
- *                 two values it stored (Xbox 0x92c7688 / 0x92c768c) are also
- *                 set to 0 while on and put back after.
- *   No depth of field PS5 0x44252bb: the init of the object made at boot
- *                 (Xbox singleton [0x9e24e70], made by 0x5744e70, init
- *                 0x5745070 -> 0x123aeb0) gets mode 0 instead of 2: Xbox
- *                 0x123aeb2. It runs once at boot, so the live mode it
- *                 copies to +0x1b8 (read as "== 2" by 0x1fb3c60) is set too.
- *   Uncensored    PS5 0x887b8a4: the region flags (edi | 0x1000) keep only
- *                 the low byte: Xbox 0x2213036 (same function, 0x2213030,
- *                 same string key 0x46483a37) and its global 0x7453dbc.
- * View & Camera: the PS5 swaps the gameplay director's vtable slot +0x70
- * (FUN_0014bfb0, director [0xb1b8a30]) and scales the frame's FOV (+0x1d0)
- * and moves its position (+0x1b0) along its axes. Xbox: the director is
- * [0x99fece8] (GET_GAMEPLAY_CAM_FOV 0x3cd1ea0 -> 0x3ce2080 reads +0x1d0 off
- * it) but its update slot couldn't be confirmed from the code, so this is a
- * native route: a script camera that follows the gameplay camera every tick
- * with the PS5's FOV and offset math (SET_CAM_COORD / ROT / FOV). */
+/* Screen Effects (0x61) and VI-Patches (0xc0) binary patches; bytes are verified
+ * before patching and restored only if still ours. */
 enum { VX_VIG = 1, VX_DARK = 2, VX_FLARE = 4, VX_BLOOM = 8, VX_BLUR = 16, VX_DOF = 32, VX_UNCENS = 64 };
 static const char *const vx_names[7] = {"No vignette", "No dark edges", "No lens flare", "No Bloom", "No motion blur",
                                         "No depth of field", "Uncensored"};
@@ -286,8 +206,7 @@ static struct {
 };
 #define VX_NSITE ((int)(sizeof vx_site / sizeof *vx_site))
 #define VX_BLOOM_SITE 10
-/* Code the patches lean on, checked once: the flare block's lookup / apply
- * calls and the tail jump's target, the 1.0 / zero constants in .rdata. */
+/* Reference bytes verified once before enabling any vx patch. */
 static const struct {
     uint32_t rva;
     uint8_t n, b[12];
@@ -312,8 +231,8 @@ static const struct {
 #define VX_BLUR_A 0x92c7688u
 #define VX_BLUR_B 0x92c768cu
 static struct {
-    int ok;      /* -1 unchecked, 0 code differs, 1 fine */
-    unsigned on; /* VX_* the rows ask for */
+    int ok;      /* -1 unchecked, 0 mismatch, 1 ok */
+    unsigned on;
     int row61[7], rowc0[7];
     uint8_t *stub;
     float blur[2];
@@ -326,12 +245,11 @@ static struct {
 typedef void *(*vx_lookup_fn)(void *map, uint32_t hash);
 typedef void (*vx_apply_fn)(void *mod, float strength, int idx);
 
-/* PS5 cave 0x936bf00: the flare block's apply, minus the flare itself (the
- * patched block runs it at 1.0 every frame), plus modifier 0x45a1580f at 1.0. */
+/* Bloom hook: skips flare unless No Lens Flare is active, then applies bloom-off modifier. */
 static void vx_bloom_apply(void *mod, float strength, int idx) {
     vx_lookup_fn lookup = (vx_lookup_fn)(g_image_base + VX_LOOKUP);
     vx_apply_fn apply = (vx_apply_fn)(g_image_base + VX_APPLY);
-    if (mod && vx_site[9].state) apply(mod, strength, idx); /* hash is 0x17e9ad94 (No lens flare) */
+    if (mod && vx_site[9].state) apply(mod, strength, idx);
     void *b = lookup((void *)(g_image_base + VX_MAP), 0x45a1580fu);
     if (b) apply(b, 1.0f, -1);
 }
@@ -370,13 +288,11 @@ static int vx_code_ok(void) {
     return vx.ok;
 }
 
-/* Puts each site the way the rows want it. Returns the VX_* bits that
- * couldn't be applied (their sites hold other bytes). */
+/* Applies/restores patch sites; returns bitmask of features that failed verification. */
 static unsigned vx_apply(unsigned want) {
     unsigned bad = 0;
     if (!vx_code_ok()) return want;
     if (!vx.stub) bad |= want & VX_BLOOM, want &= ~VX_BLOOM;
-    /* first check every site a wanted feature needs */
     for (int i = 0; i < VX_NSITE; i++) {
         if (!(vx_site[i].need & want) || vx_site[i].state) continue;
         uint8_t b[18];
@@ -406,7 +322,7 @@ static unsigned vx_apply(unsigned want) {
     return bad;
 }
 
-/* The values the load-time code already set, kept in step with the patches. */
+/* Patch load-time globals that already initialized before our code patches ran. */
 static void vx_live(unsigned want) {
     uintptr_t a = g_image_base + VX_BLUR_A, b = g_image_base + VX_BLUR_B;
     if ((want & VX_BLUR) && !vx.blur_saved && mem_read(a, &vx.blur[0], 4) && mem_read(b, &vx.blur[1], 4)) {
@@ -438,9 +354,7 @@ static void vx_live(unsigned want) {
     }
 }
 
-/* View & Camera (native route, see above). PS5 FUN_0014bfb0: FOV scaled by
- * N / 50 (5..130); Driving camera targets from table 0x191774 eased in by
- * 0.1 a frame: position += s3 * right - s0 * forward, z += s1, FOV *= s2 + 1. */
+/* View & Camera: scripted camera mirroring gameplay cam with FOV scale and driving offset. */
 static const float vc_preset[5][3] = {{0, 0, 0}, {-1.0f, -0.2f, 1.0f}, {2.5f, 0.6f, 1.0f}, {5.0f, 1.2f, 1.0f}, {0.8f, -0.45f, 1.2f}};
 static struct {
     int cam;
@@ -538,24 +452,22 @@ static void vx_find_rows(void) {
     r.vw_fov = find(PG_VIEW, "FOV (50 = game)");
     r.vw_rfov = find(PG_VIEW, "Reset FOV");
     r.vw_dcam = find(PG_VIEW, "Driving camera");
-    /* PS5 DAT_001d9b5c starts at 50 (the game's FOV); the page data says 0, which
-     * read as "changed" and put the FOV camera on at boot with FOV 5. */
+    /* Page data defaults to 0; 50 is the game's unmodified FOV. */
     if (r.vw_fov >= 0) menu_set_default(PG_VIEW, r.vw_fov, 50);
 }
 
-/* A row of these pages changed: returns 1 if it was one of ours. */
 static int vx_event(const menu_event *e, char *note, size_t n) {
     if (e->page == PG_VIEW && e->row == r.vw_rfov && r.vw_rfov >= 0) {
-        menu_set(PG_VIEW, r.vw_fov, 50); /* PS5 DAT_001d9b5c: FOV back to 50 */
+        menu_set(PG_VIEW, r.vw_fov, 50);
         strcpy(note, "FOV back to the game's");
         return 1;
     }
-    if (e->page == PG_VIEW && (e->row == r.vw_fov || e->row == r.vw_dcam)) return 1; /* vc_tick */
+    if (e->page == PG_VIEW && (e->row == r.vw_fov || e->row == r.vw_dcam)) return 1;
     int k = -1;
     for (int i = 0; i < 7 && k < 0; i++)
         if ((e->page == PG_SCREENFX && e->row == vx.row61[i] && e->row >= 0) || (e->page == PG_VIPATCH && e->row == vx.rowc0[i] && e->row >= 0)) k = i;
     if (k < 0) return 0;
-    /* both pages write the same PS5 variable: keep the twin row in step */
+    /* Keep duplicate rows on Screen Effects and VI-Patches in sync. */
     if (vx.row61[k] >= 0) menu_set(PG_SCREENFX, vx.row61[k], e->value != 0);
     if (vx.rowc0[k] >= 0) menu_set(PG_VIPATCH, vx.rowc0[k], e->value != 0);
     unsigned bit = 1u << k, want = e->value ? vx.on | bit : vx.on & ~bit;
@@ -571,13 +483,8 @@ static int vx_event(const menu_event *e, char *note, size_t n) {
     vx_live(vx.on);
     return 1;
 }
-/* ==== end of vx_* block ==== */
 
-/* Misc > "Time while menu is open": Slow motion runs the game at 25% while
- * the menu is open (PS5 menu_main.c ~5179: slow-motion step 3 while the
- * menu is up and not typing; re-applied every 30 frames). Closing it puts
- * back the Movement > Slow motion setting. */
-static int menutime_active; /* slow motion held for the open menu (self-test reads it) */
+static int menutime_active; /* active while menu slow-mo is applied (read by selftest) */
 static void menutime_tick(unsigned ticks) {
     int active = menutime_active;
     int want = menu_get(PG_MISC, r.ms_menutime) == 1 && menu_is_open() && !menu_typing();

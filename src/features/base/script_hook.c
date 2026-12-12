@@ -1,6 +1,3 @@
-/* Part of features.c, compiled only through it: the script hook, safe_tick, features_install. */
-/* --- the hook ------------------------------------------------------------- */
-
 typedef void (*handler_fn)(void *ctx);
 static handler_fn ppid_orig;
 static volatile LONG busy;
@@ -29,8 +26,7 @@ static void safe_tick(void) {
         g_tick_since = 0;
     } __except (tick_filter(GetExceptionInformation())) {
         g_tick_since = 0;
-        /* during a self-test run: fail that test and go on with the next
-         * (up to 5 times), so one crash doesn't hide every later result */
+        /* During self-test, skip up to 5 crashing tests instead of aborting the suite. */
         static int test_exceptions;
         if (st.at < st.count && test_exceptions++ < 5) {
             log_printf("selftest: %s FAIL exception in the script tick at step %d", test_names[st.queue[st.at]], st.step);
@@ -46,10 +42,7 @@ static void safe_tick(void) {
     }
 }
 
-/* For crash hunting, leonida_mode.txt next to the DLL picks how much runs:
- * "nohook" (no script hook), "idle" (hook that only passes the call on),
- * "ped" (tick that only asks for the player's ped), anything else or no
- * file: everything. */
+/* Debug override via leonida_mode.txt: nohook, idle, ped, or full (default). */
 enum { MODE_NOHOOK, MODE_IDLE, MODE_PED, MODE_FULL };
 static int mode = MODE_FULL;
 
@@ -68,20 +61,22 @@ static int read_mode(void) {
     return MODE_FULL;
 }
 
-/* The script thread the game is running (its TLS block, +0x1478, as the
- * game's async natives read it at 0x192cfcb) and that thread's id
- * ([thread+8]+0x348); 0 when none. */
+/* Current script thread (TLS +0x1478) and its id ([thread+8]+0x348), or 0. */
 static uint32_t script_thread_id(uintptr_t *thread_out) {
-    /* (slot 0 under VIctory; larp gives the title its own TLS index) */
-    uintptr_t *tls = (uintptr_t *)__readgsqword(0x58);
+    if (thread_out) *thread_out = 0;
     uint32_t slot = larp_title_tls_index();
-    uintptr_t block = tls ? tls[slot] : 0;
-    uintptr_t thr = block ? *(uintptr_t *)(block + 0x1478) : 0;
+    uintptr_t tls = (uintptr_t)__readgsqword(0x58);
+    uintptr_t block = 0, thr = 0, ctx = 0;
+    uint32_t id = 0;
+    if (!tls || slot == ~0u) return 0;
+    if (!mem_read(tls + (uintptr_t)slot * 8, &block, 8) || !block) return 0;
+    if (!mem_read(block + 0x1478, &thr, 8)) return 0;
     if (thread_out) *thread_out = thr;
     if (thr < 0x10000 || thr > 0x00007fffffffffffULL) return 0;
-    uintptr_t ctx = *(uintptr_t *)(thr + 8);
+    if (!mem_read(thr + 8, &ctx, 8)) return 0;
     if (ctx < 0x10000 || ctx > 0x00007fffffffffffULL) return 0;
-    return *(uint32_t *)(ctx + 0x348);
+    if (!mem_read(ctx + 0x348, &id, 4)) return 0;
+    return id;
 }
 
 static void note_thread(void) {
@@ -110,7 +105,7 @@ static void script_hook(void *ctx) {
             last = now;
             safe_tick();
         }
-        safe_preview(); /* once a frame: the side panel picture */
+        safe_preview(); /* runs once per frame flip */
         InterlockedExchange(&busy, 0);
     }
     ppid_orig(ctx);

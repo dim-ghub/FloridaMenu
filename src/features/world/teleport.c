@@ -1,7 +1,6 @@
-/* Part of features.c, compiled only through it: saved position, places, Personal vehicles list, Map locations, objective. */
 static vec3 saved_pos;
 static int has_saved_pos;
-static int fow_tile = -1; /* 0..4355 when sweeping fog of war */
+static int fow_tile = -1; /* 0..4355 while sweeping fog of war, -1 idle */
 
 static int fill_places(int arg, const char **title, const char *const **labels, int *base) {
     if (arg < 0 || arg >= PLACE_CATS) return 0;
@@ -27,18 +26,7 @@ static int fill_secrets(int arg, const char **title, const char *const **labels,
 
 static const char *weap_labels[64];
 
-/* ---- Teleport > Personal vehicles 0x10 (`pvl_*`) ----
- * The PS5 lists its own store of personal vehicles (FUN_0013935c: count +8,
- * 0x28-byte records from +0x10: +0 blip index, +4 model hash, +0xc coords,
- * +0x20 entity; names +0x290), refreshed every 16 frames on this page from
- * the game's PV blips (menu_0014bad2.c FUN_0014cc5c). Each row is the
- * vehicle's name (its display name; else the model name without a "b???_"
- * prefix; else "vehicle"), "No personal vehicles" when there are none, and
- * picking one warps you into the car if it still exists, else teleports you
- * 1 m above where it was last seen (menu_00100000.c ~2012). On Xbox the game's
- * PV blip pool fields (+0xc0 / +0xc8) aren't confirmed, so the list is the
- * menu's own "Make personal vehicle" slots (pvs above); the last seen coords
- * are kept by pvl_tick. */
+/* Personal vehicles list backed by our own pvs slots (game PV blip pool not mapped). */
 #define PG_PV_LIST 0x10
 #define PVL_VAL 0x3b0000
 static struct {
@@ -104,16 +92,8 @@ static int pvl_event(nat_ref ped, const menu_event *e, char *note, size_t n) {
     }
     return 1;
 }
-/* ---- end of Personal vehicles 0x10 ---- */
 
-/* 0x45 Map locations (PS5 menu_00100000.c ~12924, rows in menu_0014f476.c
- * ~969): row 0 picks a type, the rest are the 40 nearest blips of that type,
- * nearest first, with their distance; picking one teleports there. The PS5
- * walks the blip pool at 0xeb69488. On Xbox the pool pointer is at image +
- * 0x7bc6828 (read by the blip-handle lookup 0xc1a900 that GET_BLIP_COORDS
- * uses): u64 entries, u32 stride @8, u32 count @0xc; an entry is free when
- * byte +0x14a is set, like the PS5's FUN_0013b83e. Entry +0xd0 is x, y (float),
- * +0x100 the blip's u32 type hash, named through blip_names (data.bin table 5). */
+/* Blip pool entry offsets: +0x88 tag, +0xd0 xyz, +0x100 type hash, +0x114 flags, +0x140 handle, +0x149 refs, +0x14a free. */
 #define PG_MAPLOC 0x45
 #define BLIP_POOL_RVA 0x7bc6828
 #define MAPLOC_MAX 40
@@ -126,15 +106,11 @@ static struct {
     char labels[2][MAPLOC_MAX][64];
     menu_rowdef rows[MAPLOC_MAX + 1];
     ULONGLONG next;
-    int land;           /* ticks left to find the ground after a teleport */
+    int land; /* ticks left to probe ground after teleport */
     float lx, ly;
 } ml;
 
-/* The game's blip-handle lookup (0xc1a900) without the script-ownership
- * check: slot h >> 8 below the count, the slot's word in the flags array
- * (pool +0x28) carrying the handle's generation (h & 0x7f) in its top byte
- * and every in-use bit of the mask (pool +0x30), and the entry not free
- * (+0x14a clear). */
+/* Checks blip pool slot validity without script-ownership check. */
 static int blip_in_pool(uint32_t h) {
     uintptr_t pool = 0;
     struct { uint64_t base; uint32_t stride, count; uint64_t pad[3]; uint64_t flags; uint32_t mask; } hdr; /* flags @0x28, mask @0x30 */
@@ -148,25 +124,11 @@ static int blip_in_pool(uint32_t h) {
     return !free_;
 }
 
-/* Really remove a blip. REMOVE_BLIP (handler 0x44c2080 -> 0x5e53300) takes
- * a pointer to the handle and releases the blip (resource type 0x10) only
- * through the handler of the script running the native; our tick runs in
- * whichever script called the hooked native, so a blip made in another
- * tick (another script) stays and the handle isn't cleared. 0x5e53300's
- * other branch (thread flag +0x39f) calls 0xbd3130(type, handle), which
- * offers the release to every script handler (array 0xaad5ed8, count
- * 0xaad5ee0, vtable +0xa8): that one is called here, under the same lock
- * REMOVE_BLIP takes (0xaad44e0, enter 0x4b40, leave 0x4d9dab0), when the
- * native left the handle set. SET_BLIP_SCALE 0 goes first, as the PS5
- * does, so the icon is off the map even when the pool entry lingers.
- * Returns 1 when the blip is gone from the pool. */
+/* REMOVE_BLIP only releases blips owned by the current script; fall back to creator/all-script release (res type 0x10) under script lock. */
 #define BLIP_RELEASE_ALL_RVA 0xbd3130u
 #define SCRIPT_LOCK_RVA 0xaad44e0u
 #define LOCK_ENTER_RVA 0x4b40u
 #define LOCK_LEAVE_RVA 0x4d9dab0u
-/* The blip's reference count (byte +0x149 of its pool entry: the script
- * resource's destructor 0x1aaef80 lock-decrements it; the blip manager frees
- * the entry once nothing holds it). -1 if not readable. */
 static int blip_refs(uint32_t h) {
     uintptr_t pool = 0;
     struct { uint64_t base; uint32_t stride, count; } hdr;
@@ -177,12 +139,7 @@ static int blip_refs(uint32_t h) {
     return n;
 }
 
-/* Release through the script handler that made the blip (map_blips[].owner):
- * its resource lookup 0x548f2d0(handler, 0x10, handle) and its release,
- * vtable +0xa8 (0xbd31e0 -> 0xbd3200: unlink, then the resource's deleting
- * destructor), as REMOVE_BLIP does for the current script. The handler is
- * used only while its vtable still has the script handler's +0x98 / +0xa8
- * (0xd3b950 / 0xbd31e0). Returns 1 if that handler held the blip. */
+/* Release blip via its creator script handler after verifying vtable slots +0x98/+0xa8. */
 #define SCRIPT_RES_FIND_RVA 0x548f2d0u
 #define SCRIPT_RES_ADD_RVA 0xd3b950u
 #define SCRIPT_RES_REL_RVA 0xbd31e0u
@@ -219,8 +176,7 @@ static int blip_release(uint32_t h) {
     if (!h) return 1;
     int r0 = blip_refs(h), owned = -1;
     uint32_t cell = h;
-    { /* as the PS5 (menu_main.c ~2915): SET_BLIP_SCALE 0 first, so it is off the map even while
-         the pool entry lingers, then REMOVE_BLIP */
+    { /* Hide icon via scale 0 first in case the pool entry lingers. */
         uint64_t s0[2] = {h, 0};
         float zero = 0.0f;
         memcpy(&s0[1], &zero, 4);
@@ -256,7 +212,7 @@ static int blip_release(uint32_t h) {
                    h, r0, r1, cell ? "kept" : "cleared", owned < 0 ? "unknown" : owned ? "had it" : "didn't have it",
                    blip_refs(h), gone ? "gone" : "still in the pool");
     }
-    return gone; /* not gone: already at scale 0 (above) */
+    return gone;
 }
 
 static const char *blip_name(uint32_t h) {
@@ -283,7 +239,7 @@ static int blip_has_word(const char *name, const char *key) {
     return 0;
 }
 
-/* "blip_ambient_store_gun_range" -> "Store gun range" (the PS5's prefixes and case). */
+/* "blip_ambient_store_gun_range" -> "Store gun range" */
 static void blip_label(const char *name, char *out, size_t n) {
     static const char *const pre[] = {"blip_", "ambient_", "location_"};
     for (int i = 0; i < 3; i++)
@@ -296,7 +252,6 @@ static void blip_label(const char *name, char *out, size_t n) {
     out[i] = 0;
 }
 
-/* Fills ml.at with the nearest blips of ml.type; returns the pool size seen, -1 when unreadable. */
 static int maploc_scan(vec3 me) {
     uintptr_t pool = 0;
     struct { uint64_t base; uint32_t stride, count; } hdr;
@@ -319,7 +274,6 @@ static int maploc_scan(vec3 me) {
             for (int k = 0; nm && k < 5 && maploc_keys[ml.type][k]; k++) ok |= blip_has_word(nm, maploc_keys[ml.type][k]);
             if (!ok) continue;
         }
-        /* insert, nearest first, keeping MAPLOC_MAX */
         if (ml.count == MAPLOC_MAX && d >= ml.at[MAPLOC_MAX - 1].d) continue;
         int j = ml.count < MAPLOC_MAX ? ml.count++ : MAPLOC_MAX - 1;
         while (j > 0 && ml.at[j - 1].d > d) ml.at[j] = ml.at[j - 1], j--;
@@ -328,11 +282,7 @@ static int maploc_scan(vec3 me) {
     return (int)hdr.count;
 }
 
-/* Remove leftover map icons (PS5 menu_main.c ~4263, request 0xc): every
- * used blip in the pool within 50 m of the player whose +0x88 is 0x3ea0a440
- * and whose handle (+0x140) names its own slot, except the menu's own map
- * blips, goes (blip_release: REMOVE_BLIP, the every-script release, then
- * SET_BLIP_SCALE 0 if it still stays). Returns the count really removed. */
+/* Remove leftover map blips (tag 0x3ea0a440) within 50 m, excluding our own. */
 static int blips_sweep(vec3 me, int *seen) {
     uintptr_t pool = 0;
     struct { uint64_t base; uint32_t stride, count; } hdr;
@@ -357,8 +307,6 @@ static int blips_sweep(vec3 me, int *seen) {
         int mine = 0;
         for (int j = 0; j < MAX_MAP_BLIPS && !mine; j++) mine = map_blips[j].blip && (uint32_t)map_blips[j].blip == handle;
         if (mine) continue;
-        /* REMOVE_BLIP, then the every-script release, then scale 0: see
-         * blip_release */
         int gone = blip_release(handle);
         if (removed + hidden < 4)
             log_printf("features: blip sweep: %x %s", handle, gone ? "removed" : "still in the pool, scaled to 0");
@@ -396,7 +344,7 @@ static void maploc_tick(nat_ref ped) {
         maploc_rows();
     }
     if (ml.land > 0) {
-        /* the ground streams in after the teleport: probe until it's there */
+        /* Ground streams in after teleport; probe until ready. */
         ml.land--;
         float wh[4] = {0}, nrm[4] = {0}, pv[4] = {ml.lx, ml.ly, 1000.0f, 0};
         uint64_t a[4] = {0, 0, (uint64_t)(uintptr_t)wh, (uint64_t)(uintptr_t)nrm};
@@ -425,11 +373,7 @@ static void maploc_event(nat_ref ped, const menu_event *e, char *note, size_t n)
     _snprintf_s(note, n, _TRUNCATE, "Teleported");
 }
 
-/* Teleport to objective (PS5 menu_00100000.c ~2060, request 0xc): the
- * first used blip in the pool that is the objective kind (+0x88 is
- * 0x1857a152) or carries the route flag (+0x114 & 8), not the waypoint;
- * then the same landing as Map locations. (The PS5 first tries a blip handle
- * in a game global, not mapped on Xbox; the pool scan is its fallback.) */
+/* Teleport to first objective blip (tag 0x1857a152 or route flag +0x114 & 8), skipping waypoint. */
 static int objective_teleport(nat_ref ped) {
     uintptr_t pool = 0;
     struct { uint64_t base; uint32_t stride, count; } hdr;

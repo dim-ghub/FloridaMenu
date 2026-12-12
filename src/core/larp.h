@@ -1,11 +1,9 @@
-/* Running under larp, which has no mod API (larp.c). */
 #pragma once
 #include <stdint.h>
 
-/* From DllMain: starts the thread that finds the title and starts the menu
- * when no VIctory calls victory_mod_init. */
+/* Starts the larp fallback thread from DllMain. */
 void larp_attach(void);
-/* victory_mod_init was called by VIctory: larp.c stays out of the way. */
+/* Disables the larp fallback when VIctory calls victory_mod_init. */
 void larp_victory_called(void);
-/* The title's TLS index (its slot in gs:[0x58]); 0 under VIctory. */
+/* The title's TLS index (its slot in gs:[0x58]); 0 under VIctory, ~0u if unknown under larp. */
 uint32_t larp_title_tls_index(void);

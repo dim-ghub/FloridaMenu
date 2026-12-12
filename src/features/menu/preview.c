@@ -1,10 +1,3 @@
-/* Part of features.c, compiled only through it: side panel pictures. */
-/* Side panel pictures (PS5 FUN_0014c3a0 / FUN_0014c44a, tables in
- * preview_data.h): a row's event value -> the picture's texture id, 0 none.
- * Vehicles by model hash; weapons by the record's +8 hash (FUN_0014c44a
- * reads 0x188a88 + 28 * i, spawn_data.h `alt`). Also the side panel's check
- * (menu_set_preview_check): the PS5 shows the panel only for items with a
- * picture (FUN_00158106). */
 static uint64_t vehicle_picture(int v) {
     if (v < 0 || v >= VEHICLE_COUNT) return 0;
     for (int i = 0; i < VEHICLE_IMAGES; i++)
@@ -23,25 +16,8 @@ static const weapon_image *weapon_picture(int v) {
 static int vehicle_has_picture(int v) { return vehicle_picture(v) != 0; }
 static int weapon_has_picture(int v) { return weapon_picture(v) != NULL; }
 
-/* --- side panel pictures ---------------------------------------------------
- * v0.5 draws the highlighted vehicle's / weapon's picture into the side
- * panel's middle box (menu_main.c ~13340-13460 load, menu_00100000.c
- * ~14391-14470 draw). Its pictures are textures of the game's runtime texture
- * registry (100 slots, keyed by a 64-bit id; lock [image+0x9e24918], map
- * [image+0x9e24908 / 0x9e24910]), matched on Xbox by code (docs/DEV_NOTES.md
- * "Side panel pictures"):
- *   PS5 game_2ccf2f0(id) -> slot or -1     Xbox 0x44f3010 (lookup only)
- *   PS5 game_71712a0(&array) -> slot or -1  Xbox 0x44f9770 (registers the ids
- *       of a script array: count +8, stride +0x10, ids from +0x28)
- *   PS5 game_4536b60(slot)                  Xbox 0x44fa790 (drops one ref)
- *   native 0xCBEFB608075B7A5B(id) -> loaded, 0x8D4DB9B0A2CE7065 draws it.
- * As the PS5, a 4-entry cache holds the pictures of rows cursor, +1 and -1:
- * one new entry a frame (refused ids aren't asked again), entries the cursor
- * left are released 5 frames after last shown, and while the new picture
- * loads the one shown in the last 3 frames stays up.
- * The draw is a per-frame 2D draw-list entry: preview_frame runs on every
- * script hook call and works once per frame, when the game flips its 2D draw
- * buffer index ([image+0xa210d10], 1 - index at 0x511ad0). */
+/* Side panel preview textures: 4-slot cache (cursor, +1, -1) registered in the game's
+ * runtime texture registry and drawn once per 2D draw-buffer flip. */
 #define RT_LOOKUP_RVA 0x44f3010
 #define RT_REGISTER_RVA 0x44f9770
 #define RT_RELEASE_RVA 0x44fa790
@@ -53,7 +29,7 @@ static const struct {
     {RT_LOOKUP_RVA, 16, {0x56, 0x57, 0x48, 0x83, 0xec, 0x48, 0x48, 0x89, 0xce, 0x48, 0x89, 0x4c, 0x24, 0x28, 0x48, 0x8d}},
     {RT_REGISTER_RVA, 16, {0x55, 0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54, 0x56, 0x57, 0x53, 0x48, 0x83, 0xec, 0x78}},
     {RT_RELEASE_RVA, 16, {0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54, 0x56, 0x57, 0x55, 0x53, 0x48, 0x83, 0xec, 0x68}},
-    /* the draw's buffer pick: movsxd rax, [rip -> 0xa210d10] in 0x3c34710 */
+    /* verifies DRAW_BUFFER_RVA reference */
     {0x3c34764, 7, {0x48, 0x63, 0x05, 0xa5, 0xc5, 0x5d, 0x06}},
 };
 typedef int (*rt_lookup_fn)(uint64_t id);
@@ -84,7 +60,6 @@ static void pv_log(const char *fmt, ...) {
     log_printf("preview: %s", b);
 }
 
-/* FUN_0014c3a0: the picture of the row `d` rows from the cursor. */
 static uint64_t row_picture(int page, int value, const weapon_image **w) {
     if (w) *w = NULL;
     if (page == PG_SPAWN_LIST) return vehicle_picture(value);
@@ -115,13 +90,13 @@ static void preview_frame(void) {
                    RT_REGISTER_RVA, RT_RELEASE_RVA, DRAW_BUFFER_RVA);
     }
     int buf = *(volatile int *)(g_image_base + DRAW_BUFFER_RVA);
-    if (pv.started && buf == pv.buf) return; /* this frame is done */
+    if (pv.started && buf == pv.buf) return; /* already drew this frame */
     if (pv.started && pv.frame < 4) pv_log("draw buffer %d -> %d (frame %u)", pv.buf, buf, pv.frame);
     pv.buf = buf;
     pv.started = 1;
     unsigned now = ++pv.frame;
 
-    /* the pictures of rows cursor, +1, -1 (PS5 local_f80 order) */
+    /* Prefetch order: cursor, +1, -1. */
     uint64_t want[3] = {0, 0, 0};
     const weapon_image *cur_w = NULL;
     int page = -1, vals[3];
@@ -165,8 +140,7 @@ static void preview_frame(void) {
         if (id) {
             int ours = 0, slot = ((rt_lookup_fn)(g_image_base + RT_LOOKUP_RVA))(id);
             if (slot == -1) {
-                /* a script array of one id, as the PS5 builds it: +8 count 1,
-                 * +0x10 stride 8, the id at +0x28 */
+                /* 1-element script array: +8 count, +0x10 stride, +0x28 texture id. */
                 uint64_t arr[6] = {0, 1, 8, 0, 0, id};
                 slot = ((rt_register_fn)(g_image_base + RT_REGISTER_RVA))(arr);
                 ours = slot != -1;
@@ -188,8 +162,7 @@ static void preview_frame(void) {
     pv.shown = show >= 0 ? pv.c[show].id : 0;
     if (show >= 0) pv.c[show].time = now;
 
-    /* menu_00100000.c ~14400: centre and size of the middle box, over the
-     * 3840 x 2160 HUD stage; square weapon pictures half as wide */
+    /* Normalize box center/size against the 3840x2160 HUD stage. */
     double bx, by, bw, bh;
     if (!pv.shown || !ui_preview_box(&bx, &by, &bw, &bh)) return;
     int square = page == PG_GIVE_LIST && cur_w && cur_w->square && cur_w->image == pv.shown;

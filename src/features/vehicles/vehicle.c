@@ -1,4 +1,3 @@
-/* Part of features.c, compiled only through it: vehicle rows and tick, warp, Spawn Vehicle, Handling, personal vehicles. */
 static void on_vehicle_event(nat_ref ped, const menu_event *e, char *note, size_t n) {
     nat_ref v = my_vehicle(ped);
     if (!v.a) {
@@ -61,7 +60,6 @@ static void on_vehicle_event(nat_ref ped, const menu_event *e, char *note, size_
     }
 }
 
-/* --- Vehicle driving tick (Nitro, Jump, Flying car, R2 boost, Stick, Air, Water, Speedo) --- */
 static void veh_drive_tick(nat_ref ped, nat_ref v, unsigned tick_n) {
     game_pad pad;
     input_game_pad(&pad);
@@ -151,21 +149,13 @@ static nat_ref last_vehicle(void) {
 }
 
 static int exists(nat_ref e);
-/* "Nearest: type" (PS5: the engine's vehicle class, FUN_0013b7a1): 1 cars,
- * 2 bikes, 3 aircraft, 4 boats, from the Spawn Vehicle lists' categories
- * (Motorcycles and Cycles; Helicopters and Planes; Boats); a model not in
- * those lists counts as a car. */
-/* 1 car, 2 bike, 3 aircraft, 4 boat; models not in the list count as cars
- * unless `strict` (then 0), which the self-tests use to get a real car. */
+/* 1 car, 2 bike, 3 aircraft, 4 boat, -1 trailer; unknown models default to car unless strict (0). */
 static int veh_kind_s(uint64_t model, int strict) {
     for (int c = 0; c < VEHICLE_CATS; c++)
         for (int i = vehicle_cats[c].first; i < vehicle_cats[c].first + vehicle_cats[c].count; i++)
             if (vehicles[i].model == model) {
                 if (!strcmp(vehicle_cats[c].name, "Trailers")) return -1; /* no seat */
-                /* strict (self-tests): a car only from Super .. Vans. Run6's
-                 * v_enter / autoflip warps never seated the player in Service
-                 * entry 265 (090032e09079f6fe, next to "Bus (wreck)"), 30
-                 * tries twice, while the Super spawned next seated at once. */
+                /* Strict mode restricts cars to Super..Vans (some Service models can't be entered). */
                 if (strict && c > 10 && !(c >= 11 && c <= 15)) return 0;
                 return c == 11 || c == 12 ? 2 : c == 14 || c == 15 ? 3 : c == 13 ? 4 : 1;
             }
@@ -183,10 +173,7 @@ static nat_ref find_nearest_veh_kind(nat_ref ped, float min_dist, int kind) {
     nat_ref mine = my_vehicle(ped);
     nat_ref best = {0, 0};
     float best_d2 = 1e9f, min_d2 = min_dist * min_dist;
-    /* kind 5 (self-tests): not a car someone sits in. Run12's v_enter and
-     * v_fuel warps into the nearest world car (6d2e53bd.., 3907b800..) gave
-     * up after 30 tries each, as in runs 5, 6 and 8, while spawned cars
-     * seated at once: traffic with a driver in the seat the warp asks for. */
+    /* kind 5: unoccupied cars only (driver seat must be free). */
     nat_ref used[32];
     int nused = 0;
     if (kind == 5) {
@@ -204,12 +191,9 @@ static nat_ref find_nearest_veh_kind(nat_ref ped, float min_dist, int kind) {
         int taken = 0;
         for (int j = 0; j < nused && !taken; j++) taken = used[j].a == e.a && used[j].b == e.b;
         if (taken) continue;
-        /* skip wrecks: SET_PED_INTO_VEHICLE never seats the player in a blown-up
-         * car (the warp gave up after 30 tries on one left by Explode vehicle) */
+        /* SET_PED_INTO_VEHICLE fails on wrecked vehicles. */
         if (!driveable(e)) continue;
-        /* kind 5: a car from the vehicle list (self-tests). Trailers (-1)
-         * never: SET_PED_INTO_VEHICLE can't seat anyone in one (the v_enter
-         * warp gave up after 30 tries on a parked trailer). */
+        /* Skip trailers (-1); kind 5 requires a strict list car. */
         int vk = veh_kind_s(nat_call(N_GET_ENTITY_MODEL, (uint64_t[2]){e.a, e.b}, 2, NULL), kind == 5);
         if (vk < 0 || (kind && vk != (kind == 5 ? 1 : kind))) continue;
         vec3 p = coords_of(e);
@@ -220,14 +204,11 @@ static nat_ref find_nearest_veh_kind(nat_ref ped, float min_dist, int kind) {
             best = e;
         }
     }
-    /* (No GET_CLOSEST_VEHICLE fallback: under larp it can meet a vehicle with
-     * no model info and crash the game, game 0x4aad563.) */
+    /* No GET_CLOSEST_VEHICLE fallback: it can crash on vehicles with missing model info. */
     return best;
 }
 
-/* SET_PED_INTO_VEHICLE reads the vehicle's model info without checking it
- * (game 0x4beba70 -> 0x4da10f0, then +0x650): a vehicle whose model isn't
- * valid and loaded (one GET_CLOSEST_VEHICLE can return) crashes the game. */
+/* Guard against SET_PED_INTO_VEHICLE crashing on unloaded or invalid models. */
 static int veh_seatable(nat_ref v) {
     if (!v.a || !exists(v)) return 0;
     uint64_t mdl = nat_call(N_GET_ENTITY_MODEL, (uint64_t[2]){v.a, v.b}, 2, NULL);
@@ -235,10 +216,7 @@ static int veh_seatable(nat_ref v) {
     return (int)(nat_call(N_HAS_MODEL_LOADED, (uint64_t[1]){mdl}, 1, NULL) & 1);
 }
 
-/* As the PS5's warp (FUN_00139289 / FUN_0013b49d): config flag 51 (on for a
- * passenger seat, off for the driver), the player put beside the vehicle
- * when it's further than 6 m, then SET_PED_INTO_VEHICLE, issued again every
- * tick (warp_tick) until the player is in it, for at most 30 ticks. */
+/* Retries SET_PED_INTO_VEHICLE for up to 30 ticks; config flag 51 = 0 selects driver seat. */
 static struct {
     nat_ref ped, v;
     int tries;
@@ -255,9 +233,7 @@ static int warp_into_veh(nat_ref ped, nat_ref v) {
                    (unsigned long long)v.a, (unsigned long long)v.b);
         return 0;
     }
-    /* Seated in a wreck (Explode vehicle with God mode on leaves the player
-     * in it), SET_PED_INTO_VEHICLE never moved the player to the other car
-     * (30 tries): pulled out first. */
+    /* Eject from a wrecked vehicle first; otherwise SET_PED_INTO_VEHICLE fails. */
     nat_ref cur = my_vehicle(ped);
     if (cur.a && !(cur.a == v.a && cur.b == v.b) && !driveable(cur)) {
         log_printf("features: warp: leaving a wrecked vehicle first");
@@ -292,8 +268,7 @@ static void warp_tick(void) {
         warp.tries = 0;
         return;
     }
-    /* Halfway and still out: whatever holds the player (a ragdoll or a
-     * wreck after an explosion, an exit animation) is cleared once. */
+    /* Clear blocking tasks (e.g. ragdoll or exit anim) once at halfway. */
     if (warp.tries == 15) {
         log_printf("features: warp: not seated after 15 tries (in %llx, ragdoll %d), clearing the player's tasks",
                    (unsigned long long)in.a,
@@ -303,12 +278,7 @@ static void warp_tick(void) {
     warp_issue();
 }
 
-/* --- Spawn Vehicle (0x26 -> 0x27) and Give weapon (0x2f -> 0x30) ------------ */
-
-/* The game's text for a label hash: the Xbox counterpart (0xb85cf0) of the PS5
- * function the menu reads labels with (0x3d1dc90). It takes the text lock
- * itself; the context the PS5 menu passes is {0, -1}. NULL when the function
- * isn't the one expected (another exe build). */
+/* Look up game text by label hash; returns NULL if exe prologue mismatches. */
 static const char *text_label(uint32_t hash) {
     static const uint8_t head[] = {0x41, 0x57, 0x41, 0x56, 0x56, 0x57, 0x53, 0x48, 0x83, 0xec, 0x20, 0x4c, 0x8d, 0x35};
     if (!game_base || memcmp((const void *)(game_base + 0xb85cf0), head, sizeof head)) return NULL;
@@ -331,7 +301,7 @@ static void name_vehicles_fallback(void) {
     }
 }
 
-/* On the script thread, once: game text for the vehicles the menu didn't name. */
+/* Populate unnamed vehicles from game text (must run on script thread). */
 static void resolve_vehicle_names(void) {
     int got = 0;
     for (int i = 0; i < VEHICLE_COUNT; i++) {
@@ -359,10 +329,10 @@ static int fill_vehicles(int arg, const char **title, const char *const **labels
 }
 
 static struct {
-    int idx;            /* vehicles[] index being spawned, -1 none */
-    int requested;      /* the create was queued; now looking for it */
+    int idx;       /* vehicles[] index, -1 if idle */
+    int requested; /* async create queued, searching for vehicle */
     ULONGLONG deadline;
-    nat_ref made;       /* the last vehicle spawned */
+    nat_ref made;
 } vs = {-1};
 
 static void vehicle_spawn(int idx, char *note, size_t n) {
@@ -379,9 +349,7 @@ static void vehicle_spawn(int idx, char *note, size_t n) {
     _snprintf_s(note, n, _TRUNCATE, "Spawning %s...", veh_name[idx]);
 }
 
-/* VI_CREATE_VEHICLE_ASYNC's 12-cell block (nativedb: model +0x00, -1 +0x1C,
- * position +0x20, heading +0x30, flags +0x38..+0x4D, float +0x54), filled
- * as the PS5 menu fills it; then a cancellation token and a task type, 0. */
+/* 12-cell create struct (model +0x00, -1 +0x1c, pos +0x20, heading +0x30, flags, float +0x54) + token + type. */
 static void vehicle_create(uint64_t model, vec3 p, float heading) {
     uint64_t a[14] = {0};
     uint8_t *b = (uint8_t *)a;
@@ -439,13 +407,6 @@ static void vehicle_tick(nat_ref ped) {
     }
 }
 
-/* 0x2d Handling. The PS5's eight sliders scale fields of the vehicle's
- * handling data in game memory (menu_00145864.c FUN_00146560 / FUN_0014649b,
- * offsets from the 0x160f80 table into the records from game_a5a6c0); on Xbox
- * that's the hd_* block below. "Top speed (%)" is the
- * native MODIFY_VEHICLE_TOP_SPEED (PS5 menu_main.c, DAT_001cf4d8), -99..100
- * step 5, re-applied when the player changes vehicle; "Reset handling" puts
- * it and the eight sliders back. */
 #define PG_HANDLING 0x2d
 static const menu_rowdef handling_rows[] = {
     {"Engine power", ROW_SLIDER, 1, 0, NULL, 10, 500, 10, 100},
@@ -469,10 +430,7 @@ static void topspeed_tick(nat_ref ped) {
     if (topspeed.pct) veh_float(N_MODIFY_VEHICLE_TOP_SPEED, v, (float)topspeed.pct);
 }
 
-/* For the self-test: MODIFY_VEHICLE_TOP_SPEED (handler 0x4a8be20 -> 0x310fa10)
- * clamps to -99..100 and stores it at +0x460 of the vehicle's model info
- * (0x4db7a10 on the u32 at vehicle +0x9c; the vehicle from its ref by 0xd35050).
- * Reads it back through those functions; NAN when the build doesn't match. */
+/* Read MODIFY_VEHICLE_TOP_SPEED value from model info +0x460 (NAN on build mismatch). */
 static float topspeed_read(nat_ref v) {
     static const uint8_t h1[] = {0x56, 0x48, 0x83, 0xec, 0x20, 0xe8}, h2[] = {0x89, 0xc8, 0x25, 0x00, 0x00, 0x3e, 0x00};
     uint8_t *f1 = (uint8_t *)(g_image_base + 0xd35050), *f2 = (uint8_t *)(g_image_base + 0x4db7a10);
@@ -487,27 +445,8 @@ static float topspeed_read(nat_ref v) {
     return f;
 }
 
-/* The eight handling sliders (PS5 FUN_00146434 / FUN_00146560 / FUN_0014649b,
- * menu_main.c ~9500). Xbox, all read off the exe:
- * - 0x1943a10(u32 at vehicle +0x9c) is PS5 game_a5a6c0: the same body
- *   (column 0x17 of the model-index table, pool +0x170 / +0x178).
- * - Its result: 0x3d3b670 puts the model's handling at +0x58 and
- *   0x54d0800(+0x10, handling) copies the handling's record pointers
- *   (array +0x18, count +0x14) into +0x10, so the records are at [+0x28],
- *   count +0x24, as the PS5 reads them.
- * - A record is told by its vtable (the PS5 compares *rec with the 0x160f80
- *   table's +8). PS5 0xa6b2630 / 25b0 / 2530 / 25f0 are Xbox 0x6559500 /
- *   65594c0 / 6559480 / 65594e0: same sizes and layouts (dtors 0x16a9a80 /
- *   0x54cdce0 / 0xee1a90 / 0xee1ac0, clones 0x1f7fb90 / 0x54dee80 / 0xfaf1b0 /
- *   0x54df1b0; ctors 0x5a2faf0 / 0x5b1afc0 store the PS5's defaults at the
- *   same offsets). Sub-arrays: 0x65594c0 +0x1f8, u16 count +0x200, stride
- *   0x34 (clone 0x54df0e5); 0x65594e0 +0x8, u16 count +0x10, stride 0xf0
- *   (clone 0x54df1f5). Up to four entries, as on the PS5.
- * As on the PS5 the slider is value / 100 times the original (Ride height
- * adds value / 100 m), Steering lock also sets +0xc to 1 / lock, and the
- * originals go back when a slider returns to its default, on Reset, or when
- * the player changes vehicle. The records are the model's handling, so other
- * vehicles of that model get it too (also as on the PS5). */
+/* Handling sliders modify model handling records in memory (shared by all vehicles
+ * of that model); originals are restored on reset or vehicle change. */
 static int mem_read(uintptr_t at, void *out, size_t n);
 #define HD_N 8
 static const struct {
@@ -531,17 +470,15 @@ static const struct {
     {0x1943a10, 14, {0x89, 0xc8, 0x25, 0x00, 0x00, 0x3e, 0x00, 0x3d, 0x00, 0x00, 0x04, 0x00, 0x75, 0x3a}},
     {0x1943a32, 3, {0x83, 0xc1, 0x17}},
     {0x1943a48, 15, {0x48, 0x0f, 0xaf, 0x81, 0x78, 0x01, 0x00, 0x00, 0x48, 0x03, 0x81, 0x70, 0x01, 0x00, 0x00}},
-    /* 0x3d3b670: lea rcx,[rsi+0x10]; mov rdx,rax; mov [rsi+0x58],rax */
     {0x3d3b6a9, 11, {0x48, 0x8d, 0x4e, 0x10, 0x48, 0x89, 0xc2, 0x48, 0x89, 0x46, 0x58}},
-    /* 0x54d0800: the pointer copy, [+0x18] */
     {0x54d0869, 16, {0x48, 0x8b, 0x57, 0x18, 0x4c, 0x8b, 0x46, 0x18, 0x48, 0x8b, 0x14, 0xca, 0x49, 0x89, 0x14, 0xc8}},
     {0x54df0e5, 20, {0x0f, 0xb7, 0x86, 0x00, 0x02, 0x00, 0x00, 0x48, 0x85, 0xc0, 0x0f, 0x84, 0x88, 0x00, 0x00, 0x00, 0x48,
                      0x6b, 0xd8, 0x34}},
     {0x54df1f5, 16, {0x0f, 0xb7, 0x46, 0x10, 0x48, 0x85, 0xc0, 0x74, 0x63, 0x4c, 0x69, 0xf0, 0xf0, 0x00, 0x00, 0x00}},
 };
 static struct {
-    int ok;      /* 0 unchecked, 1 matches, -1 off */
-    nat_ref veh; /* the vehicle the stored records came from */
+    int ok; /* 0 unchecked, 1 matches, -1 off */
+    nat_ref veh;
     int val[HD_N], init;
     struct {
         uintptr_t rec;
@@ -568,7 +505,7 @@ static int hd_code_ok(void) {
     return hd.ok > 0;
 }
 
-/* The vehicle's handling-record holder (PS5 game_a5a6c0 on vehicle +0x9c). */
+/* Look up vehicle handling container from model index at entity +0x9c. */
 static uintptr_t hd_ext(nat_ref v) {
     uint32_t mi = 0;
     if (!v.a || !hd_code_ok()) return 0;
@@ -578,7 +515,7 @@ static uintptr_t hd_ext(nat_ref v) {
     return (uintptr_t)((uint8_t * (*)(uint32_t))(void *)(g_image_base + 0x1943a10))(mi);
 }
 
-/* The record of field f's class (PS5 FUN_00146434). */
+/* Find handling record matching field f's vtable. */
 static uintptr_t hd_rec(uintptr_t ext, int f) {
     uint32_t n = 0;
     uintptr_t arr = 0;
@@ -590,8 +527,7 @@ static uintptr_t hd_rec(uintptr_t ext, int f) {
     return 0;
 }
 
-/* Field f's floats in record r (PS5 FUN_00146560): one, or up to four of a
- * sub-array; each checked readable. */
+/* Resolve up to 4 readable float pointers for field f in record r. */
 static int hd_ptrs(uintptr_t r, int f, float *p[4]) {
     float t;
     if (!hd_field[f].stride) {
@@ -609,8 +545,7 @@ static int hd_ptrs(uintptr_t r, int f, float *p[4]) {
     return n;
 }
 
-/* Puts field f's originals back, if its record is still the handling of the
- * stored vehicle or of v; otherwise forgets them without writing. */
+/* Restore originals only if the record is still live on the old or current vehicle. */
 static void hd_restore(int f, nat_ref v) {
     uintptr_t r = hd.f[f].rec;
     float *p[4];
@@ -626,8 +561,6 @@ static void hd_restore(int f, nat_ref v) {
     log_printf("handling: %s restored on %p (%.3f)", handling_rows[f].label, (void *)r, hd.f[f].orig[0]);
 }
 
-/* Applies slider f to vehicle v (PS5 FUN_0014649b). Returns the number of
- * floats written, 0 when v has no such record. */
 static int hd_apply(nat_ref v, int f) {
     float *p[4];
     if (hd.val[f] == handling_rows[f].value) {
@@ -664,7 +597,7 @@ static void hd_defaults(void) {
     hd.init = 1;
 }
 
-/* Vehicle changes: the old vehicle's originals back, the sliders onto the new one. */
+/* Restore old vehicle's handling and re-apply sliders when switching vehicles. */
 static void hd_tick(nat_ref ped) {
     hd_defaults();
     nat_ref v = my_vehicle(ped);
@@ -679,7 +612,6 @@ static void hd_tick(nat_ref ped) {
             if (hd.val[f] != handling_rows[f].value) hd_apply(v, f);
 }
 
-/* For the self-test: field f's first float on v, NAN when there's none. */
 static float hd_read(nat_ref v, int f) {
     float *p[4];
     uintptr_t r = hd_rec(hd_ext(v), f);
@@ -712,21 +644,7 @@ static void handling_event(nat_ref ped, const menu_event *e, char *note, size_t 
     else _snprintf_s(note, n, _TRUNCATE, "Applies when you get in a vehicle");
 }
 
-/* Vehicle Menu "Make personal vehicle" (PS5 command 0x33 -> DAT_001dab40,
- * handled in menu_00100000.c ~9706-9840; slot upkeep ~9112; removal
- * FUN_0014ca29). It doesn't touch the save: the PS5 keeps up to eight
- * {vehicle ref, blip} slots in its own memory (DAT_001dae40, stride 0x18).
- * The player's last vehicle (VI_GET_PLAYERS_LAST_VEHICLE_B) gets a blip of
- * style 0xd5287ecc at its coordinates (BLIP_ADD_FOR_COORDS; failing that
- * BLIP_ADD_FOR_ENTITY with key 0xd5287ecc), named with _0xDDBB343E2839E45E,
- * then SET_ENTITY_AS_MISSION_ENTITY(v, 1, 1), native 0x12C6863A44A5C057(v, 1)
- * and 0x200DA36593CD037E(v, 0) (unnamed; the PS5's FUN_00145f75 calls).
- * The same vehicle again removes its blip. Every ~0.5 s a slot's blip follows
- * its car, and goes when the car is gone. The PS5 names the blip after one of
- * the game's own PV blips (pool entry +0x88 == 0xd5287ecc, +0xc0 == 0, name at
- * +0xc8) when there is one; +0xc0 / +0xc8 aren't confirmed on Xbox, so the
- * blip always gets the PS5's fallback name 0xd5287ecc ("default Personal
- * Vehicle"). */
+/* Up to 8 runtime-only personal vehicle slots; blip style/name hash 0xd5287ecc. */
 #define PV_SLOTS 8
 static struct {
     nat_ref veh;

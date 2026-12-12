@@ -1,4 +1,3 @@
-/* Part of features.c, compiled only through it: black hole, Fun guns, Ped chaos, keep weapons, Zombies, Cash bags, Chaos mode. */
 static void set_drunk(nat_ref p, int on) {
     float lvl = on ? 1.0f : 0.0f;
     uint64_t a[4] = {p.a, p.b, (uint64_t)!!on, 0};
@@ -29,11 +28,6 @@ static void launch_everything(nat_ref ped) {
     }
 }
 
-/* The black hole (PS5 menu_00100000.c ~10875): its centre is set once, 25 m
- * ahead along the camera and 10 m up, when it's switched on. While aiming
- * (left trigger) it moves to what the camera looks at, and with "Black hole
- * follows aim" on it drifts there (a fifth of the way a step): the camera
- * ray from 0.5 m out to 80 m, at least 12 m out, 2 m up. */
 static struct { int on; vec3 c; } bh;
 static void pull_to(nat_ref ped, vec3 center, float strength);
 
@@ -66,7 +60,6 @@ static void black_hole_tick(nat_ref ped, float strength) {
     pull_to(ped, bh.c, strength);
 }
 
-/* Pulls nearby peds and vehicles (not the player's) towards `center`. */
 static void pull_to(nat_ref ped, vec3 center, float strength) {
     nat_ref list[64], mine = my_vehicle(ped);
     for (int veh = 0; veh < 2; veh++) {
@@ -94,11 +87,6 @@ static void pull_to(nat_ref ped, vec3 center, float strength) {
 static void shoot_vehicle_fire(nat_ref ped, unsigned tick_n);
 static void shoot_ped_fire(nat_ref ped, unsigned tick_n, int kind);
 
-/* --- Fun guns, melee (PS5 menu_00100000.c ~11380): watches the ped the
- * player is meleeing; when its health drops the hit landed. One hit kill (and
- * Super punch on a ped still standing) sets its health to 0, Explosive punch
- * sets off an explosion on it with the player proofed for 45 ticks, and Super
- * punch throws it away from the player for 4 ticks at power-scaled speed. */
 static struct {
     nat_ref tgt;
     int hp, push;
@@ -110,9 +98,6 @@ static int melee_hits;
 
 static int mel_saved_proofs, mel_saved_dmg;
 
-/* As the PS5 (FUN_00146f21 / FUN_0014703d): the player's proofs and
- * can-be-damaged are saved, set to all proofs / not damageable for the
- * explosion, then put back. */
 static void melee_proof(nat_ref ped, int on) {
     if (on && !mel.proofed) {
         mel_saved_proofs = (int)nat_call(N_GET_ENTITY_PROOFS, (uint64_t[2]){ped.a, ped.b}, 2, NULL);
@@ -124,16 +109,12 @@ static void melee_proof(nat_ref ped, int on) {
     nat_call(N_SET_ENTITY_CAN_BE_DAMAGED, b, 3, NULL);
 }
 
-/* --- Fun guns, Shoot anywhere (PS5 menu_00100000.c ~11646): ped config
- * flag 214 on the player (saved and put back when turned off), re-set every
- * 30 ticks, and the two attack/aim control actions kept enabled. An entity
- * shot (ped or vehicle) that has proofs or can't be damaged is made
- * damageable; the last 8 are remembered and put back when turned off. */
+/* Config flag 214 allows firing anywhere; 0x07ce1e61 / 0xf84fa74f are attack/aim controls. */
 static struct {
     int on, saved_flag;
     nat_ref ent[8];
     int proofs[8], dmg[8], next;
-    int logged; /* shots logged since switched on */
+    int logged;
 } sa;
 
 static void anywhere_restore(nat_ref ped) {
@@ -181,17 +162,7 @@ static void anywhere_tick(nat_ref ped, unsigned tick_n, nat_ref shot) {
     nat_call(N_SET_ENTITY_CAN_BE_DAMAGED, (uint64_t[3]){shot.a, shot.b, 1}, 3, NULL);
 }
 
-/* --- Super / Explosive punch, the press path (PS5 menu_00100000.c ~11190-
- * 11375, v0.5 added it next to the melee-target one below): on a fresh
- * press of Square (Xbox X) without L3, menu closed, on foot, the nearest
- * ped within 4.5 m, 3 m in height and in front of the player (dot with the
- * player's forward over 0.3 x its distance) is picked: its health is kept
- * and CLEAR_ENTITY_LAST_DAMAGE_ENTITY clears its damage record. Within 21
- * ticks, HAS_ENTITY_BEEN_DAMAGED_BY_ENTITY(it, player) or a health drop is
- * the hit: Explosive punch explodes on it (player proofed, as below), Super
- * punch throws it along the player's forward for 3 ticks (ACTIVATE_PHYSICS,
- * then velocity power x 5 + 8 flat, power x 1.5 + 4 up). run8: the game's
- * GET_MELEE_TARGET_FOR_PED stayed empty, so only this path can see a punch. */
+/* Fallback punch detector: GET_MELEE_TARGET_FOR_PED stays empty in this build. */
 static struct {
     nat_ref tgt;
     int hp, push, prev;
@@ -220,8 +191,7 @@ static void melee_press_tick(nat_ref ped, unsigned tick_n, int sp, int ep, float
         return;
     }
     if (edge) {
-        /* FUN_00146ed3: unarmed (0, 0x5595784f, 0xa2719263) or a melee
-         * weapon (flag byte bit 0 in the PS5 0x188a80 table) */
+        /* Unarmed hashes or melee weapon (weapon_flags bit 0). */
         uint32_t w = current_weapon(ped);
         int melee = !w || w == 0x5595784fu || w == 0xa2719263u;
         for (int i = 0; i < WEAPON_FLAG_COUNT && !melee; i++)
@@ -326,13 +296,7 @@ static void melee_tick(nat_ref ped, unsigned tick_n) {
     }
 }
 
-/* Ped chaos (PS5 menu_main.c ~8140): Off, Riot, Aggressive, Purge. Every
- * second, up to 8 more human peds within 60 m (48 at most) are recruited:
- * their relationship group is kept and changed (Riot 0xe3410bc9,
- * Aggressive 0x4bad542c, Purge alternating 0xe3410bc9 / 0x80ff5c4b; peds in
- * group 0x6f0783f5 are left alone), then they're tasked to fight: the player
- * in Aggressive and on even slots in Purge, otherwise the ped recruited just
- * before. A change of mode puts every recruit back (group, tasks cleared). */
+/* Modes: 1 Riot (0xe3410bc9), 2 Aggressive (0x4bad542c), 3 Purge (alternating 0x80ff5c4b/0xe3410bc9); skip 0x6f0783f5. */
 #define PED_CHAOS_MAX 48
 static struct {
     int mode, n;
@@ -359,8 +323,7 @@ static void ped_chaos_tick(nat_ref ped) {
     ULONGLONG now = GetTickCount64();
     if (now < pc.next) return;
     pc.next = now + 1000;
-    /* The game resets some peds' group (scenario and law peds): put recruits
-     * that drifted back in theirs. */
+    /* Re-apply relationship group for scenario/law peds reset by the game. */
     for (int k = 0; k < pc.n; k++) {
         nat_ref q = pc.at[k].p;
         if (!exists(q)) continue;
@@ -398,13 +361,9 @@ static void ped_chaos_tick(nat_ref ped) {
 }
 
 static int has_weapon(nat_ref ped, uint32_t hash);
-/* Keep weapons on model change (PS5 menu_main.c ~680): while the player's
- * ped stays the same, which of the weapon list it has is sampled a few a
- * tick; when it changes (Model Changer) and the row is on, the new body gets
- * each one it lacks, one every 4 ticks. */
 static struct {
     uint8_t has[(WEAPON_COUNT + 7) / 8];
-    int scan, give; /* give: next weapon to hand back, -1 when not giving */
+    int scan, give; /* give: next weapon index to restore, or -1 */
     nat_ref ped;
 } kw = {.give = -1};
 
@@ -491,15 +450,12 @@ static void fun_world_tick(nat_ref ped, unsigned tick_n) {
         explode_at(ped, p);
     }
     melee_tick(ped, tick_n);
-    /* Weapon aiming/shooting effects */
     int shooting = (int)(nat_call(N_IS_PED_SHOOTING, (uint64_t[2]){ped.a, ped.b}, 2, NULL) & 1);
     if (shooting && menu_get(PG_FUNGUNS, r.fg_shoot_veh) && !my_vehicle(ped).a) shoot_vehicle_fire(ped, tick_n);
     if (shooting && menu_get(PG_FUNGUNS, r.fg_shoot_ped) && !my_vehicle(ped).a)
         shoot_ped_fire(ped, tick_n, menu_get(PG_FUNGUNS, r.fg_shoot_ped));
     if (shooting && menu_get(PG_FUNGUNS, r.fg_any)) {
-        /* As the PS5 (menu_00100000.c ~11720): what the camera ray hits
-         * (flags 0x1f, the player skipped), not the free-aim target, which
-         * is empty unless the aim locked on */
+        /* Raycast first (free-aim native is empty unless locked on), then fall back to free-aim. */
         nat_ref tgt = {0, 0};
         uint64_t cr[4] = {0};
         nat_call(N_GET_FINAL_RENDERED_CAM_COORD, NULL, 0, cr);
@@ -509,9 +465,6 @@ static void fun_world_tick(nat_ref ped, unsigned tick_n) {
         int rh = ray_hit((vec3){c[0] + d.x, c[1] + d.y, c[2] + d.z},
                          (vec3){c[0] + d.x * 300.0f, c[1] + d.y * 300.0f, c[2] + d.z * 300.0f}, 0x1f, ped, &hp);
         if (rh && exists(ray_last_ent)) tgt = ray_last_ent;
-        /* run6: the proofed test ped was never unproofed and nothing said
-         * what the ray met; the first shots after each switch-on are logged,
-         * and the free-aim (lock-on) entity is used when the ray gave none */
         nat_ref fa = {0, 0};
         if (!tgt.a) {
             uint64_t fc[2] = {0, (uint64_t)(uintptr_t)&fa};
@@ -547,11 +500,6 @@ static void fun_world_tick(nat_ref ped, unsigned tick_n) {
     }
 }
 
-/* --- Fun guns, Shoot vehicles (PS5 menu_main.c ~10289 and the vehicle
- * request at ~2249): while the player shoots on foot, every 12 ticks a car
- * (model 0xda58f0e6efc40711) is created 7 m along the aim and, once it
- * exists, thrown along the aim at 70 m/s. The last 6 are kept; older ones
- * are deleted. */
 #define SHOT_VEH_MODEL 0xda58f0e6efc40711ull
 static struct {
     nat_ref ring[6];
@@ -561,7 +509,7 @@ static struct {
     ULONGLONG deadline;
     vec3 dir;
     int fired;
-    nat_ref cur; /* the one being thrown, pushed for `push` more ticks */
+    nat_ref cur;
     int push;
 } sv;
 
@@ -594,16 +542,13 @@ static void shoot_vehicle_fire(nat_ref ped, unsigned tick_n) {
 }
 
 static void shoot_vehicle_tick(nat_ref ped) {
-    /* Keep the model loaded while the row is on: asked for only on the
-     * shooting tick, a pistol's single shot found it unloaded and fired
-     * nothing. */
+    /* Preload model while enabled so single-shot weapons fire immediately. */
     static ULONGLONG ask;
     if (menu_get(PG_FUNGUNS, r.fg_shoot_veh) && GetTickCount64() >= ask) {
         ask = GetTickCount64() + 1000;
         if (!(nat_call(N_HAS_MODEL_LOADED, (uint64_t[1]){SHOT_VEH_MODEL}, 1, NULL) & 1)) model_request(SHOT_VEH_MODEL);
     }
-    /* A car just created takes a single velocity set only partly (the shot
-     * one went 2 m): it is pushed for a few ticks, as the shot peds are. */
+    /* Re-apply velocity for a few ticks; newly spawned vehicles damp a single set. */
     if (sv.push > 0) {
         if (exists(sv.cur)) set_velocity(sv.cur, (vec3){sv.dir.x * 70.0f, sv.dir.y * 70.0f, sv.dir.z * 70.0f});
         sv.push--;
@@ -633,10 +578,6 @@ static void shoot_vehicle_tick(nat_ref ped) {
     }
 }
 
-/* --- Fun guns, Shoot peds (PS5 menu_00100000.c ~11500): while the player
- * shoots on foot, every 8 ticks a ped of the chosen kind (models at PS5
- * 0x18b890) is created 2.5 m along the aim and, once found, thrown along it
- * at 35 m/s (+3 up) for 3 ticks. The last 8 are kept. */
 static const uint64_t shot_ped_models[10] = {0, 0x0323ea959daf6d5cull, 0x90672f82474e460full, 0xe69175f200b551c1ull,
     0x1bbce74e70dfe583ull, 0x502a0dac6f986643ull, 0xd824844d21a18524ull, 0xf54fe917bd4c3602ull,
     0xd955e0d015e02b62ull, 0xf66d786383a564c6ull};
@@ -674,21 +615,18 @@ static void shoot_ped_fire(nat_ref ped, unsigned tick_n, int kind) {
 }
 
 static void shoot_ped_tick(nat_ref ped) {
-    static ULONGLONG ask; /* the chosen kind's model kept loaded, as for the cars */
+    static ULONGLONG ask;
     int kind = menu_get(PG_FUNGUNS, r.fg_shoot_ped);
     if (kind >= 1 && kind <= 9 && GetTickCount64() >= ask) {
         ask = GetTickCount64() + 1000;
         if (!(nat_call(N_HAS_MODEL_LOADED, (uint64_t[1]){shot_ped_models[kind]}, 1, NULL) & 1))
             model_request(shot_ped_models[kind]);
     }
-    /* A ped on its feet ignores a velocity set (animation drives it, see
-     * Super jump; run5: six shot, none past 2.5 m), so the ped is also
-     * carried along the shot directly for 0.3 s (about 10 m at 35 m/s),
-     * then left to fall. */
+    /* Standing peds ignore set_velocity, so also step their position for 0.3 s. */
     static ULONGLONG push_last, push_until;
     if (sp.push > 0) {
         ULONGLONG now = GetTickCount64();
-        if (sp.push == 3) push_until = now + 300, push_last = now; /* just found */
+        if (sp.push == 3) push_until = now + 300, push_last = now;
         float dt = (float)(now - push_last) / 1000.0f;
         push_last = now;
         if (dt > 0.05f) dt = 0.05f;
@@ -723,16 +661,10 @@ static void shoot_ped_tick(nat_ref ped) {
     }
 }
 
-/* Zombie mode (PS5 menu_00100000.c ~5973): up to "Zombies" peds (the PS5's
- * three models at 0x18b450, in turn) come in 25-45 m from the player, join
- * relationship group 0x00f2bfe2 and are tasked to fight the player; every
- * 10 s the ones within 150 m are tasked again. A zombie goes when it's 150 m
- * away or 20 s after it died; off deletes them all. While on, the two
- * per-frame natives the PS5 calls with 0.0 keep other peds away. */
 #define ZOMBIES_MAX 24
 static const uint64_t zombie_models[3] = {0xfbc06c02c6060292ull, 0xcf33e8150110e5c8ull, 0x45ab7e764ce674a0ull};
 static struct {
-    int n, model, stage; /* stage 0 idle, 1 model asked, 2 spawn asked */
+    int n, model, stage; /* stage: 0 idle, 1 loading model, 2 finding spawn */
     nat_ref at[ZOMBIES_MAX];
     ULONGLONG dead_since[ZOMBIES_MAX];
     ULONGLONG next, next_task, deadline;
@@ -817,7 +749,6 @@ static void zombie_tick(nat_ref ped) {
         zb.deadline = now + 5000;
         return;
     }
-    /* stage 2: find the new zombie by its model near the spot */
     nat_ref list[64], found = {0, 0};
     int cnt = nearby(ped, 0, list, 64);
     float best = 100.0f;
@@ -845,29 +776,6 @@ static void zombie_tick(nat_ref ped) {
     zb.stage = 0;
 }
 
-/* ---- Cash bags: Extras 0x5d "Cash in bag" / "Drop stash bag", World & sky 0xd4 "Money rain" ----
- * (cb_*; compile-checked only, untested in game)
- * PS5: the bag's value is the menu's own, the game knows nothing of it.
- * spo_queue_full_0013f4e3(model, at, rot, value) (menu_0013e16b.c ~949)
- * spawns the prop through the game's build request (game_1fd8210, in
- * FUN_0013f801); once built, a value other than 0 / -1 puts (handle, value)
- * in one of 8 bag slots (DAT_001c1b00, stride 0x18, a free slot else slot
- * frame & 7 after deleting its bag: "sp bag %u out: $%d"). Every frame
- * (menu_main.c ~4389) a bag within 2D distance^2 1.7 (0x16fc08) of the
- * player is deleted and its value added to a pending sum ("sp bag %d taken"),
- * paid as cash, at most 100000 a frame, by FUN_001408ac (inv_money_add here,
- * the same game path as Add cash) ("sp pay $%d txn %u").
- * Drop stash bag (row command 0x37 -> sp cmd 3, menu_main.c ~4170): the first
- * valid model of 0x18aa00 {0xcc8b2ec5037e818d duffel, 0xd0eb066852f87a30
- * bin bag, 0xefffd54f1d2716a5 cash pile}, 4 m in front (0x16fc94) at z - 0.9
- * (0x16fdb8), value max(1, Cash in bag).
- * Money rain (menu_00100000.c ~7310): every 45 frames a duffel at player +
- * (rand(11) - 5, rand(11) - 5, 12) (0x16fbc0, 0x16fe2c; FUN_0013ec9b
- * xorshift), value Cash in bag (1000 if below 1).
- * Here the props are made by VI_CREATE_OBJECT_ASYNC and found as the closest
- * object of their model to the spot (as object_tick does), with up to 4
- * requests in flight (the PS5's 4 spawn slots). Only natives and the
- * inventory functions inv_money_add already checks. */
 #define CB_SLOTS 8
 #define CB_REQS 4
 #define CB_DUFFEL 0xcc8b2ec5037e818dull
@@ -878,18 +786,18 @@ static struct {
 static struct {
     uint64_t model;
     vec3 at;
-    int value, stage; /* 1 loading, 2 created, looking for it */
+    int value, stage; /* stage: 0 free, 1 loading, 2 finding spawn */
     nat_ref pre;
     ULONGLONG deadline;
 } cb_req[CB_REQS];
-static int64_t cb_pending;   /* taken, not paid yet */
-static int64_t cb_paid;      /* paid so far (self-test) */
-static int cb_taken;         /* bags picked up so far (self-test) */
-static int cb_outs;          /* bags put out so far (self-test) */
+static int64_t cb_pending;
+static int64_t cb_paid;
+static int cb_taken;
+static int cb_outs;
 static ULONGLONG cb_rain_next, cb_pay_next;
 static uint32_t cb_seed = 0x2545f491u;
 
-static uint32_t cb_rand(uint32_t n) { /* PS5 FUN_0013ec9b */
+static uint32_t cb_rand(uint32_t n) {
     cb_seed ^= cb_seed << 13;
     cb_seed ^= cb_seed >> 17;
     cb_seed ^= cb_seed << 5;
@@ -904,7 +812,6 @@ static int cb_known(nat_ref e) {
 
 static int cb_valid(uint64_t model) { return (int)(nat_call(N_IS_MODEL_VALID, (uint64_t[1]){model}, 1, NULL) & 1); }
 
-/* PS5 spo_queue_full_0013f4e3: 0 when every request slot is busy. */
 static int cb_queue(uint64_t model, vec3 at, int value) {
     if (!cb_valid(model)) {
         log_printf("features: cash bag: model %016llx isn't valid in this build", (unsigned long long)model);
@@ -931,7 +838,7 @@ static void cb_bag_out(nat_ref e, int value) {
         if (!cb_bag[i].ent.a || !exists(cb_bag[i].ent)) s = i;
     if (s < 0) {
         s = (int)(GetTickCount64() / 16 & 7);
-        delete_ped(cb_bag[s].ent); /* PS5 FUN_0013f5d9(slot, 4) */
+        delete_ped(cb_bag[s].ent);
     }
     cb_bag[s].ent = e;
     cb_bag[s].value = value;
@@ -967,7 +874,7 @@ static void cb_tick(nat_ref ped) {
             float v[4] = {cb_req[i].at.x, cb_req[i].at.y, cb_req[i].at.z, 0};
             a[0] = cb_req[i].model;
             memcpy(&a[1], v, 16);
-            a[4] = 1; /* dynamic: it falls */
+            a[4] = 1; /* dynamic */
             a[10] = ASYNC_RESULT_TYPE;
             uint64_t res = nat_call(N_VI_CREATE_OBJECT_ASYNC, a, 11, NULL);
             log_printf("features: cash bag create %016llx -> %llx", (unsigned long long)cb_req[i].model,
@@ -983,7 +890,7 @@ static void cb_tick(nat_ref ped) {
     }
     if (!ped.a) return;
     if (r.ws_money >= 0 && menu_get(PG_WORLDSKY, r.ws_money) && now >= cb_rain_next) {
-        cb_rain_next = now + 1500; /* PS5: 45 frames */
+        cb_rain_next = now + 1500;
         vec3 p = coords_of(ped);
         p.x += (float)cb_rand(11) - 5.0f;
         p.y += (float)cb_rand(11) - 5.0f;
@@ -1006,7 +913,7 @@ static void cb_tick(nat_ref ped) {
             log_printf("features: cash bag %d taken: $%d", i, cb_bag[i].value);
             delete_ped(cb_bag[i].ent);
             cb_bag[i].ent = (nat_ref){0, 0};
-            snd_play(0x45021b6fu); /* PS5 FUN_001391a1(3) */
+            snd_play(0x45021b6fu);
         }
     }
     if (cb_pending > 0 && now >= cb_pay_next) {
@@ -1014,11 +921,10 @@ static void cb_tick(nat_ref ped) {
         int got = inv_money_add(ped, 0, amt);
         log_printf("features: cash bag pay $%d: $%d added", amt, got);
         if (got > 0) cb_pending -= got, cb_paid += got;
-        else cb_pay_next = now + 1000; /* refused: try again in a second */
+        else cb_pay_next = now + 1000; /* retry after 1 s if refused */
     }
 }
 
-/* Returns 1 when it handled the event. */
 static int cb_event(nat_ref ped, const menu_event *e, char *note, size_t n) {
     if (e->page == PG_EXTRAS && e->row == r.ex_bag && r.ex_bag >= 0) {
         static const uint64_t models[3] = {CB_DUFFEL, 0xd0eb066852f87a30ull, 0xefffd54f1d2716a5ull};
@@ -1041,21 +947,14 @@ static int cb_event(nat_ref ped, const menu_event *e, char *note, size_t n) {
         _snprintf_s(note, n, _TRUNCATE, e->value ? "Money rain on" : "Money rain off");
         return 1;
     }
-    if (e->page == PG_REM_ENT && e->row == r.re_all && r.re_all >= 0) cb_delete_all(); /* PS5 sp cmd 2 */
+    if (e->page == PG_REM_ENT && e->row == r.re_all && r.re_all >= 0) cb_delete_all();
     return 0;
 }
-/* ---- end of cash bags ---- */
 
 static void press(nat_ref ped, int pg, int row, int value);
 
-/* Chaos mode (PS5 menu_main.c ~5857, table at 0x160d90): every "Chaos every
- * (s)" seconds the last effect is switched off and a random one switched on,
- * named in a note: Super jump, Slow motion 50%, Super run, Invisible, Riot,
- * Purge, Lightning storm, Explosive bullets, Blackout, or a random weather
- * (Natural weather again when it ends). The PS5's "Rainbow car" is left out
- * until Paint is ported. */
 static struct {
-    int on, cur; /* cur: effect index + 1, 0 none */
+    int on, cur; /* cur: active effect + 1, or 0 */
     ULONGLONG next;
     uint32_t seed;
 } chaos;

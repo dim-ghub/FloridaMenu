@@ -1,10 +1,5 @@
 #!/bin/bash
-# Builds the menu and puts it where larp loads mods from: larp's release
-# folder gets a mods/ link to build, so every rebuild is picked up
-# without copying. Safe to run again (for example after a fresh larp clone or
-# `cargo clean`, which wipe that link).
-#
-#   scripts/install.sh
+# Builds leonida.dll and symlinks larp's release/mods to build/.
 set -euo pipefail
 . "$(dirname "$(readlink -f "$0")")/env.sh"
 need_larp

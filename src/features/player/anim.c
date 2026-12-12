@@ -1,33 +1,3 @@
-/* Part of features.c, compiled only through it: Animations: anims.bin, browser pages, playing, Sync with partner. */
-/* ---- Animations (PS5 Animations Menu 0x3f, browser pages 0x46 / 0x47,
- * menu_main.c ~12460-13340, sync_00148d00, FUN_00149226 / FUN_001493b4).
- *
- * anims.bin (the PS5 loader's file, next to the DLL): "LAN1", u32 version,
- * u32 node count @8, u32 node offset @0xc (0x40), u32 clip count @0x10,
- * u32 clip table offset @0x14, u32 name pool offset @0x18. Nodes are 32
- * bytes: u32 first child, u32 child count, char name[24] ('~' when cut);
- * the first 14 are the menu's categories. A node with no children is an
- * anim dictionary and its first field is the dictionary's id, the joaat of
- * its path joined with '@' ("face@face_creatures@gestures@alligator").
- * The clip table is 8-byte {u32 clip hash, u32 name offset} sorted by hash.
- *
- * A dictionary's clips aren't in the file: as the PS5, they're read from
- * the loaded dictionary in game memory. The anim store's hash map (Xbox
- * 0xab3ce78 entries {hash, slot, next}, 0xab3ce88 buckets, 0xab3ce90 bucket
- * count; the HAS_ANIM_DICT_LOADED handler 0x446ccc0 walks it) gives the
- * slot; the pool (0xab3ce30: u64 base, u32 stride 0x10 @+8, u32 count @+0xc)
- * gives the dictionary,
- * whose +0x48 / +0x50 are its clip buckets: lists of {u32 clip hash, u32
- * dict hash, clip * @+8, next @+0x10}. Dictionary ids go through the game's
- * remap first (0x311360). Many Xbox clips aren't in anims.bin's names, so a
- * clip's name is read from the clip itself: a pointer at clip +0x28 leads to
- * "pack:/<name>.clip"; anims.bin, then hex, are the fallbacks.
- *
- * Playing: PLAY_ENTITY_SCRIPTED_ANIM(ped, &params) with the PS5's 0x98-byte
- * block (dict @8, clip @0xc, rates @0x14/0x18, blend in @0x20, blend out
- * @0x24/@0x50, duration -1 @0x28 (u32: @0x2c is another field), loop flag
- * @0x38), or PLAY_FACIAL_ANIM for
- * the Facial category and "Type facial animation". */
 #define PG_ANIM_TREE 0x46
 #define PG_ANIM_CLIPS 0x47
 #define ANIM_CATS 14
@@ -39,7 +9,7 @@ static struct {
     int tried;
 } ab;
 
-/* Checks the header and takes the file; 0 if it isn't anims.bin. */
+/* anims.bin ("LAN1"): h[2]=nnode, h[3]=0x40, h[4]=nclip, h[5]=clip_off, h[6]=name_off; 32B nodes, 8B clips. */
 static int anims_take(uint8_t *d, uint32_t size) {
     uint32_t h[8];
     if (!d || size < 0x40 || memcmp(d, "LAN1", 4)) return 0;
@@ -49,8 +19,6 @@ static int anims_take(uint8_t *d, uint32_t size) {
     return 1;
 }
 
-/* anims.bin is built into the DLL (leonida.rc); an anims.bin next to the
- * DLL is only read if that resource is missing. */
 static int anims_load(void) {
     if (ab.d) return 1;
     if (ab.tried) return 0;
@@ -105,9 +73,8 @@ static const char *anim_clip_name(uint32_t h) {
     return NULL;
 }
 
-/* The anim store (see above). */
 #define ANIM_MAP_RVA 0xab3ce78u
-#define ANIM_POOL_RVA 0xab3ce30u /* {u64 base, u32 stride 0x10, u32 count} (log dump) */
+#define ANIM_POOL_RVA 0xab3ce30u
 #define ANIM_REMAP_RVA 0x311360u
 
 static int anim_ptr_ok(uint64_t p) { return p && !(p & 7) && p >= 0x10000 && p < 0x7fffffff0000ull; }
@@ -127,15 +94,13 @@ static uint32_t anim_remap(uint32_t h) {
     return out[0] ? out[0] : h;
 }
 
-/* The loaded dictionary's clip hashes; -1 when it can't be read. */
-/* A clip's name from its object: some pointer in the first 0x80 bytes leads
- * to "pack:/<name>.clip" (seen next to a dictionary's nodes); "" if not. */
+/* Scan first 0x80 bytes of clip object for a "pack:/<name>.clip" string pointer. */
 static void anim_game_clip_name(uint64_t clip, char *out, size_t n, int dump) {
     out[0] = 0;
     if (!anim_ptr_ok(clip)) return;
     uint64_t q[16] = {0};
     if (!mem_read(clip, q, sizeof q)) return;
-    static int str_at = -1; /* which field held it last time */
+    static int str_at = -1; /* cached qword index */
     for (int pass = 0; pass < 2 && !out[0]; pass++)
         for (int i = pass ? 0 : (str_at < 0 ? 16 : str_at); i < (pass ? 16 : (str_at < 0 ? 16 : str_at + 1)); i++) {
             char b[96] = {0};
@@ -194,9 +159,7 @@ static int anim_dict_clips(uint32_t dict, uint32_t *out, char (*names)[40], int 
         log_printf("features: anims: dict %08x slot %u: no object (%llx)", dict, slot, (unsigned long long)obj);
         return -1;
     }
-    /* The clip buckets, as the PS5's FUN_001493b4: {node *buckets, u32
-     * count} at +0x48; a node is {u32 clip hash, u32 dict hash, clip *,
-     * node *next}. */
+    /* Clip buckets at +0x48/+0x50; nodes are {u32 clip, u32 dict, clip *, next}. */
     uint64_t arr = 0;
     uint32_t n = 0;
     if (!mem_read(obj + 0x48, &arr, 8) || !mem_read(obj + 0x50, &n, 4) || !anim_ptr_ok(arr) || n > 0x10000) {
@@ -219,10 +182,9 @@ static int anim_dict_clips(uint32_t dict, uint32_t *out, char (*names)[40], int 
     return k;
 }
 
-/* Page 0x47's clips: filled by anim_browse_tick once the dictionary loaded. */
 static struct {
-    volatile LONG ready; /* 1 clips listed, < 0 error */
-    int node, state;     /* state 0 idle, 1 asked */
+    volatile LONG ready; /* 1 ready, < 0 error */
+    int node, state;     /* state: 0 idle, 1 requested */
     uint32_t dict;
     ULONGLONG since;
     int n;
@@ -232,9 +194,8 @@ static struct {
 } ac = {.node = -1};
 
 static int anim_top_cat(int node) {
-    /* which of the 14 categories a node is under: walk down from each */
     for (int c = 0; c < ANIM_CATS; c++) {
-        int lo = c, hi = c; /* the subtree's node range at each depth is contiguous */
+        int lo = c, hi = c; /* subtree node indices at each depth are contiguous */
         for (int depth = 0; depth < 32; depth++) {
             if (node >= lo && node <= hi) return c;
             uint32_t f1, n1;
@@ -255,13 +216,12 @@ static int anim_top_cat(int node) {
 
 #include "data/anim_quick.h"
 #define ANIM_QUICK_N ((int)(sizeof anim_quick / sizeof *anim_quick))
-#define ANIM_QUICK_ARG 0x100000 /* page 0x46's arg for Quick list k (the PS5's) */
-#define ANIM_QUICK_VAL 0x200000 /* an event value: ANIM_QUICK_VAL + place in quick_order */
+#define ANIM_QUICK_ARG 0x100000 /* Quick list page arg offset */
+#define ANIM_QUICK_VAL 0x200000 /* Quick list event value offset */
 static const char *const quick_titles[5] = {"Dances", "Strip club", "Sexy", "Gestures", "Fun"};
 static int quick_order[ANIM_QUICK_N], quick_start[6];
 static const char *quick_labels[ANIM_QUICK_N];
 
-/* anim_quick[] grouped by list, keeping the PS5's order within each. */
 static void anim_quick_init(void) {
     int k = 0;
     for (int l = 0; l < 5; l++) {
@@ -340,7 +300,6 @@ static int fill_anim_clips(int arg, const char **title, const char *const **labe
     return 1;
 }
 
-/* Loads page 0x47's dictionary when it's opened and lists its clips. */
 static void anim_browse_tick(void) {
     if (menu_current_page() != PG_ANIM_CLIPS) return;
     int node = menu_page_arg(PG_ANIM_CLIPS);
@@ -396,19 +355,17 @@ static void anim_browse_tick(void) {
     menu_refill(PG_ANIM_CLIPS);
 }
 
-/* Who "Play on" means (opts_20), or the bodyguards when the page was
- * opened from the Bodyguard menu. */
 static int anim_targets_who(nat_ref ped, nat_ref *out, int max, int who);
 static int anim_targets(nat_ref ped, nat_ref *out, int max) {
     int who = r.an_play >= 0 ? menu_get(PG_ANIM, r.an_play) : 0;
     if (menu_parent_of(PG_ANIM) == PG_BODYGUARD) who = 3;
-    if (menu_parent_of(PG_ANIM) == PG_ENT_ONE) who = 5; /* Edit entity > Animations (play on it) */
+    if (menu_parent_of(PG_ANIM) == PG_ENT_ONE) who = 5; /* selected Spooner entity */
     return anim_targets_who(ped, out, max, who);
 }
 static int ent_anim_targets(nat_ref *out, int max, int who);
 static int anim_targets_who(nat_ref ped, nat_ref *out, int max, int who) {
     int n = 0;
-    if (who == 5 || who == 6) return ent_anim_targets(out, max, who); /* Spooner ped (selected) / all */
+    if (who == 5 || who == 6) return ent_anim_targets(out, max, who); /* 5: selected Spooner ped, 6: all */
     if (who == 0) {
         out[n++] = ped;
         return n;
@@ -439,13 +396,11 @@ static int anim_targets_who(nat_ref ped, nat_ref *out, int max, int who) {
     return n;
 }
 
-/* A queued play: waits for the dictionary, then plays on the targets. */
 static struct {
     int on, facial;
     uint32_t dict, clip;
     ULONGLONG since;
-    /* after playing: targets the game didn't start it on are asked again
-     * (it sometimes refuses a request; the PS5 forced its own through) */
+    /* Retry state for targets where the game silently dropped the anim. */
     int check, tries, nt;
     ULONGLONG next;
     nat_ref t[32];
@@ -459,7 +414,7 @@ static void anim_play(uint32_t dict, uint32_t clip, int facial, char *note, size
         log_printf("features: anim: dict %08x not in this game", dict);
         return;
     }
-    if (anim_sync_pick(&dict, &clip, facial, note, n)) return; /* Sync with partner: the first of two picks */
+    if (anim_sync_pick(&dict, &clip, facial, note, n)) return;
     nat_call(N_REQUEST_ANIM_DICT, (uint64_t[1]){dict}, 1, NULL);
     ap.on = 1, ap.facial = facial, ap.dict = dict, ap.clip = clip, ap.since = GetTickCount64();
 }
@@ -474,8 +429,7 @@ static void anim_play_on(nat_ref t) {
     float one = 1.0f, bin = 0.25f, bout = 0.25f;
     if (blend > 0) bin = blend > 1 ? 1.0f : 0.5f;
     if (loop) bout = bin;
-    int32_t dur = -1; /* +0x28 is 4 bytes: +0x2c is its own field (the PS5 sets it
-                       * apart; the task copies it), so an 8-byte -1 broke the task */
+    int32_t dur = -1; /* must be 4 bytes; +0x2c is a separate field and an 8-byte -1 breaks the task */
     uint64_t lf = loop ? 1 : 0;
     memcpy(blk + 0x08, &ap.dict, 4);
     memcpy(blk + 0x0c, &ap.clip, 4);
@@ -493,10 +447,7 @@ static int anim_playing(nat_ref t) {
     return (int)(nat_call(N_IS_ENTITY_PLAYING_ANIM, (uint64_t[5]){t.a, t.b, ap.dict, ap.clip, 1}, 5, NULL) & 1);
 }
 
-/* As the PS5 (menu_main.c ~12689): a moment after playing, targets the game
- * doesn't report playing it are asked again, up to twice; the player first
- * gets VI_CLEAR_TASKS_REVIVE(ped, 0, 0, 1, 1, 0) as the PS5 does (its
- * 0x6d293e0 with 0x16fb50's flags). Nothing here clears a playing ped. */
+/* Retry up to twice on targets that didn't start playing; clear player tasks before retry. */
 static void anim_check_tick(void) {
     if (!ap.check || GetTickCount64() < ap.next) return;
     nat_ref me = nat_player_ped();
@@ -513,7 +464,7 @@ static void anim_check_tick(void) {
     }
     if (left) log_printf("features: anim %08x/%08x: asked again on %d (try %d)", ap.dict, ap.clip, left, ap.tries + 2);
     if (!left || ++ap.tries >= 2) ap.check = 0;
-    ap.next = GetTickCount64() + 1200; /* a request takes ~0.5-0.8 s to start: asking sooner restarts it */
+    ap.next = GetTickCount64() + 1200; /* requests take ~0.5-0.8s to start; polling sooner restarts them */
 }
 
 static void anim_play_tick(nat_ref ped) {
@@ -530,8 +481,7 @@ static void anim_play_tick(nat_ref ped) {
     }
     ap.on = 0;
     if (!ap.facial && !ap.clip) {
-        /* a Quick entry names only the dictionary (the PS5 passes clip 0):
-         * its "base" clip, else its first */
+        /* Clip 0 (Quick entries): prefer "base", else first clip. */
         static uint32_t cl[ANIM_MAX_CLIPS];
         static char nm[ANIM_MAX_CLIPS][40];
         int k = anim_dict_clips(ap.dict, cl, nm, ANIM_MAX_CLIPS);
@@ -549,7 +499,7 @@ static void anim_play_tick(nat_ref ped) {
     ap.nt = 0;
     for (int i = 0; i < n; i++) ap.t[ap.nt++] = t[i];
     ap.check = !ap.facial && ap.clip && n > 0, ap.tries = 0, ap.next = GetTickCount64() + 1200;
-    anim_sync_partner(ped, t, n); /* Sync with partner: the partner's animation on its target */
+    anim_sync_partner(ped, t, n);
     char note[64];
     _snprintf_s(note, sizeof note, _TRUNCATE, n ? "Playing on %d" : "Nobody to play it on", n);
     menu_note(note);
@@ -563,7 +513,6 @@ static void anim_stop(nat_ref ped) {
     ap.on = 0, ap.check = 0;
 }
 
-/* "dict clip" typed: each a name (hashed) or 0x... */
 static int anim_typed(const char *t, uint32_t *dict, uint32_t *clip) {
     char a[48], b[48];
     if (sscanf_s(t, "%47s %47s", a, (unsigned)sizeof a, b, (unsigned)sizeof b) != 2) return 0;
@@ -573,9 +522,9 @@ static int anim_typed(const char *t, uint32_t *dict, uint32_t *clip) {
     return 1;
 }
 
-/* ---- Sync with partner ---- */
+/* Sync with partner */
 static int sync_row = -1;
-static const int sync_who[5] = {0, 0, 1, 3, 5}; /* PS5 0x18c760: option -> "Play on" value */
+static const int sync_who[5] = {0, 0, 1, 3, 5}; /* Sync option -> "Play on" target mode */
 static struct {
     int pending, armed, wait, nt;
     uint32_t dict, clip, pdict, pclip;
@@ -625,7 +574,7 @@ static void anim_sync_tick(void) {
         return;
     }
     sy.wait = 0;
-    if (!sy.pclip) { /* a Quick entry: its "base" clip, else its first (as anim_play_tick) */
+    if (!sy.pclip) { /* clip 0: prefer "base", else first clip */
         static uint32_t cl[ANIM_MAX_CLIPS];
         static char nm[ANIM_MAX_CLIPS][40];
         int k = anim_dict_clips(sy.pdict, cl, nm, ANIM_MAX_CLIPS);

@@ -232,7 +232,6 @@ static const struct {
     [N_BLIP_ADD_FOR_ENTITY] = {"BLIP_ADD_FOR_ENTITY", 0x2591839edc08b3d0ull, 0x44bc040},
     [N_GET_GAMEPLAY_CAM_RELATIVE_HEADING] = {"GET_GAMEPLAY_CAM_RELATIVE_HEADING", 0xfb7667553b540ac9ull, 0x3cd1f00},
     [N_GET_GAMEPLAY_CAM_RELATIVE_PITCH] = {"GET_GAMEPLAY_CAM_RELATIVE_PITCH", 0x57fc07d866552144ull, 0x3cd1f60},
-    /* unnamed natives, named here after what the PS5 menu uses them for */
     [N_WANTED_PLAYER_INCIDENT] = {"WANTED_PLAYER_INCIDENT", 0xc6083b9eaaa46238ull, 0x3e88160},
     [N_WANTED_CLEAR_STEP_A] = {"WANTED_CLEAR_STEP_A", 0xa69a47ff7face4e7ull, 0x3c06570},
     [N_WANTED_CLEAR_STEP_B] = {"WANTED_CLEAR_STEP_B", 0x26c0fed09e467c98ull, 0x3e83c20},
@@ -285,9 +284,6 @@ static const struct {
     [N_GET_SCREEN_COORD_FROM_WORLD_COORD] = {"GET_SCREEN_COORD_FROM_WORLD_COORD", 0x3374f13934af2850ull, 0x3c0c570},
     [N_GET_PED_BONE_COORDS] = {"GET_PED_BONE_COORDS", 0xbf1794b1e83f8039ull, 0x4bcbf70},
     [N_GET_PED_BONE_INDEX] = {"GET_PED_BONE_INDEX", 0x41a551cec0bd72f7ull, 0x4bcbff0},
-    /* Weapon Editor: PS5 0x6d8ca90, 0x6beb350, 0x6be5510, 0x6be6370, 0x6d81b10,
-     * and the item transaction 0x6be23e0 / 0x6be3b90 / 0x6be8eb0 / 0x6be1f00 / 0x6be3da0
-     * (names from the ids where nativedb has none) */
     [N_GET_PED_WEAPON_GUID_AT_ATTACH_POINT] = {"GET_PED_WEAPON_GUID_AT_ATTACH_POINT", 0xa71add9a96d61ddeull, 0x4a853e0},
     [N_INVENTORY_GET_CHILDREN_IN_SLOT_COUNT] = {"INVENTORY_GET_CHILDREN_IN_SLOT_COUNT", 0x60c53abafcc11b47ull, 0x3e8a0d0},
     [N_INVENTORY_GET_ITEM_IN_SLOT] = {"_INVENTORY_GET_INVENTORY_ITEM_EQUIPPED_IN_SLOT", 0x4da0a53541feda8eull, 0x3e8a130},
@@ -299,45 +295,21 @@ static const struct {
     [N_INVENTORY_TX_COMMIT] = {"_0x0F6ED769F4BE5742", 0x0f6ed769f4be5742ull, 0x3e896a0},
     [N_INVENTORY_TX_CANCEL] = {"_0x9BD7612F1564857B", 0x9bd7612f1564857bull, 0x3e89d60},
     [N_INVENTORY_APPLY_DELTA] = {"_0xD164F9540BA81328", 0xd164f9540ba81328ull, 0x3e89b20},
-    /* Edit entity > Attachment (PS5 menu_main.c ~3650-3830 / FUN_00141146):
-     * the attach (14 cells), the detach the PS5 calls with (ent, 1, 1), and
-     * the bone lookup it calls with the bone tags at 0x18ad70 */
     [N_ATTACH_ENTITY_TO_ENTITY] = {"ATTACH_ENTITY_TO_ENTITY", 0x54f86920946442c7ull, 0x3c05b90},
     [N_DETACH_ENTITY] = {"_0x4071352C9B321629 (detach)", 0x4071352c9b321629ull, 0x3c071e0},
     [N_IS_ENTITY_ATTACHED_TO_ENTITY] = {"IS_ENTITY_ATTACHED_TO_ENTITY", 0x6b68fac1eab5c3adull, 0x3c0dc20},
     [N_ATTACH_BONE_INDEX] = {"_0x3893EDB145357016 (bone index by tag)", 0x3893edb145357016ull, 0x3c09b00},
-    /* Vehicle parts (PS5 FUN_0013e4d1 / FUN_0013ee35): add a part by hash
-     * (vehicle, part; 0x3d1e490 on the record from 0x4e68150), apply a style
-     * by hash (vehicle, style; 0x3815be0), and a part's paint colour (part,
-     * int *r, int *g, int *b -> bool; 0x4aada80). VI_REMOVE_TRACKER above is
-     * the matching "remove part by hash". */
     [N_VI_ADD_VEHICLE_PART] = {"_0xF8D9720AB9633C40 (add vehicle part)", 0xf8d9720ab9633c40ull, 0x4a7e390},
     [N_VI_APPLY_VEHICLE_STYLE] = {"_0x6641A3E95C5A9BCF (apply vehicle style)", 0x6641a3e95c5a9bcfull, 0x4a7e950},
     [N_VI_GET_PART_COLOUR] = {"_0xCC9674C536710C5C (part colour rgb)", 0xcc9674c536710c5cull, 0x4a858d0},
-    /* The PS5 guards' fallback when the follow task doesn't move one
-     * (menu_00100000.c ~5350, 7 cells: ped, target, -1 (all 8 bytes),
-     * distance 3.0, speed) */
     [N_TASK_GO_TO_ENTITY] = {"TASK_GO_TO_ENTITY", 0x14f2e77d95f8edbaull, 0x44c6440},
-    /* The PS5 Notification page's "Clear help and objective" (menu_main.c
-     * case 10): the first with 1 cell (message type, 4 = help), the second
-     * with none. Xbox handlers call 0x44f7b90(type) and 0x5809fa0(). */
     [N_UI_CLEAR_MESSAGES_OF_TYPE] = {"_0xD462AAF772414BFB", 0xd462aaf772414bfbull, 0x44bd000},
     [N_UI_CLEAR_OBJECTIVE] = {"_0xD884BE07200F2BE8", 0xd884be07200f2be8ull, 0x44bc7a0},
-    /* Side panel pictures (PS5 menu_main.c ~13390 and menu_00100000.c ~14466):
-     * 1 cell, a runtime texture id -> 1 once it is in memory (Xbox handler
-     * calls 0x44f4950(id)); and the sprite draw, 15 cells: id, id, centre x,
-     * centre y, width, height (floats, 0..1 of the screen), rotation 0.0f,
-     * r, g, b, a (ints), 0.0f, 0.0f, 1.0f, 1.0f. Same cell types on both
-     * handlers (PS5 0x6f848f0, Xbox 0x3c07d40 -> 0x3c345d0, which queues it
-     * on the 2D draw list [image+0x92c76f0 + [image+0xa210d10] * 0x7d08]). */
     [N_TEXTURE_IS_LOADED] = {"_0xCBEFB608075B7A5B (texture id loaded)", 0xcbefb608075b7a5bull, 0x44bfb60},
     [N_DRAW_TEXTURE] = {"_0x8D4DB9B0A2CE7065 (draw texture id)", 0x8d4db9b0a2ce7065ull, 0x3c07d40},
-    /* Player Model Menu: Animal attack (PS5 menu_00100000.c ~3480-3850) */
     [N_SET_ENTITY_HEADING] = {"SET_ENTITY_HEADING", 0xba3b9ae430d463f9ull, 0x3c13b80},
     [N_CLEAR_PED_TASKS] = {"CLEAR_PED_TASKS", 0xe9500d321e10c3edull, 0x44bd630},
     [N_GET_ENTITY_ANIM_CURRENT_TIME] = {"GET_ENTITY_ANIM_CURRENT_TIME", 0x61d7758c9d8adfc7ull, 0x3c09840},
-    /* PS5 0x6d39420 (FUN_00144b81 mode 3, "charge"): cells ped, target; the
-     * Xbox handler 0x44c4780 reads both refs (cells 0-1, 2-3) */
     [N_TASK_ANIMAL_CHARGE] = {"_0x30660C9711C55BEB (animal charge)", 0x30660c9711c55bebull, 0x44c4780},
     [N_SET_BLIP_NAME_HASH] = {"SET_BLIP_NAME_HASH", 0xddbb343e2839e45eull, 0x44bc690},
     [N_PV_OWNED_12C6] = {"PV_OWNED_12C6", 0x12c6863a44a5c057ull, 0x4a935a0},
@@ -357,12 +329,9 @@ static const struct {
 
 static uintptr_t fn[N_COUNT];
 
-/* The handler starts with a short prologue, then `cmp dword [rcx+10h],0;
- * mov rsi,rcx; js cold`; the cold block is `mov rax,[rsi]; mov rcx,imm64;
- * mov [rax],rcx`. Returns the imm64, or 0. */
+/* Extracts the native's 64-bit id from its cold block (`cmp [rcx+10h],0; js cold; mov reg,imm64`). */
 static uint64_t handler_id(const uint8_t *p) {
-    /* Handlers that save xmm registers first put the cmp further in (byte 18
-     * in TASK_GO_TO_ENTITY, 36 in 0x8D4DB9B0A2CE7065), hence 64. */
+    /* Scan 64 bytes because prologues saving XMM regs push the cmp further in. */
     for (int i = 0; i < 64; i++) {
         if (p[i] != 0x83 || p[i + 1] != 0x79 || p[i + 2] != 0x10 || p[i + 3] != 0x00) continue;
         const uint8_t *j = p + i + 4;

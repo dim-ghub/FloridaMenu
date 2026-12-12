@@ -1,14 +1,4 @@
-/* Per-frame entry: Scaleform's MovieImpl::Advance, through its vtable slot.
- *
- * The PS5 loader hooked a game callback ("GFx OnAcquire") that is handed the
- * HUD holder each frame. On Xbox we take Scaleform's own per-movie Advance
- * instead: it runs on the thread that advances the movie, where calling into
- * the movie is safe, and needs no game-specific address.
- *
- * The HUD is the movie loaded from the 824949-byte file (PS5: 824569); of its
- * copies, the first one seen (the PS5 rule of at least 10 children can't be
- * read on Xbox yet: the count reads 0).
- */
+/* Hooks MovieImpl::Advance via vtable slot to draw the UI on the movie thread. */
 #include <windows.h>
 #include <string.h>
 #include "ui/gfx.h"
@@ -25,7 +15,7 @@
 
 typedef float (*advance_fn)(void *movie, float dt, unsigned catch_up, uint8_t capture);
 static advance_fn g_advance;
-static void *volatile g_hud; /* the movie we drew on */
+static void *volatile g_hud;
 
 static const char *movie_name(void *m) {
     uint8_t *d = *(uint8_t **)((uint8_t *)m + 0x48);

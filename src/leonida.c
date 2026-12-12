@@ -1,12 +1,3 @@
-/* Leonida menu for the Xbox build of GTA VI under VIctory.
- *
- * VIctory loads this DLL (VICTORY_MODS) after mapping the title and before
- * any of it runs, and calls victory_mod_init with the image. larp loads it
- * from its mods folder and calls nothing: larp.c then finds the title and
- * calls victory_mod_init itself. Hooks go in
- * here; the menu itself runs later, from the game's own threads through the
- * hooks below.
- */
 #include <windows.h>
 #include <stdint.h>
 #include "core/game.h"
@@ -29,7 +20,7 @@ BOOL WINAPI DllMain(HINSTANCE dll, DWORD reason, LPVOID reserved) {
     if (reason == DLL_PROCESS_ATTACH) {
         g_self = dll;
         DisableThreadLibraryCalls(dll);
-        /* Under larp nothing calls victory_mod_init: larp.c finds the title. */
+        /* Under larp nothing calls victory_mod_init; larp.c finds the title and calls it. */
         larp_attach();
     }
     return TRUE;
@@ -43,13 +34,9 @@ static void open_log_next_to_dll(void) {
     log_open(dir);
 }
 
-/* The hooks the original PS5 menu installs, each skipped until its Xbox address is known. */
 static void install_hooks(uintptr_t base) {
-    /* Drawing: Scaleform MovieImpl::Advance (PS5 used GFx OnAcquire, slot 0xa6caff0). */
     gfx_init(base);
     hud_install(base);
-    /* Pad input:     PS5 slot 0xa7ea780.                    */
-    /* Script hook: PLAYER_PED_ID handler (PS5 used a call site in 0x707c1fb). */
     features_install(base);
 }
 

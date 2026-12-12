@@ -1,23 +1,18 @@
-/* Part of features.c, compiled only through it: dynamic pages, on_event dispatch, typed names, Hotkeys, watchdog, tick(). */
 #define TODO_ROW "(not ported to Xbox yet)"
 
 static void populate_dynamic_pages(void) {
     name_vehicles_fallback();
-    /* 0x34 Settings Menu: submenus */
     static const char *const s34_lbl[] = {"Preview", "Layout", "Hotkeys", "Notification Menu",
                                           "Title font", "Sounds", "Blips", "Images", "Animated"};
     static const int s34_pg[] = {0x04, 0x3c, 0x3d, 0x15, 0x02, 0x03, 0x07, 0x08, 0x0a};
     menu_set_page_subs(0x34, s34_lbl, s34_pg, 9);
 
-    /* Teleport location pages: 0x0c, 0x0d, 0x45, 0x0e */
-    /* 0x0c Places: the PS5 menu's 50 categories, each opening 0x0d with its
-     * places; Teleport's own Strip clubs / Nightclubs rows open categories 0 / 1. */
     static const char *pcats[PLACE_CATS];
     for (int i = 0; i < PLACE_CATS; i++) pcats[i] = place_cats[i].name;
     menu_set_page_subs_arg(PG_PLACE_CATS, pcats, PG_PLACE_LIST, PLACE_CATS);
     menu_set_fill(PG_PLACE_LIST, fill_places);
-    menu_set_row_arg(PG_TELEPORT, menu_row(PG_TELEPORT, "Nightclubs"), 1);
-    /* 0x23 Screen effects: Post FX's three links open categories 0-2, Alien's "UFO effects" 3. */
+    menu_set_row_arg(PG_TELEPORT, menu_row(PG_TELEPORT, "Nightclubs"), 1); /* category 1; Strip clubs defaults to 0 */
+    /* 0x23 Screen effects: Post FX links open categories 0-2, Alien's "UFO effects" opens 3. */
     menu_set_fill(0x23, fill_effects);
     {
         int k = 0;
@@ -29,55 +24,42 @@ static void populate_dynamic_pages(void) {
     maploc_rows();
     menu_set_page_rows(PG_HANDLING, NULL, handling_rows, (int)(sizeof handling_rows / sizeof *handling_rows));
 
-    /* 0x41 Favourite objects (PS5 0x18aa30) spawn in front of the player. */
     for (int i = 0; i < FAV_OBJECT_COUNT; i++) fav_labels[i] = fav_objects[i].name;
     menu_set_page_actions(0x41, fav_labels, FAV_OBJECT_COUNT);
-    /* 0x4a Peds & animals: model categories, each opening 0x4b to spawn one. */
     static const char *mcats[MODEL_CATS];
     for (int i = 0; i < MODEL_CATS; i++) mcats[i] = model_cats[i].name;
     menu_set_page_subs_arg(0x4a, mcats, 0x4b, MODEL_CATS);
     menu_set_fill(0x4b, fill_spawn_peds);
-    /* 0x4c Manage Entity Database, 0x4d one entity. */
     refresh_entity_db();
     menu_set_page_rows(PG_ENT_ONE, NULL, entone_rows, (int)(sizeof entone_rows / sizeof *entone_rows));
-    /* 0x0e Secrets: 26 categories, each opening 0x0f with its spots. */
     static const char *scats[SECRET_CATS];
     for (int i = 0; i < SECRET_CATS; i++) scats[i] = secret_cats[i].name;
     menu_set_page_subs_arg(PG_SECRET_CATS, scats, PG_SECRET_LIST, SECRET_CATS);
     menu_set_fill(PG_SECRET_LIST, fill_secrets);
 
-    /* Pages the PS5 fills at run time from its own tables that aren't rebuilt
-     * yet. The handoff had put invented rows here; they show one honest row. */
-    static const int todo_pages[] = {0x02, 0x10,
-                                     0x69, 0x46, 0x47}; /* 0x03 / 0x07 / 0x08 / 0x0a: media_init */
+    /* Unported dynamic pages. */
+    static const int todo_pages[] = {0x02, 0x10, 0x69, 0x46, 0x47};
     for (int i = 0; i < (int)(sizeof todo_pages / sizeof *todo_pages); i++) menu_set_page_todo(todo_pages[i], TODO_ROW);
 
-    /* 0x26 Spawn Vehicle: the PS5 menu's 24 categories, each opening 0x27 with its vehicles. */
     static const char *vcats[VEHICLE_CATS];
     for (int i = 0; i < VEHICLE_CATS; i++) vcats[i] = vehicle_cats[i].name;
     menu_set_page_subs_arg(PG_SPAWN_CATS, vcats, PG_SPAWN_LIST, VEHICLE_CATS);
     menu_set_fill(PG_SPAWN_LIST, fill_vehicles);
-    /* 0x2f Give weapon: the PS5 menu's 14 categories, each opening 0x30 with its weapons. */
     static const char *wcats[WEAPON_CATS];
     for (int i = 0; i < WEAPON_CATS; i++) wcats[i] = weapon_cats[i].name;
     menu_set_page_subs_arg(PG_GIVE_CATS, wcats, PG_GIVE_LIST, WEAPON_CATS);
     menu_set_fill(PG_GIVE_LIST, fill_weapons);
-    /* The side panel with the highlighted name (PS5 FUN_00158106, mask
-     * 0x1008000000680: pages 0x27 and 0x30 among the ported ones). */
     menu_set_preview_page(PG_SPAWN_LIST, 1);
     menu_set_preview_page(PG_GIVE_LIST, 1);
     menu_set_preview_check(PG_SPAWN_LIST, vehicle_has_picture);
     menu_set_preview_check(PG_GIVE_LIST, weapon_has_picture);
-    all_objects_pages(); /* 0x48 / 0x49, and Give weapon's Hidden weapons row */
-    layout_init();       /* Settings > Layout */
-    /* 0x11 Model Changer: the PS5 menu's 17 categories, each opening 0x12 with its models. */
+    all_objects_pages();
+    layout_init();
     static const char *cats[MODEL_CATS];
     for (int i = 0; i < MODEL_CATS; i++) cats[i] = model_cats[i].name;
     menu_set_page_subs_arg(0x11, cats, PG_MODELS, MODEL_CATS);
     menu_set_fill(PG_MODELS, fill_models);
-    /* 0x3f's category rows open 0x46 at nodes 0..13 of anims.bin, the five
-     * Quick rows at ANIM_QUICK_ARG + list (anim_quick.h); Paired isn't
-     * ported: arg -1. */
+    /* Map Anim sub-rows to anims.bin nodes (0..13), Quick lists, or -1 (unported). */
     anims_load();
     {
         int from = menu_row(PG_ANIM, "All animations"), to = menu_row(PG_ANIM, "Quick"), k = 0, q = 0;
@@ -104,23 +86,23 @@ static void populate_dynamic_pages(void) {
     menu_set_fill_subs(PG_OC_SEX, fill_oc_sex_sub);
     menu_set_fill(PG_OC_ITEMS, fill_oc_items);
     menu_set_fill(PG_OC_WORN, fill_oc_worn);
-    ocx_init(); /* 0x14 Ready outfits, 0x1b Body shape, 0x3e Outfit presets */
-    pmx_init(); /* 0x13 Lock outfit / Animal attack, 0xd5 Soft swap */
-    menu_set_fill(PG_PV_LIST, fill_pv_list); /* 0x10 Personal vehicles */
-    vp_init();  /* Paint 0x2a, Random style, Stance 0x6e (vehicle parts) */
-    ent_extra_init(); /* 0x5f / 0x62 entity editor, Sync with partner, Settings 0x34, Title font 0x02 */
-    media_init();     /* Sounds 0x03, Blips 0x07, Images 0x08 / 0x09, Animated 0x0a, Language file */
+    ocx_init();
+    pmx_init();
+    menu_set_fill(PG_PV_LIST, fill_pv_list);
+    vp_init();
+    ent_extra_init();
+    media_init();
 }
 
 static void on_dynamic_event(nat_ref ped, const menu_event *e, char *note, size_t n) {
     if (rx_event(ped, e, note, n)) return;
-    if (media_event(e, note, n)) return; /* 0x03 / 0x07 / 0x09 / 0x0a */
-    if (pvl_event(ped, e, note, n)) return; /* 0x10 Personal vehicles */
-    if (wi_event(ped, e, note, n)) return; /* 0xdc Put moved weapons back / Remove all weapons */
+    if (media_event(e, note, n)) return;
+    if (pvl_event(ped, e, note, n)) return;
+    if (wi_event(ped, e, note, n)) return;
     if (cb_event(ped, e, note, n)) return;
     if (pmx_event(ped, e, note, n)) return;
     if (ent_extra_event(ped, e, note, n)) return;
-    if (lm_event(ped, e, note, n)) return; /* 0x24 Water, 0xd3 Blood & gore, 0xbe Fly UFO */
+    if (lm_event(ped, e, note, n)) return;
     nat_ref ent = my_vehicle(ped);
     if (!ent.a) ent = ped;
     vp_event(e);
@@ -207,12 +189,9 @@ static void on_dynamic_event(nat_ref ped, const menu_event *e, char *note, size_
 }
 
 static int frozen_wanted = -1;
-
-/* --- the tick ------------------------------------------------------------- */
-
 static int game_max_wanted = -1;
-static int pending_stars = -1; /* the max is capped at this until pending_until */
-static ULONGLONG pending_until, trace_until; /* max back after; log wanted changes until */
+static int pending_stars = -1; /* temporary max-wanted cap target */
+static ULONGLONG pending_until, trace_until;
 static unsigned ticks;
 
 static void set_health(nat_ref p, int h);
@@ -224,11 +203,6 @@ static void press_off_god(nat_ref p) {
     set_invincible(p, 0);
 }
 
-/* ---- Typed names (the PS5 menu's keyboard rows, menu_main.c ~3256 and
- * ~12258). The text is trimmed; names compare without case. */
-
-/* models[] index for a typed model name (joaat of the name, as the PS5), or
- * its shown name; -1 when neither. */
 static int model_index_typed(const char *t) {
     uint32_t h = joaat(t);
     for (int i = 0; i < MODEL_COUNT; i++)
@@ -236,7 +210,6 @@ static int model_index_typed(const char *t) {
     return -1;
 }
 
-/* A ped model key not in models[]: "0x..." or the name's model key. */
 static uint64_t ped_key_typed(const char *t) {
     uint64_t h = typed_hex(t);
     if (!h) h = model_key("", t);
@@ -244,8 +217,6 @@ static uint64_t ped_key_typed(const char *t) {
     return h;
 }
 
-/* weapons[] index (as the PS5: the hash of the name, "weaponspec_" + name,
- * the shown name, or "weapon_" + name against the second hash). */
 static int weapon_index_typed(const char *t) {
     uint32_t plain = joaat(t), spec = joaat_end(joaat_part(joaat_part(0, "weaponspec_"), t)),
              wpn = joaat_end(joaat_part(joaat_part(0, "weapon_"), t));
@@ -257,8 +228,6 @@ static int weapon_index_typed(const char *t) {
     return -1;
 }
 
-/* vehicles[] index: the label's hash or the shown name, else the first shown
- * name containing the text. */
 static int vehicle_index_typed(const char *t) {
     uint32_t h = joaat(t);
     int part = -1;
@@ -323,7 +292,6 @@ static void on_typed(nat_ref ped, const menu_event *e, char *note, size_t n) {
             if (os.stage) os.ped = 1, os.pre = (nat_ref){0, 0};
         } else _snprintf_s(note, n, _TRUNCATE, "No ped model \"%s\"", t);
     } else if (e->page == PG_SPAWN_ENT && e->row == r.se_obj) {
-        /* "0x..." or the first of "", "prop_am_", "prop_" + name that's a model */
         static const char *const pre[3] = {"", "prop_am_", "prop_"};
         uint64_t k = typed_hex(t);
         for (int p = 0; !k && p < 3; p++) {
@@ -356,16 +324,13 @@ static void on_event(nat_ref ped, const menu_event *e) {
         first_person_tick(ped);
         strcpy(note, e->value ? "First person on" : "First person off");
     } else if (e->page == PG_WANTED && e->row == r.set_stars) {
-        /* options "0".."5". The game's raise never lowers, so going down clears
-         * first and raises once the clear has landed (tick, pending_stars). */
         int now = wanted_level(ped);
         if (e->value > now) {
             raise_wanted(ped, e->value);
         } else if (e->value == 0) {
             clear_wanted(ped);
         } else if (e->value < now) {
-            /* Clearing and raising again brings the old level back, so cap the
-             * max at the new level for a moment instead; the tick puts the max back. */
+            /* Raising never lowers and clear+raise snaps back; temporarily cap max instead. */
             if (game_max_wanted < 0) game_max_wanted = (int)nat_call(N_GET_MAX_WANTED_LEVEL, NULL, 0, NULL);
             set_max_wanted(e->value);
             pending_stars = e->value;
@@ -444,7 +409,6 @@ static void on_event(nat_ref ped, const menu_event *e) {
     } else if (e->page == PG_WEAPON && e->row == r.no_reload) {
         ped_bool(N_SET_PED_INFINITE_AMMO_CLIP, ped, e->value);
     } else if (e->page == PG_WEAPON && e->row == r.inf_ammo) {
-        /* PS5: 0xB97496400434A90C(ped, on), sent again every 30 frames */
         ped_bool(N_SET_PED_INFINITE_AMMO, ped, e->value);
     } else if (e->page == PG_WEAPON && e->row == r.max_ammo) {
         int mx = max_ammo(ped, current_weapon(ped));
@@ -546,7 +510,7 @@ static void on_event(nat_ref ped, const menu_event *e) {
         float rad = (float)menu_get(PG_CLEAR, r.clr_radius);
         if (rad < 10.0f) rad = 50.0f;
         int tv = menu_get(PG_CLEAR, r.clr_veh), tp = menu_get(PG_CLEAR, r.clr_peds), ta = menu_get(PG_CLEAR, r.clr_animals);
-        int to = r.clr_objs >= 0 && menu_get(PG_CLEAR, r.clr_objs); /* Objects (entity pool block) */
+        int to = r.clr_objs >= 0 && menu_get(PG_CLEAR, r.clr_objs);
         if (tv || tp || ta || to) {
             clr_nseen = 0;
             clear_types(ped, rad, tv, tp, ta, clr.got);
@@ -555,7 +519,7 @@ static void on_event(nat_ref ped, const menu_event *e) {
             _snprintf_s(note, sizeof note, _TRUNCATE, "Clearing (%d vehicles, %d peds, %d animals so far)", clr.got[0],
                         clr.got[1], clr.got[2]);
         } else {
-            clear_area_now(ped, rad); /* nothing picked: the game's own CLEAR_AREA */
+            clear_area_now(ped, rad); /* fallback to CLEAR_AREA when no filter is selected */
             strcpy(note, "Area cleared");
         }
     } else if (e->page == PG_NEARBY && (e->row == r.nb_strip1 || e->row == r.nb_strip_nb)) {
@@ -581,11 +545,11 @@ static void on_event(nat_ref ped, const menu_event *e) {
         if (e->row >= 0 && e->row < max_cnt) {
             int amt = menu_get(PG_CONS, r.cons_amt);
             if (amt < 1) amt = 1;
-            cs_give(ped, base_idx + e->row, amt, note, sizeof note); /* consumables Spawn to / Hand block */
+            cs_give(ped, base_idx + e->row, amt, note, sizeof note);
         }
     } else if (e->page == PG_STATS) {
         if (e->row == r.st_rel) {
-            static const int rel_presets[4] = {0, 33, 67, 100}; /* Running on Empty .. Hot Together */
+            static const int rel_presets[4] = {0, 33, 67, 100};
             int pts = rel_presets[e->value >= 0 && e->value < 4 ? e->value : 2];
             menu_set(PG_STATS, r.st_rel_pts, pts);
             set_relationship(pts);
@@ -618,9 +582,7 @@ static void on_event(nat_ref ped, const menu_event *e) {
         } else if (e->row == r.st_add_cash || e->row == r.st_rem_cash) {
             static const int mvals[5] = {1000, 10000, 100000, 1000000, 10000000};
             int delta = mvals[e->value >= 0 && e->value < 5 ? e->value : 0];
-            /* PS5 money requests 1 / 3 (menu_main.c ~4424, ~4460): the cash
-             * stacks of the game's inventory (what the HUD shows), like the
-             * bank rows; SET_PED_MONEY only when the game refuses that */
+            /* Prefer inventory cash (updates HUD); fall back to SET_PED_MONEY if refused. */
             int done = e->row == r.st_add_cash ? inv_money_add(ped, 0, delta) : inv_money_take(ped, 0, delta);
             if (done > 0) {
                 _snprintf_s(note, sizeof note, _TRUNCATE, e->row == r.st_add_cash ? "Cash +$%d" : "Cash -$%d", done);
@@ -631,7 +593,6 @@ static void on_event(nat_ref ped, const menu_event *e) {
                 _snprintf_s(note, sizeof note, _TRUNCATE, "Money: $%d", get_ped_money(ped));
             }
         } else if (e->row == r.st_add_bank || e->row == r.st_rem_bank) {
-            /* PS5 money requests 2 / 4 (menu_main.c ~4440): the game's inventory */
             static const int mvals[5] = {1000, 10000, 100000, 1000000, 10000000};
             int delta = mvals[e->value >= 0 && e->value < 5 ? e->value : 0];
             int done = e->row == r.st_add_bank ? inv_money_add(ped, 1, delta) : inv_money_take(ped, 1, delta);
@@ -812,7 +773,6 @@ static void on_event(nat_ref ped, const menu_event *e) {
     } else if ((e->page == PG_MODEL && e->row == r.md_back) || (e->page == PG_ALIEN && e->row == r.al_back)) {
         strcpy(note, model_restore(ped) ? "Character restored" : "Already your character");
     } else if (e->page == PG_ALIEN && e->row == r.al_cattle) {
-        /* PS5: command 0x10 with model 0x26a, the Model Changer's "Ufo Abduction Cattle (F)" */
         if (UFO_CATTLE < MODEL_COUNT && has_text(models[UFO_CATTLE].name, "Ufo Abduction Cattle"))
             model_change(ped, UFO_CATTLE, note, sizeof note);
     } else if (e->page == PG_LAYOUT_PAGE) {
@@ -825,7 +785,7 @@ static void on_event(nat_ref ped, const menu_event *e) {
             strcpy(note, fc.on ? "Freecam on (R3 + Left to leave)" : "Freecam off");
         }
     }
-    vx_event(e, note, sizeof note); /* View & Camera, Screen Effects, VI-Patches look rows */
+    vx_event(e, note, sizeof note);
     on_dynamic_event(ped, e, note, sizeof note);
     if (note[0]) menu_note(note);
     log_printf("features: page 0x%x row %d value %d%s%s", e->page, e->row, e->value, note[0] ? ": " : "", note);
@@ -837,11 +797,9 @@ static void hotkey_tick(nat_ref ped);
 static void rapid_fire_tick(nat_ref ped);
 static void aimbot_tick(nat_ref ped, unsigned tick_n);
 
-/* Watchdog: tick() notes which part it is in; if one tick runs past 5 s
- * (a loop on the game's script thread freezes the game), a separate thread
- * logs that part's name. */
+/* Logs g_stage if a script tick stalls past 5 s. */
 static const char *volatile g_stage = "";
-static volatile ULONGLONG g_tick_since; /* 0 when no tick is running */
+static volatile ULONGLONG g_tick_since; /* 0 when idle */
 static DWORD WINAPI watchdog_thread(void *arg) {
     (void)arg;
     ULONGLONG reported = 0;
@@ -864,7 +822,7 @@ static void tick(void) {
     menu_event e;
     if (ticks == 1) {
         resolve_vehicle_names();
-        /* saved settings (LEONIDA_SETTINGS=0 for test runs: no load, no save) */
+        /* LEONIDA_SETTINGS=0 disables load/save for test runs. */
         char env[8] = "";
         GetEnvironmentVariableA("LEONIDA_SETTINGS", env, sizeof env);
         if (strcmp(env, "0") != 0 && settings_load_on_start()) {
@@ -898,7 +856,7 @@ static void tick(void) {
     g_stage = "pv_tick";
     pv_tick();
     g_stage = "pvl_tick";
-    pvl_tick(); /* 0x10 Personal vehicles list */
+    pvl_tick();
     g_stage = "vp_tick";
     vp_tick(ped);
     g_stage = "maploc_tick";
@@ -912,11 +870,11 @@ static void tick(void) {
     g_stage = "rx_tick";
     rx_tick();
     g_stage = "md_sounds_tick";
-    md_sounds_tick(); /* menu sounds (PS5 FUN_001391a1) */
+    md_sounds_tick();
     g_stage = "wi_tick";
-    wi_tick(ped); /* 0xdc Put moved weapons back / Remove all weapons */
+    wi_tick(ped);
     g_stage = "nr_tick";
-    nr_tick();    /* 0xdd No recoil / No sway */
+    nr_tick();
     g_stage = "cb_tick";
     cb_tick(ped);
     g_stage = "cs_tick";
@@ -928,7 +886,7 @@ static void tick(void) {
     g_stage = "clear_tick";
     clear_tick(ped);
     g_stage = "lm_tick";
-    lm_tick(ped, ticks); /* 0x24 Water level / look, 0xd3 Blood & gore, 0xbe Fly UFO */
+    lm_tick(ped, ticks);
     g_stage = "hotkey_tick";
     hotkey_tick(ped);
     g_stage = "rapid_fire_tick";
@@ -946,7 +904,7 @@ static void tick(void) {
         }
     }
 
-    /* Toggles the game may undo (missions, respawn): apply again now and then. */
+    /* Periodically re-apply toggles that missions/respawns can reset. */
     if (ticks % 30 == 0) {
         if (menu_get(PG_SELF, r.god)) set_invincible(ped, 1);
         if (menu_get(PG_WANTED, r.police_ignore)) police_ignore(ped, 1);
@@ -956,7 +914,7 @@ static void tick(void) {
         if (menu_get(PG_HEALTH, r.lock_sweat)) ped_float(N_SET_PED_SWEAT, ped, (float)menu_get(PG_HEALTH, r.sweat));
         if (menu_get(PG_STEALTH, r.ignore_me)) ped_bool(N_SET_EVERYONE_IGNORE_PLAYER, ped, 1);
         if (menu_get(PG_STEALTH, r.undetectable)) undetectable(ped, 1);
-        if (flying) { /* the game may undo these (cutscenes, respawn) */
+        if (flying) {
             ped_bool(N_FREEZE_ENTITY_POSITION, ped, 1);
             collision(ped, 0);
         }
@@ -984,7 +942,7 @@ static void tick(void) {
     g_stage = "esp_tick";
     esp_tick(ped);
     g_stage = "notracker_tick";
-    notracker_tick(ped); /* Remove tracker (no police), PS5 every 15 frames */
+    notracker_tick(ped);
     g_stage = "wed_tick";
     wed_tick(ped);
     g_stage = "oc_tick";
@@ -1057,7 +1015,7 @@ static void tick(void) {
         memcpy(&a[3], &amt, 4);
         nat_call(N_VI_CHARGE_SPECIAL_ABILITY, a, 6, NULL);
     }
-    /* Every tick: the run rate and stamina wear off each frame. */
+    /* Re-applied every tick; the game resets these each frame. */
     if (menu_get(PG_MOVE, r.super_run)) {
         int v = menu_get(PG_MOVE, r.run_speed);
         ped_float(N_SET_PED_MOVE_RATE_OVERRIDE, ped, run_rates[v >= 0 && v < 4 ? v : 0]);
@@ -1067,9 +1025,8 @@ static void tick(void) {
         if (max > 0 && ped_get_float(N_GET_PED_STAMINA, ped) < max) ped_float(N_RESTORE_PED_STAMINA, ped, max);
     }
     int level = wanted_level(ped);
-    static int stars_set = -1, stars_recaps; /* the level picked; caps again after the max came back */
+    static int stars_set = -1, stars_recaps;
     if (pending_stars >= 0 && GetTickCount64() > pending_until) {
-        /* put the max back to what the Max wanted level row says */
         int m = menu_get(PG_WANTED, r.max_wanted);
         set_max_wanted(m == 0 ? game_max_wanted : m - 1);
         log_printf("features: wanted capped at %d, reads %d; max back to %d", pending_stars, level,
@@ -1083,8 +1040,7 @@ static void tick(void) {
         static int last = -1;
         if (level != last) log_printf("features: wanted level now %d", level);
         last = level;
-        /* The 3-star incident can push the level back up (a self-test read
-         * "1 -> 2") once the max is back: cap again, at most twice. */
+        /* Active police incidents can push wanted back up once uncapped; re-cap up to twice. */
         if (pending_stars < 0 && stars_set > 0 && level > stars_set && stars_recaps < 2) {
             stars_recaps++;
             log_printf("features: wanted rose back to %d after setting %d, capping again", level, stars_set);
@@ -1113,7 +1069,6 @@ static void tick(void) {
         _snprintf_s(t, sizeof t, _TRUNCATE, "%02d:%02d:%02d", lt.wHour, lt.wMinute, lt.wSecond);
         menu_set_info(PG_TIME, r.console_time, t);
         if (menu_get(PG_TIME, r.sync_clock)) set_clock(lt.wHour, lt.wMinute);
-        /* The Hour / Minute sliders follow the game's clock while you're not changing them. */
         int h = (int)nat_call(N_GET_CLOCK_HOURS, NULL, 0, NULL), m = (int)nat_call(N_GET_CLOCK_MINUTES, NULL, 0, NULL);
         if (h >= 0 && h < 24 && m >= 0 && m < 60) {
             menu_set(PG_TIME, r.hour, h);
@@ -1124,20 +1079,13 @@ static void tick(void) {
     selftest_tick(ped);
 }
 
-
-/* Changes a row the way the menu does and runs its event now. */
 static void press(nat_ref ped, int pg, int row, int value) {
     menu_set(pg, row, value);
     menu_event e = {pg, row, value};
     on_event(ped, &e);
 }
 
-
-
-/* Hotkeys (PS5 menu_00100000.c ~13995): with Hotkeys On, menu closed, R3
- * held and the row's button newly pressed, First person / No clip / God
- * mode flip and Vehicle boost / Teleport to waypoint run, as if picked in
- * the menu. Options 0..9 are the buttons, 10 Off. */
+/* Hotkey options: 0..9 = button bit, 10 = Off; hk_on == 0 means enabled. */
 static int hotkey_count;
 static void hotkey_tick(nat_ref ped) {
     uint32_t hk = input_take_hotkeys();

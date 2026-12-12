@@ -1,10 +1,3 @@
-/* Part of features.c, compiled only through it: Layout, Theme media, sounds, Language file, Settings 0x34, Title font. */
-/* ---- Settings > Layout (PS5 page 0x3c) ----
- * The PS5 keeps these in its shared block (0x9200000864..) and its panel
- * code (FUN_00154c28) sizes and places the menu from them; here ui.c does
- * the same (ui_layout_set). "Reset layout" puts back the PS5's defaults
- * (0x199980). Row icons, Blur and Animations stay off: the Xbox panel
- * doesn't draw the PS5's row icons, blurred backdrop or open animation. */
 #define PG_LAYOUT_PAGE 0x3c
 enum { LY_SCALE, LY_WIDTH, LY_ROWS, LY_HEADER, LY_ROW, LY_CORNER, LY_ANCHOR, LY_HOFF, LY_VOFF, LY_HDRIMG, LY_LINK,
        LY_FOOTER, LY_SCROLL, LY_VERSION, LY_N };
@@ -22,7 +15,6 @@ static void layout_defaults(void) {
         if (ly_row[i] >= 0) menu_set_default(PG_LAYOUT_PAGE, ly_row[i], v[i]);
 }
 
-/* The rows' values to ui.c. */
 static void layout_push(void) {
     int v[LY_N];
     for (int i = 0; i < LY_N; i++) v[i] = ly_row[i] >= 0 ? menu_get(PG_LAYOUT_PAGE, ly_row[i]) : 0;
@@ -45,31 +37,6 @@ static void layout_event(const menu_event *e, char *note, size_t n) {
     layout_push();
 }
 
-/* ---- Settings > Theme media pages, menu sounds, Language file (ui agent) ----
- * On the PS5 these are the Debug Menu's "Media" browsers (page 0x01: Sounds
- * 0x03, Textures 0x06 -> Blips 0x07, Images 0x08, Animated 0x0a); the Xbox
- * build lists them under Settings > Theme. Rows from the PS5 row builder
- * airplay_0014fcd5 and FUN_0014df4d's counts (table 0x1619f0: 68 / 1609 / 54
- * / 36), data in media_data.h:
- *   0x03  "N. name" (LAB_00150e1e: the hash's name, else 0x%08X); selecting
- *         one plays it (command 2, menu 0x14ee27: game_2312970 on the sound
- *         object with set 0xc39b8368, here snd_play).
- *   0x07  every blip type in 0x19b280's order: its name (data.bin table 5),
- *         nameless ones "0x<hash> (<name of its texture's blip> variant)";
- *         side panel "id 0x<hash>" plus "  (GFx blip, no texture)" when the
- *         entry has no texture (FUN_00158106 ~2162).
- *   0x08  54 texture dictionaries "name (count)", " - streamed" on the PS5's
- *         mask 0x3ffffffee1c600, headings where count is 0 (mask 0x1020901);
- *         each opens 0x09 with its textures "name  WxH" (data.bin table 6),
- *         side panel "WxH   dictionary" and the texture itself
- *         (img://<dictionary>/<texture>, drawn by ui.c in the square box).
- *   0x0a  36 animated GFx symbols; side panel "N frames   30 fps", or "pulse"
- *         / "rotation" for the last two. Selecting 0x07 / 0x09 / 0x0a rows
- *         does nothing on the PS5 (command 5).
- * Menu sounds: the menu queues FUN_001391a1's indices (menu.c), played here
- * from the PS5 table 0x1896b0 with snd_play.
- * Language file (PS5 row 0x34 / 9, var 0x19f054, on by default): loads
- * language.json next to the DLL into menu.c's lang_tr table. */
 #include "data/media_data.h"
 #define PG_MEDIA_SOUNDS 0x03
 #define PG_MEDIA_BLIPS 0x07
@@ -87,7 +54,7 @@ static char md_tex_lbl[MEDIA_TEXTURES][64];
 static const char *md_tex_ptr[MEDIA_TEXTURES];
 static const char *md_anim_ptr[MEDIA_ANIMS];
 
-static int md_blip_by_hash(uint32_t h) { /* FUN_0014beb2: the table is sorted by hash */
+static int md_blip_by_hash(uint32_t h) { /* media_blips is sorted by hash */
     int lo = 0, hi = MEDIA_BLIPS;
     while (lo < hi) {
         int mid = (lo + hi) / 2;
@@ -112,7 +79,7 @@ static int fill_md_tex(int arg, const char **title, const char *const **labels, 
     if (arg < 0 || arg >= MEDIA_DICTS || !media_dicts[arg].count) return 0;
     const media_dict *d = &media_dicts[arg];
     if (d->first + d->count > MEDIA_TEXTURES) return 0;
-    *title = d->name; /* ui_settings_menu_0015d61e case 9 */
+    *title = d->name;
     *labels = md_tex_ptr + d->first, *base = d->first;
     return d->count;
 }
@@ -122,7 +89,6 @@ static int fill_md_anim(int arg, const char **title, const char *const **labels,
     return MEDIA_ANIMS;
 }
 
-/* side panel detail lines (menu_set_preview_text) */
 static void md_blip_text(int v, char *info, size_t n, char *url, size_t un, unsigned long long *dict, int *w, int *h) {
     (void)url, (void)un, (void)dict, (void)w, (void)h;
     if (v < 0 || v >= MEDIA_BLIPS) return;
@@ -138,7 +104,7 @@ static void md_tex_text(int v, char *info, size_t n, char *url, size_t un, unsig
         if (media_dicts[i].count && v >= media_dicts[i].first && v < media_dicts[i].first + media_dicts[i].count)
             d = &media_dicts[i];
     _snprintf_s(info, n, _TRUNCATE, "%dx%d   %s", t->w, t->h, d ? d->name : "");
-    if (d && d->hash && t->hash) { /* the img:// form ui.c's own textures use */
+    if (d && d->hash && t->hash) {
         _snprintf_s(url, un, _TRUNCATE, "img://%lld/%d", (long long)d->hash, (int)t->hash);
         *dict = d->hash, *w = t->w, *h = t->h;
     }
@@ -158,7 +124,6 @@ static void md_sounds_tick(void) {
         if (i < (int)(sizeof media_nav_sounds / sizeof *media_nav_sounds)) snd_play(media_nav_sounds[i]);
 }
 
-/* Settings > Language file */
 static int lang_apply(int on, char *note, size_t n) {
     char st[48];
     int rc = 0;
@@ -209,12 +174,12 @@ static void media_init(void) {
         const media_dict *d = &media_dicts[i];
         menu_rowdef *rd = &dict_rows[i];
         memset(rd, 0, sizeof *rd);
-        if (!d->count && i < 64 && (0x1020901ull >> i & 1)) {
+        if (!d->count && i < 64 && (0x1020901ull >> i & 1)) { /* section heading indices */
             rd->label = d->name, rd->kind = ROW_SECTION;
             continue;
         }
         _snprintf_s(md_dict_lbl[i], sizeof md_dict_lbl[i], _TRUNCATE, "%s (%d)%s", d->name, d->count,
-                    i < 64 && (0x3ffffffee1c600ull >> i & 1) ? " - streamed" : "");
+                    i < 64 && (0x3ffffffee1c600ull >> i & 1) ? " - streamed" : ""); /* streamed dict bitmask */
         rd->label = md_dict_lbl[i], rd->kind = ROW_SUB, rd->live = 1, rd->page = PG_MEDIA_TEX, rd->arg = i;
     }
     menu_set_page_rows(PG_MEDIA_DICTS, NULL, dict_rows, MEDIA_DICTS);
@@ -222,37 +187,34 @@ static void media_init(void) {
     menu_set_fill(PG_MEDIA_BLIPS, fill_md_blips);
     menu_set_fill(PG_MEDIA_TEX, fill_md_tex);
     menu_set_fill(PG_MEDIA_ANIM, fill_md_anim);
-    /* side panel on 0x07 / 0x09 / 0x0a (FUN_00158106 mask 0x1008000000680), square box */
+    /* Preview mode 2: square side-panel box. */
     menu_set_preview_page(PG_MEDIA_BLIPS, 2);
     menu_set_preview_page(PG_MEDIA_TEX, 2);
     menu_set_preview_page(PG_MEDIA_ANIM, 2);
     menu_set_preview_text(PG_MEDIA_BLIPS, md_blip_text);
     menu_set_preview_text(PG_MEDIA_TEX, md_tex_text);
     menu_set_preview_text(PG_MEDIA_ANIM, md_anim_text);
-    /* their actions play their own sound (0x03) or none (command 5) */
+    /* Suppress default select sound (0x03 plays its own; others are read-only). */
     menu_set_page_silent(PG_MEDIA_SOUNDS);
     menu_set_page_silent(PG_MEDIA_BLIPS);
     menu_set_page_silent(PG_MEDIA_TEX);
     menu_set_page_silent(PG_MEDIA_ANIM);
     menu_no_save(PG_MEDIA_DICTS, -1);
     int lang_row = menu_row(0x34, "Language file");
-    if (lang_row >= 0) lang_apply(menu_get(0x34, lang_row), NULL, 0); /* on by default (PS5 0x19f054 = 1) */
+    if (lang_row >= 0) lang_apply(menu_get(0x34, lang_row), NULL, 0);
     log_printf("features: media pages: %d sounds, %d blips, %d dictionaries, %d textures, %d animated", MEDIA_SOUNDS,
                md_blip_lbl ? MEDIA_BLIPS : 0, MEDIA_DICTS, MEDIA_TEXTURES, MEDIA_ANIMS);
 }
 
-/* Returns 1 when it handled the event. */
 static int media_event(const menu_event *e, char *note, size_t n) {
     if (e->page == PG_MEDIA_SOUNDS) {
         if (e->value >= 0 && e->value < MEDIA_SOUNDS && !snd_play(media_sounds[e->value].hash))
             _snprintf_s(note, n, _TRUNCATE, "The game's sound function wasn't found");
         return 1;
     }
-    return e->page == PG_MEDIA_BLIPS || e->page == PG_MEDIA_TEX || e->page == PG_MEDIA_ANIM; /* command 5: nothing */
+    return e->page == PG_MEDIA_BLIPS || e->page == PG_MEDIA_TEX || e->page == PG_MEDIA_ANIM; /* read-only browse pages */
 }
-/* ---- end of Settings > Theme media pages, menu sounds, Language file ---- */
 
-/* ---- Settings 0x34 ---- */
 enum { ST_DISABLE, ST_S_THEME, ST_TITLEFONT, ST_LAYOUT, ST_HOTKEYS, ST_PREVIEW, ST_NOTIFY, ST_SOUNDS, ST_BLIPS,
        ST_IMAGES, ST_ANIMATED, ST_S_SAVE, ST_SAVE_NOW, ST_LOAD, ST_DELETE, ST_LOAD_START, ST_SAVED, ST_S_OPEN,
        ST_OPEN_L, ST_OPEN_R, ST_S_LANG, ST_LANG_FILE, ST_LANG, ST_N };
@@ -280,7 +242,7 @@ static const menu_rowdef st_rows[ST_N] = {
     {"Open menu: left button", ROW_LIST, 1, 0, st_left_opts, 0, 0, 0, 0},
     {"Open menu: right button", ROW_LIST, 1, 0, st_right_opts, 0, 0, 0, 1},
     {"Language", ROW_SECTION, 0},
-    {"Language file", ROW_TOGGLE, 1, 0, NULL, 0, 0, 0, 1}, /* PS5 0x19f054, on (media block: lang_apply) */
+    {"Language file", ROW_TOGGLE, 1, 0, NULL, 0, 0, 0, 1},
     {"Language", ROW_INFO, 1},
 };
 static int ly_anim_row = -1;
@@ -289,8 +251,7 @@ static void settings_path_of(wchar_t *p, const wchar_t *name) {
     _snwprintf_s(p, MAX_PATH, _TRUNCATE, L"%s%s", log_dir(), name);
 }
 
-/* "Load on start" off is a file of its own (the setting can't live in the
- * file it decides about): leonida_settings.noload next to the DLL. */
+/* Stored as a sentinel file since it controls whether settings are loaded. */
 static int settings_load_on_start(void) {
     wchar_t p[MAX_PATH];
     settings_path_of(p, L"leonida_settings.noload");
@@ -379,7 +340,6 @@ static void settings_event(nat_ref ped, const menu_event *e, char *note, size_t 
     }
 }
 
-/* ---- Title font 0x02: the game's $font7 .. $font30 (names 0x16fa70) ---- */
 #define TF_FIRST 7
 #define TF_N 24
 static const char *const tf_names[TF_N] = {
@@ -412,7 +372,7 @@ static void ent_extra_init(void) {
         {"Remove spooner props stuck on me", ROW_ACTION, 1},
     };
     menu_set_page_rows(PG_ATTACH_ENT, "Attachment", at_rows, AT_N);
-    menu_no_save(PG_PLACE_ENT, -1); /* about one entity: not kept across games */
+    menu_no_save(PG_PLACE_ENT, -1); /* per-entity pages; don't persist */
     menu_no_save(PG_ATTACH_ENT, -1);
     sync_row = find(PG_ANIM, "Sync with partner (?)");
     menu_set_page_rows(PG_SETTINGS_MENU, NULL, st_rows, ST_N);
@@ -420,7 +380,7 @@ static void ent_extra_init(void) {
     menu_set_info(PG_SETTINGS_MENU, ST_LANG, "English");
     menu_set_fill(PG_TITLE_FONT, fill_title_font);
     ly_anim_row = find(PG_LAYOUT_PAGE, "Animations");
-    if (ly_anim_row >= 0) menu_set_default(PG_LAYOUT_PAGE, ly_anim_row, 1); /* PS5 0x199980: on */
+    if (ly_anim_row >= 0) menu_set_default(PG_LAYOUT_PAGE, ly_anim_row, 1);
 }
 
 static void ent_extra_tick(void) {
@@ -430,7 +390,7 @@ static void ent_extra_tick(void) {
             int i = ent_sel_index();
             if (i < 0) menu_note("That entity is gone");
             else if (!same(spawned[i].ent, mp.ent)) mp_select(i);
-            else if (pg == PG_PLACE_ENT && !mp.on) mp_read(mp.ent); /* moved since: offsets from here */
+            else if (pg == PG_PLACE_ENT && !mp.on) mp_read(mp.ent); /* refresh base coords if entity moved */
         }
         if (pg == PG_SETTINGS_MENU) settings_saved_info();
         mp.last_page = pg;
@@ -438,7 +398,6 @@ static void ent_extra_tick(void) {
     anim_sync_tick();
 }
 
-/* Returns 1 when it handled the event. */
 static int ent_extra_event(nat_ref ped, const menu_event *e, char *note, size_t n) {
     if (e->page == PG_PLACE_ENT) return mp_event(ped, e, note, n), 1;
     if (e->page == PG_ATTACH_ENT) return attach_event(ped, e, note, n), 1;

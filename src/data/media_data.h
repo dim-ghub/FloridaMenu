@@ -1,9 +1,8 @@
-/* Generated (once, by a script kept with the PS5 material) from the PS5 menu (0x1896b0, 0x19bf20,
- * 0x19b280 / 0x18cc10, 0x16ddc8, 0x16e8b0) and the loader (data.bin tables 5, 6). */
+/* Generated sound and blip data tables. */
 #pragma once
 #include <stdint.h>
 
-/* FUN_001391a1: 0 open, 1 close, 2 up / down, 3 select, 4 back, 5 change, 6 error */
+/* Nav sound hashes: 0 open, 1 close, 2 move, 3 select, 4 back, 5 change, 6 error. */
 static const uint32_t media_nav_sounds[7] = {0x9d8cddc8u, 0x2505a370u, 0xa36048b4u, 0x45021b6fu, 0x37418674u, 0x5e1d47a4u, 0xc9206cacu};
 
 typedef struct media_sound { uint32_t hash; const char *name; } media_sound;
@@ -81,7 +80,7 @@ static const media_sound media_sounds[MEDIA_SOUNDS] = {
 
 typedef struct media_blip { uint32_t hash, tex; const char *name; } media_blip;
 #define MEDIA_BLIPS 1609
-/* in the blip table order 0x18cc10 (sorted by hash) */
+/* Sorted by hash. */
 static const media_blip media_blips[MEDIA_BLIPS] = {
     {0x001b782au, 0x001b782au, "blip_ambient_store_gun_range"},
     {0x00269b95u, 0x00269b95u, "blip_arcade_indie_puzzle_zeta"},
@@ -1693,7 +1692,7 @@ static const media_blip media_blips[MEDIA_BLIPS] = {
     {0xffae3bf8u, 0xffae3bf8u, "blip_ambient_activity_dirt_racing"},
     {0xfffaf061u, 0xfffaf061u, "blip_ambient_sound"},
 };
-/* page 0x07 row order (0x19b280) */
+/* Display row order for Blips page. */
 static const uint16_t media_blip_order[MEDIA_BLIPS] = {
     712, 439, 1540, 1563, 145, 1172, 37, 1544, 228, 753, 339, 280, 1521, 735, 683, 898,
     1343, 1386, 1258, 1300, 302, 614, 1187, 1454, 1132, 54, 978, 1084, 1599, 1056, 708, 230,

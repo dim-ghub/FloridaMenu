@@ -1,15 +1,5 @@
-/* Sampling profiler, for finding game code at run time (the script VM and
- * its native calls have no strings left in the Xbox exe).
- *
- * Writing a number N into leonida_prof.txt next to the DLL samples every
- * thread of the process for N seconds (default 10): each round suspends a
- * thread, reads its RIP and RSP, copies the top of its stack, resumes it.
- * Results go to leonida_prof.bin next to the DLL, one record per sample:
- *   u32 thread id, u32 rip rva (0 outside the image), u32 count,
- *   count x u32 stack values that are rvas inside the image's code range.
- * Nothing that could take a lock (allocation, logging) runs while a thread
- * is suspended.
- */
+/* Sampling profiler: triggered by leonida_prof.txt (<seconds>), writes leonida_prof.bin
+ * records {u32 tid, u32 rip_rva, u32 count, u32 stack_rvas[count]}. Avoid locks while threads are suspended. */
 #include <windows.h>
 #include <tlhelp32.h>
 #include <stdint.h>
@@ -60,7 +50,6 @@ static void run(int seconds) {
             hs[open++] = h;
         }
     }
-    /* Keep the busiest threads: CPU time over one second. */
     static ULONGLONG cpu0[MAX_THREADS];
     for (int i = 0; i < open; i++) {
         FILETIME a, b, k, u;
@@ -162,7 +151,6 @@ static DWORD WINAPI watch(LPVOID unused) {
 
 void prof_start(uintptr_t image, size_t size) {
     base = image;
-    /* .text: from the PE header */
     IMAGE_DOS_HEADER *dos = (IMAGE_DOS_HEADER *)image;
     IMAGE_NT_HEADERS64 *nt = (IMAGE_NT_HEADERS64 *)(image + dos->e_lfanew);
     IMAGE_SECTION_HEADER *s = IMAGE_FIRST_SECTION(nt);
