@@ -5,3 +5,5 @@ build/
 __pycache__/
 # Editor flags, written by scripts/build.sh with this machine's paths
 compile_flags.txt
+# Test logs
+tests/
