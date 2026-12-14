@@ -528,7 +528,7 @@ static void kw_tick(nat_ref ped) {
     kw_gun_tick(ped, now);
 
     /* Current position readout */
-    if (kr_w.tp_pos_info >= 0 && now >= kw_tp.next_pos_info) {
+    if (kr_w.tp_pos_info >= 0 && menu_is_open() && menu_current_page() == PG_TELEPORT && now >= kw_tp.next_pos_info) {
         kw_tp.next_pos_info = now + 500;
         vec3 p = coords_of(ped);
         char buf[48];

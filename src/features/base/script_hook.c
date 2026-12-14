@@ -86,7 +86,8 @@ static void note_thread(void) {
     uint32_t id = script_thread_id(&thr);
     for (int i = 0; i < n; i++)
         if (seen[i] == id) return;
-    if (n < 32) seen[n++] = id;
+    if (n >= 32) return;
+    seen[n++] = id;
     log_printf("features: tick in script thread %p id %u (#%d seen)", (void *)thr, id, n);
 }
 

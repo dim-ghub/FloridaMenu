@@ -316,7 +316,7 @@ static void kd_visuals_tick(nat_ref ped) {
 static void kd_init(void) {
     /* NPC Inspector main page */
     static const menu_rowdef npc_rows[] = {
-        {"Scan nearby peds", ROW_TOGGLE, 1, 0, NULL, 0, 0, 0, 1, 0},
+        {"Scan nearby peds", ROW_TOGGLE, 1, 0, NULL, 0, 0, 0, 0, 0},
         {"Scan radius (m)", ROW_SLIDER, 1, 0, NULL, 5, 150, 5, 40, 0},
         {"Next ped", ROW_ACTION, 1, 0, NULL, 0, 0, 0, 0, 0},
         {"Previous ped", ROW_ACTION, 1, 0, NULL, 0, 0, 0, 0, 0},
@@ -334,7 +334,6 @@ static void kd_init(void) {
     kr_d.npc_aim = 4;
     kr_d.npc_marker = 5;
     kr_d.npc_info = 6;
-    menu_set(PG_NPC, kr_d.npc_scan, 1);
     menu_set(PG_NPC, kr_d.npc_marker, 1);
     menu_set_info(PG_NPC, kr_d.npc_info, "None");
 
@@ -627,7 +626,8 @@ static void kd_tick(nat_ref ped) {
             knpc.recent_aim_at = now;
         }
     }
-    if (kr_d.npc_scan >= 0 && menu_get(PG_NPC, kr_d.npc_scan) && now >= knpc.next_scan) {
+    if (kr_d.npc_scan >= 0 && menu_get(PG_NPC, kr_d.npc_scan) && menu_is_open() && menu_current_page() == PG_NPC &&
+        now >= knpc.next_scan) {
         knpc.next_scan = now + 1000;
         knpc_rescan(ped);
         knpc_update_info();
