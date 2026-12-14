@@ -325,6 +325,73 @@ static const struct {
     [N_CLEAR_PED_DAMAGE_DECAL_BY_ZONE] = {"CLEAR_PED_DAMAGE_DECAL_BY_ZONE", 0x1033b5d5adc38651ull, 0x4bc7d10},
     [N_ADD_BLOOD_POOLS_FOR_PED] = {"ADD_BLOOD_POOLS_FOR_PED", 0x0c1416c020317316ull, 0x3c04430},
     [N_CLEAR_ENTITY_LAST_DAMAGE_ENTITY] = {"CLEAR_ENTITY_LAST_DAMAGE_ENTITY", 0xb23102f044e65382ull, 0x3c063a0},
+    [N_IS_PED_DEAD_OR_DYING] = {"IS_PED_DEAD_OR_DYING", 0x7736afc7cce82124ull, 0},
+    [N_IS_PED_MALE] = {"IS_PED_MALE", 0x8b7745b99260a055ull, 0},
+    [N_VI_SET_ARMOUR_PROFILE] = {"VI_SET_ARMOUR_PROFILE", 0x3a50383585bb93aaull, 0},
+    [N_SET_MAX_WANTED_LEVEL_2] = {"SET_MAX_WANTED_LEVEL_2", 0xea51341d15921f32ull, 0},
+    [N_SET_DISABLE_PLAYER_WANTED_LEVEL] = {"SET_DISABLE_PLAYER_WANTED_LEVEL", 0xc6e004e4798b2ec7ull, 0},
+    [N_GET_PED_IN_VEHICLE_SEAT] = {"GET_PED_IN_VEHICLE_SEAT", 0x8f49ac9944bf22ddull, 0},
+    [N_GET_ENTITY_SPEED_VECTOR] = {"GET_ENTITY_SPEED_VECTOR", 0x95be623a0d24f67eull, 0},
+    [N_GET_ENTITY_FORWARD_VECTOR] = {"GET_ENTITY_FORWARD_VECTOR", 0xa44f6468dbed263full, 0},
+    [N_IS_ENTITY_IN_AIR] = {"IS_ENTITY_IN_AIR", 0xb68dff497791c813ull, 0},
+    [N_IS_ENTITY_IN_WATER] = {"IS_ENTITY_IN_WATER", 0x53bb98dc221a3edaull, 0},
+    [N_GET_ENTITY_UPRIGHT_VALUE] = {"GET_ENTITY_UPRIGHT_VALUE", 0xae9f3c41a9c67419ull, 0},
+    [N_GET_GAME_TIMER] = {"GET_GAME_TIMER", 0x582c0998b0981713ull, 0},
+    [N_APPLY_FORCE_TO_ENTITY_CENTER_OF_MASS] = {"APPLY_FORCE_TO_ENTITY_CENTER_OF_MASS", 0xaccb24c8ce258313ull, 0},
+    [N_SET_VEHICLE_TYRE_FIXED] = {"SET_VEHICLE_TYRE_FIXED", 0xe96df8fd94b93678ull, 0},
+    [N_VI_VEH_IMMOBILIZER_A] = {"VI_VEH_IMMOBILIZER_A", 0xe0ef4ffb6a7c23c7ull, 0},
+    [N_VI_VEH_IMMOBILIZER_B] = {"VI_VEH_IMMOBILIZER_B", 0xef7185cf3b34c7c6ull, 0},
+    [N_TASK_VEHICLE_DRIVE_TO_COORD] = {"TASK_VEHICLE_DRIVE_TO_COORD", 0x9a6288581d5d55d0ull, 0},
+    [N_TASK_VEHICLE_DRIVE_WANDER] = {"TASK_VEHICLE_DRIVE_WANDER", 0x62cc82ffb7febd6aull, 0},
+    [N_SET_DRIVE_TASK_CRUISE_SPEED] = {"SET_DRIVE_TASK_CRUISE_SPEED", 0x82ce26f7a3647b42ull, 0},
+    [N_SET_DRIVE_TASK_DRIVING_STYLE] = {"SET_DRIVE_TASK_DRIVING_STYLE", 0x827750982531e41cull, 0},
+    [N_SET_DRIVER_ABILITY] = {"SET_DRIVER_ABILITY", 0xfbd03a3c4e6a0057ull, 0},
+    [N_SET_DRIVER_AGGRESSIVENESS] = {"SET_DRIVER_AGGRESSIVENESS", 0x35efb1c358ce09f7ull, 0},
+    [N_GET_CLOSEST_VEHICLE_NODE_WITH_HEADING] = {"GET_CLOSEST_VEHICLE_NODE_WITH_HEADING", 0x34dbccabdc3002b3ull, 0},
+    [N_MAKE_PED_DROP_WEAPON] = {"MAKE_PED_DROP_WEAPON", 0x1afd2c98310b39a2ull, 0},
+    [N_GET_DEFAULT_UNARMED_WEAPON_HASH] = {"GET_DEFAULT_UNARMED_WEAPON_HASH", 0x12d191def700ef66ull, 0},
+    [N_IS_PED_CARRYING_WEAPON] = {"IS_PED_CARRYING_WEAPON", 0x2bd74aad0d65e791ull, 0},
+    [N_GET_ENTITY_POPULATION_TYPE] = {"GET_ENTITY_POPULATION_TYPE", 0x492847a4521d779dull, 0},
+    [N_IS_ENTITY_A_MISSION_ENTITY] = {"IS_ENTITY_A_MISSION_ENTITY", 0xb24b442eec7e6f09ull, 0},
+    [N_SET_VEHICLE_DENSITY_MULTIPLIER_THIS_FRAME] = {"SET_VEHICLE_DENSITY_MULTIPLIER_THIS_FRAME", 0x03d84ecc9f9c8b14ull, 0},
+    [N_SET_RANDOM_VEHICLE_DENSITY_MULTIPLIER_THIS_FRAME] = {"SET_RANDOM_VEHICLE_DENSITY_MULTIPLIER_THIS_FRAME", 0x6f1e15f3e06e2bbbull, 0},
+    [N_SET_PARKED_VEHICLE_DENSITY_MULTIPLIER_THIS_FRAME] = {"SET_PARKED_VEHICLE_DENSITY_MULTIPLIER_THIS_FRAME", 0xc729e2b501205689ull, 0},
+    [N_SET_AMBIENT_VEHICLE_RANGE_MULTIPLIER_THIS_FRAME] = {"SET_AMBIENT_VEHICLE_RANGE_MULTIPLIER_THIS_FRAME", 0xfa3ff61b2cbda50cull, 0},
+    [N_SET_PED_DENSITY_MULTIPLIER_THIS_FRAME] = {"SET_PED_DENSITY_MULTIPLIER_THIS_FRAME", 0x20e10293d13add21ull, 0},
+    [N_SET_SCENARIO_PED_DENSITY_MULTIPLIER_THIS_FRAME] = {"SET_SCENARIO_PED_DENSITY_MULTIPLIER_THIS_FRAME", 0x5e3fc76785aa9ebcull, 0},
+    [N_SET_AMBIENT_PED_DENSITY_MULTIPLIER_THIS_FRAME] = {"SET_AMBIENT_PED_DENSITY_MULTIPLIER_THIS_FRAME", 0x1df591da54f2aac0ull, 0},
+    [N_SET_RANDOM_TRAINS] = {"SET_RANDOM_TRAINS", 0x817d5675eea93911ull, 0},
+    [N_SET_RANDOM_BOATS] = {"SET_RANDOM_BOATS", 0xb1c924780bb2bb92ull, 0},
+    [N_SET_CREATE_RANDOM_COPS] = {"SET_CREATE_RANDOM_COPS", 0xfdb2ac92efd1974dull, 0},
+    [N_SET_GRAVITY_LEVEL] = {"SET_GRAVITY_LEVEL", 0x469b4d7149a5cd26ull, 0},
+    [N_STOP_FIRE_IN_RANGE] = {"STOP_FIRE_IN_RANGE", 0x42bde8f724c70db8ull, 0},
+    [N_REMOVE_DECALS_IN_RANGE] = {"REMOVE_DECALS_IN_RANGE", 0xfd6fd4bf7921a605ull, 0},
+    [N_SET_TRANSITION_TIMECYCLE_MODIFIER] = {"SET_TRANSITION_TIMECYCLE_MODIFIER", 0x0b7e27f3006d85f6ull, 0},
+    [N_GET_SNOW_LEVEL] = {"GET_SNOW_LEVEL", 0xbe41e8f6e1a28d8full, 0},
+    [N_IS_PED_RUNNING_MOBILE_PHONE_TASK] = {"IS_PED_RUNNING_MOBILE_PHONE_TASK", 0x7d0da88ad501ad08ull, 0},
+    [N_GET_PED_BRAWLING_STYLE] = {"GET_PED_BRAWLING_STYLE", 0xbba013ae1394a641ull, 0},
+    [N_SET_PED_BRAWLING_STYLE] = {"SET_PED_BRAWLING_STYLE", 0xd7732a927457c33bull, 0},
+    [N_GET_PED_INTERACTION_PERSONALITY] = {"GET_PED_INTERACTION_PERSONALITY", 0x4507736d2852c381ull, 0},
+    [N_SET_PED_INTERACTION_PERSONALITY] = {"SET_PED_INTERACTION_PERSONALITY", 0xf8efa055db37d109ull, 0},
+    [N_SET_PED_HEALTH_CONFIG] = {"SET_PED_HEALTH_CONFIG", 0xfc4bc5c80947d031ull, 0},
+    [N_GET_PED_RELATIONSHIP_GROUP_DEFAULT_HASH] = {"GET_PED_RELATIONSHIP_GROUP_DEFAULT_HASH", 0xe84e1c71bd022f0full, 0},
+    [N_SET_PED_RELATIONSHIP_GROUP_DEFAULT_HASH] = {"SET_PED_RELATIONSHIP_GROUP_DEFAULT_HASH", 0xae786617524c0df9ull, 0},
+    [N_GET_ATTRIBUTE_RANK] = {"GET_ATTRIBUTE_RANK", 0xd6fbf21f5b371dc1ull, 0},
+    [N_SET_ATTRIBUTE_BASE_RANK] = {"SET_ATTRIBUTE_BASE_RANK", 0xa2b82b1aa25ed1fdull, 0},
+    [N_SET_ENTITY_MAX_HEALTH] = {"SET_ENTITY_MAX_HEALTH", 0x7a68274ae9918309ull, 0},
+    [N_SET_PED_KEEP_TASK] = {"SET_PED_KEEP_TASK", 0xf043fd1068e2c789ull, 0},
+    [N_TASK_FLEE_PED] = {"TASK_FLEE_PED", 0x9202831602bae8a5ull, 0},
+    [N_TASK_HANDS_UP] = {"TASK_HANDS_UP", 0x865806ef0d154ce6ull, 0},
+    [N_TASK_COWER] = {"TASK_COWER", 0x716f71eac14e0161ull, 0},
+    [N_TASK_WANDER_STANDARD] = {"TASK_WANDER_STANDARD", 0xd8b095e444631f88ull, 0},
+    [N_TASK_STAND_STILL] = {"TASK_STAND_STILL", 0x126ce6a66e641ec1ull, 0},
+    [N_TASK_ENTER_VEHICLE] = {"TASK_ENTER_VEHICLE", 0xb92f63573df1af55ull, 0},
+    [N_IS_THIS_MODEL_A_BOAT] = {"IS_THIS_MODEL_A_BOAT", 0xa48bc4ea86630383ull, 0},
+    [N_IS_ENTITY_A_PED] = {"IS_ENTITY_A_PED", 0xd225b15a307e896eull, 0},
+    [N_IS_ENTITY_A_VEHICLE] = {"IS_ENTITY_A_VEHICLE", 0xa03313b33c26950bull, 0},
+    [N_IS_ENTITY_AN_OBJECT] = {"IS_ENTITY_AN_OBJECT", 0x5c8a0210f5d85ab9ull, 0},
+    [N_GET_VEHICLE_MAX_NUMBER_OF_PASSENGERS] = {"GET_VEHICLE_MAX_NUMBER_OF_PASSENGERS", 0xea19d1f9563aa0e3ull, 0},
+    [N_IS_VEHICLE_SEAT_FREE] = {"IS_VEHICLE_SEAT_FREE", 0x355b131b1fad3e4eull, 0},
 };
 
 static uintptr_t fn[N_COUNT];
@@ -358,9 +425,53 @@ static uint64_t handler_id(const uint8_t *p) {
     return 0;
 }
 
+/* Resolves any table[] entries with rva == 0 by scanning the PE .pdata function table. */
+static void nat_scan_pdata(uintptr_t base, int *need, int nneed, int *ok) {
+    if (nneed <= 0) return;
+    const IMAGE_DOS_HEADER *dos = (const IMAGE_DOS_HEADER *)base;
+    if (dos->e_magic != IMAGE_DOS_SIGNATURE) return;
+    const IMAGE_NT_HEADERS64 *nt = (const IMAGE_NT_HEADERS64 *)(base + (uint32_t)dos->e_lfanew);
+    if (nt->Signature != IMAGE_NT_SIGNATURE) return;
+    const IMAGE_DATA_DIRECTORY *dir = &nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_EXCEPTION];
+    if (!dir->VirtualAddress || !dir->Size) return;
+    uint32_t img_sz = nt->OptionalHeader.SizeOfImage;
+    const RUNTIME_FUNCTION *rf = (const RUNTIME_FUNCTION *)(base + dir->VirtualAddress);
+    uint32_t count = dir->Size / (uint32_t)sizeof(RUNTIME_FUNCTION);
+    int left = nneed;
+    for (uint32_t i = 0; i < count && left > 0; i++) {
+        uint32_t rva = rf[i].BeginAddress;
+        uint32_t end = rf[i].EndAddress;
+        if (!rva || end <= rva || rva + 64 > img_sz) continue;
+        const uint8_t *p = (const uint8_t *)(base + rva);
+        uint64_t id = handler_id(p);
+        if (!id) continue;
+        for (int j = 0; j < nneed; j++) {
+            int idx = need[j];
+            if (idx >= 0 && table[idx].id == id) {
+                fn[idx] = (uintptr_t)p;
+                need[j] = -1;
+                left--;
+                (*ok)++;
+                break;
+            }
+        }
+    }
+    for (int j = 0; j < nneed; j++) {
+        int idx = need[j];
+        if (idx >= 0)
+            log_printf("natives: %s (id 0x%016llx) not found in .pdata scan: not used",
+                       table[idx].name, (unsigned long long)table[idx].id);
+    }
+}
+
 int nat_init(uintptr_t base) {
     int ok = 0;
+    int need[N_COUNT], nneed = 0;
     for (int i = 0; i < N_COUNT; i++) {
+        if (!table[i].rva) {
+            need[nneed++] = i;
+            continue;
+        }
         const uint8_t *p = (const uint8_t *)(base + table[i].rva);
         uint64_t id = handler_id(p);
         if (id && id == table[i].id) {
@@ -371,6 +482,7 @@ int nat_init(uintptr_t base) {
                        table[i].rva, (unsigned long long)id, (unsigned long long)table[i].id);
         }
     }
+    nat_scan_pdata(base, need, nneed, &ok);
     log_printf("natives: %d of %d verified", ok, N_COUNT);
     return ok;
 }
