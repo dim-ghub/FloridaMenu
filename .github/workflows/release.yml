@@ -1,0 +1,109 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version tag to create and release (e.g. v1.0.0; leave blank to auto-bump patch)"
+        required: false
+        default: ""
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Determine and push version tag
+        id: ver
+        run: |
+          set -euo pipefail
+          if [[ "${{ github.event_name }}" == "push" ]]; then
+            TAG="${GITHUB_REF_NAME}"
+          else
+            TAG="${{ inputs.version }}"
+            if [[ -z "$TAG" ]]; then
+              LATEST=$(git tag --list 'v*' --sort=-v:refname | head -n1 || true)
+              if [[ -z "$LATEST" ]]; then
+                TAG="v1.0.0"
+              else
+                IFS='.' read -r maj min pat <<< "${LATEST#v}"
+                pat=$((pat + 1))
+                TAG="v${maj}.${min}.${pat}"
+              fi
+            fi
+            [[ "$TAG" == v* ]] || TAG="v${TAG}"
+            if git rev-parse -q --verify "refs/tags/${TAG}" >/dev/null; then
+              echo "Tag ${TAG} already exists" >&2
+              exit 1
+            fi
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git tag -a "$TAG" -m "Release ${TAG}"
+            git push origin "$TAG"
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+
+      - name: Install LLVM toolchain (clang-cl, lld-link, llvm-rc)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang lld llvm
+
+      - name: Cache Windows SDK (xwin)
+        id: xwin-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/cargo-xwin/xwin
+          key: xwin-sdk-v1
+
+      - name: Download Windows SDK via xwin
+        if: steps.xwin-cache.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          XWIN_VER="0.6.5"
+          curl -fsSL "https://github.com/Jake-Shadle/xwin/releases/download/${XWIN_VER}/xwin-${XWIN_VER}-x86_64-unknown-linux-musl.tar.gz" \
+            | tar -xz --strip-components=1 -C /tmp "xwin-${XWIN_VER}-x86_64-unknown-linux-musl/xwin"
+          mkdir -p ~/.cache/cargo-xwin/xwin
+          /tmp/xwin --accept-license splat --output ~/.cache/cargo-xwin/xwin
+
+      - name: Build florida.dll
+        env:
+          FLORIDA_VERSION: ${{ steps.ver.outputs.tag }}
+          XWIN_DIR: ${{ runner.home }}/.cache/cargo-xwin/xwin
+        run: |
+          chmod +x scripts/build.sh scripts/check.sh
+          ./scripts/build.sh
+          ./scripts/check.sh
+          (cd build && sha256sum florida.dll > SHA256SUMS.txt)
+
+      - name: Generate menu-diff release notes
+        run: |
+          python3 scripts/gen_release_notes.py --to "${{ steps.ver.outputs.tag }}" --version "${{ steps.ver.outputs.tag }}" > release_notes.md
+          cat release_notes.md
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ steps.ver.outputs.tag }}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" build/florida.dll build/SHA256SUMS.txt --clobber
+            gh release edit "$TAG" --notes-file release_notes.md
+          else
+            gh release create "$TAG" build/florida.dll build/SHA256SUMS.txt \
+              --title "Florida ${TAG}" \
+              --notes-file release_notes.md
+          fi
