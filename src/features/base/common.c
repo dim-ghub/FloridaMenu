@@ -929,7 +929,15 @@ static int driveable(nat_ref v) {
 
 static void vehicle_protect(nat_ref v) {
     if (menu_get(PG_VEHICLE, r.v_god)) set_invincible(v, 1);
-    if (menu_get(PG_VEHICLE, r.v_nodamage)) veh_bool(N_SET_VEHICLE_CAN_BE_VISIBLY_DAMAGED, v, 0);
+    if (menu_get(PG_VEHICLE, r.v_nodamage)) {
+        veh_bool(N_SET_VEHICLE_CAN_BE_VISIBLY_DAMAGED, v, 0);
+        if (nat_ok(N_SET_VEHICLE_STRONG)) veh_bool(N_SET_VEHICLE_STRONG, v, 1);
+        if (nat_ok(N_SET_VEHICLE_CAN_BREAK)) veh_bool(N_SET_VEHICLE_CAN_BREAK, v, 0);
+        if (veh_get_float(N_GET_VEHICLE_BODY_HEALTH, v) < 0.99f) {
+            veh_only(N_SET_VEHICLE_FIXED, v);
+            veh_float(N_SET_VEHICLE_BODY_HEALTH, v, VEH_FULL);
+        }
+    }
     if (menu_get(PG_VEHICLE, r.v_tyres)) veh_bool(N_SET_VEHICLE_TYRES_CAN_BURST, v, 0);
 }
 

@@ -25,6 +25,9 @@ static void on_vehicle_event(nat_ref ped, const menu_event *e, char *note, size_
         set_invincible(v, e->value);
     } else if (row == r.v_nodamage) {
         veh_bool(N_SET_VEHICLE_CAN_BE_VISIBLY_DAMAGED, v, !e->value);
+        if (nat_ok(N_SET_VEHICLE_STRONG)) veh_bool(N_SET_VEHICLE_STRONG, v, e->value);
+        if (nat_ok(N_SET_VEHICLE_CAN_BREAK)) veh_bool(N_SET_VEHICLE_CAN_BREAK, v, !e->value);
+        if (e->value) veh_float(N_SET_VEHICLE_BODY_HEALTH, v, VEH_FULL);
     } else if (row == r.v_tyres) {
         veh_bool(N_SET_VEHICLE_TYRES_CAN_BURST, v, !e->value);
     } else if (row == r.v_lock) {
