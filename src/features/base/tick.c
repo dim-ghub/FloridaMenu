@@ -86,9 +86,17 @@ static void populate_dynamic_pages(void) {
     vp_init();
     ent_extra_init();
     media_init();
+    kp_init();
+    kv_init();
+    kw_init();
+    kd_init();
 }
 
 static void on_dynamic_event(nat_ref ped, const menu_event *e, char *note, size_t n) {
+    if (kp_event(ped, e, note, n)) return;
+    if (kv_event(ped, e, note, n)) return;
+    if (kw_event(ped, e, note, n)) return;
+    if (kd_event(ped, e, note, n)) return;
     if (rx_event(ped, e, note, n)) return;
     if (media_event(e, note, n)) return;
     if (pvl_event(ped, e, note, n)) return;
@@ -957,6 +965,11 @@ static void tick(void) {
     vc_tick(ped);
     g_stage = "esp_tick";
     esp_tick(ped);
+    g_stage = "kerosene_tick";
+    kp_tick(ped);
+    kv_tick(ped);
+    kw_tick(ped);
+    kd_tick(ped);
     g_stage = "notracker_tick";
     notracker_tick(ped);
     g_stage = "wed_tick";

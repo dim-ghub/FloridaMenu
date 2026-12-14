@@ -2196,10 +2196,10 @@ static int test_step(nat_ref ped, int t) {
         press(ped, PG_SETTINGS_MENU, ST_LOAD_START, 1);
         int unmark = GetFileAttributesW(q) == INVALID_FILE_ATTRIBUTES;
         int foot = ly_row[LY_FOOTER] >= 0 ? menu_get(PG_LAYOUT_PAGE, ly_row[LY_FOOTER]) : -1;
-        /* Snapshot all non-zero menu rows (0xe0 == PAGE_COUNT) so Disable all mods can be reverted. */
+        /* Snapshot all non-zero menu rows (0xe8 == PAGE_COUNT) so Disable all mods can be reverted. */
         static struct { short pg, row; int v; } was[4096];
         int nwas = 0;
-        for (int pg = 0; pg < 0xe0; pg++)
+        for (int pg = 0; pg < 0xe8; pg++)
             for (int i = 0; i < 400 && nwas < 4096; i++) {
                 int v = menu_get(pg, i);
                 if (v) was[nwas].pg = (short)pg, was[nwas].row = (short)i, was[nwas++].v = v;
