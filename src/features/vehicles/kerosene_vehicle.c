@@ -852,8 +852,36 @@ static int kv_event(nat_ref ped, const menu_event *e, char *note, size_t n) {
     return 0;
 }
 
+/* ---- Infinite Fuel (CFuelTank min fraction 1.0 on active vehicle, 0.0 on leave/off) ---- */
+static struct {
+    nat_ref held;
+    ULONGLONG next_check, next_reassert;
+} kv_fuel;
+
+static void kv_fuel_tick(nat_ref ped, ULONGLONG now) {
+    int on = r.v_fuel_inf >= 0 && menu_get(PG_VEHICLE, r.v_fuel_inf);
+    if ((!on && !kv_fuel.held.a) || now < kv_fuel.next_check) return;
+    kv_fuel.next_check = now + 500;
+    nat_ref v = my_vehicle(ped);
+    if (kv_fuel.held.a && (!on || kv_fuel.held.a != v.a)) {
+        if (exists(kv_fuel.held) && nat_ok(N_SET_MIN_PETROL_LEVEL_FRACTION))
+            veh_float(N_SET_MIN_PETROL_LEVEL_FRACTION, kv_fuel.held, 0.0f);
+        kv_fuel.held = (nat_ref){0, 0};
+    }
+    if (!on || !exists(v)) return;
+    if (kv_fuel.held.a != v.a || now >= kv_fuel.next_reassert) {
+        veh_bool(N_SET_DISABLE_VEHICLE_PETROL_TANK_DAMAGE, v, 1);
+        veh_float(N_SET_VEHICLE_PETROL_TANK_HEALTH, v, VEH_FULL);
+        if (nat_ok(N_SET_PETROL_LEVEL_FRACTION)) veh_float(N_SET_PETROL_LEVEL_FRACTION, v, 1.0f);
+        if (nat_ok(N_SET_MIN_PETROL_LEVEL_FRACTION)) veh_float(N_SET_MIN_PETROL_LEVEL_FRACTION, v, 1.0f);
+        kv_fuel.held = v;
+        kv_fuel.next_reassert = now + 3000;
+    }
+}
+
 static void kv_tick(nat_ref ped) {
     ULONGLONG now = GetTickCount64();
+    kv_fuel_tick(ped, now);
     kv_nokey_tick(now);
     kv_autorepair_tick(ped, now);
     kv_grip_and_brake_tick(ped);

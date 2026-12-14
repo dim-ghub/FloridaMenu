@@ -739,13 +739,22 @@ static void on_event(nat_ref ped, const menu_event *e) {
             else if (e->row == r.v_maxperf && !e->value) veh_float(N_SET_VEHICLE_CHEAT_POWER_INCREASE, v, 1.0f);
             else if (e->row == r.v_fuel_refill) {
                 veh_float(N_SET_VEHICLE_PETROL_TANK_HEALTH, v, VEH_FULL);
+                if (nat_ok(N_SET_PETROL_LEVEL_FRACTION)) veh_float(N_SET_PETROL_LEVEL_FRACTION, v, 1.0f);
                 strcpy(note, "Fuel refilled");
             } else if (e->row == r.v_fuel_empty) {
                 veh_float(N_SET_VEHICLE_PETROL_TANK_HEALTH, v, 0.0f);
+                if (nat_ok(N_SET_MIN_PETROL_LEVEL_FRACTION)) veh_float(N_SET_MIN_PETROL_LEVEL_FRACTION, v, 0.0f);
+                if (nat_ok(N_SET_PETROL_LEVEL_FRACTION)) veh_float(N_SET_PETROL_LEVEL_FRACTION, v, 0.0f);
                 strcpy(note, "Fuel emptied");
             } else if (e->row == r.v_fuel_inf) {
                 veh_bool(N_SET_DISABLE_VEHICLE_PETROL_TANK_DAMAGE, v, e->value);
-                if (e->value) veh_float(N_SET_VEHICLE_PETROL_TANK_HEALTH, v, VEH_FULL);
+                if (e->value) {
+                    veh_float(N_SET_VEHICLE_PETROL_TANK_HEALTH, v, VEH_FULL);
+                    if (nat_ok(N_SET_PETROL_LEVEL_FRACTION)) veh_float(N_SET_PETROL_LEVEL_FRACTION, v, 1.0f);
+                    if (nat_ok(N_SET_MIN_PETROL_LEVEL_FRACTION)) veh_float(N_SET_MIN_PETROL_LEVEL_FRACTION, v, 1.0f);
+                } else {
+                    if (nat_ok(N_SET_MIN_PETROL_LEVEL_FRACTION)) veh_float(N_SET_MIN_PETROL_LEVEL_FRACTION, v, 0.0f);
+                }
             }
         }
         on_vehicle_event(ped, e, note, sizeof note);
