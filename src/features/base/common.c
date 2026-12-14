@@ -655,6 +655,8 @@ static int ped_ok(nat_ref p) { return p.a != 0; }
 static void set_invincible(nat_ref p, int on) {
     uint64_t a[3] = {p.a, p.b, (uint64_t)!!on};
     nat_call(N_SET_ENTITY_INVINCIBLE, a, 3, NULL);
+    uint64_t d[3] = {p.a, p.b, (uint64_t)!on};
+    nat_call(N_SET_ENTITY_CAN_BE_DAMAGED, d, 3, NULL);
 }
 
 static void full_heal(nat_ref p) {
@@ -673,10 +675,17 @@ static int wanted_level(nat_ref p) {
     return (int)nat_call(N_GET_PLAYER_WANTED_LEVEL, a, 2, NULL);
 }
 
+static int wanted_six_cap;
+
 /* CLEAR_PLAYER_WANTED_LEVEL alone leaves 1 star while the police incident is active. */
 static void raise_wanted(nat_ref p, int n);
 static void clear_wanted_one(nat_ref p) {
     if (!p.a) return;
+    if (wanted_six_cap) {
+        wanted_six_cap = 0;
+        nat_call(N_SET_MAX_WANTED_LEVEL, (uint64_t[1]){5}, 1, NULL);
+        if (nat_ok(N_SET_MAX_WANTED_LEVEL_2)) nat_call(N_SET_MAX_WANTED_LEVEL_2, (uint64_t[1]){5}, 1, NULL);
+    }
     int inc = (int)nat_call(N_WANTED_PLAYER_INCIDENT, (uint64_t[4]){p.a, p.b, 0, 1}, 4, NULL);
     nat_call(N_WANTED_CLEAR_STEP_A, (uint64_t[5]){p.a, p.b, 0x11ca4541u, 0, 0}, 5, NULL);
     nat_call(N_WANTED_CLEAR_STEP_B, (uint64_t[2]){p.a, p.b}, 2, NULL);
@@ -800,8 +809,8 @@ static void refill_clip(nat_ref p) {
 }
 
 static void set_weather(uint32_t hash) {
-    /* hash, 3 bool flags, transition secs (float), 2 bool flags */
-    uint64_t a[7] = {hash, 1, 1, 0, 0, 0, 0};
+    /* hash, now=1, persist=1, overTime=0, transition=0.0f, flags=2 (switch clouds immediately), p6=0 */
+    uint64_t a[7] = {hash, 1, 1, 0, 0, 2, 0};
     nat_call(N_SET_WEATHER_TYPE, a, 7, NULL);
 }
 

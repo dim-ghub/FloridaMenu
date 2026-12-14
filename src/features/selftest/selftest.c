@@ -16,6 +16,11 @@ static void set_health(nat_ref p, int h) {
 }
 
 static void raise_wanted(nat_ref p, int n) {
+    if (n >= 6) {
+        wanted_six_cap = 1;
+        nat_call(N_SET_MAX_WANTED_LEVEL, (uint64_t[1]){6}, 1, NULL);
+        if (nat_ok(N_SET_MAX_WANTED_LEVEL_2)) nat_call(N_SET_MAX_WANTED_LEVEL_2, (uint64_t[1]){20000}, 1, NULL);
+    }
     uint64_t a[3] = {p.a, p.b, (uint64_t)(uint32_t)n};
     nat_call(N_VI_RAISE_PLAYER_WANTED_LEVEL, a, 3, NULL);
 }

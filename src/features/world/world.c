@@ -17,7 +17,7 @@ static void ignite_entity(nat_ref e) {
 static void clear_area_now(nat_ref ped, float rad) {
     vec3 me = coords_of(ped);
     float v[4] = {me.x, me.y, me.z, 0};
-    uint64_t a[4] = {0, 0, 0, 1};
+    uint64_t a[4] = {0, 0, 0, 0x0b5c0583u};
     memcpy(&a[0], v, 16);
     memcpy(&a[2], &rad, 4);
     nat_call(N_CLEAR_AREA, a, 4, NULL);
@@ -288,18 +288,33 @@ static void clear_tick(nat_ref ped) {
     if (!clr.left) log_printf("features: clear area done: %d vehicles, %d peds, %d animals, %d objects", clr.got[0], clr.got[1], clr.got[2], clr.gobj);
 }
 
+/* Reveal full pause map fog (map hash 0x36548962 in 1.0.2.1; 25m step over full extent, ~4ms/frame budget). */
+#define FOW_MAP_HASH 0x36548962u
+#define FOW_X0 (-10500.0f)
+#define FOW_Y0 (-8700.0f)
+#define FOW_STEP 25.0f
+#define FOW_NX 573
+#define FOW_NY 733
+#define FOW_TOTAL (FOW_NX * FOW_NY)
+
 static void fow_tick(void) {
     if (fow_tile < 0) return;
-    for (int k = 0; k < 66 && fow_tile < 4356; k++, fow_tile++) {
-        int gx = fow_tile % 66, gy = fow_tile / 66;
-        float v[4] = {-6500.0f + gx * 200.0f, -6500.0f + gy * 200.0f, 0.0f, 0.0f};
-        uint64_t a[3] = {0, 0, 0};
+    ULONGLONG start = GetTickCount64();
+    int sent = 0;
+    while (fow_tile < FOW_TOTAL) {
+        int gx = fow_tile % FOW_NX, gy = fow_tile / FOW_NX;
+        float v[4] = {FOW_X0 + (float)gx * FOW_STEP, FOW_Y0 + (float)gy * FOW_STEP, 0.0f, 0.0f};
+        uint64_t a[3] = {0, 0, FOW_MAP_HASH};
         memcpy(&a[0], v, 16);
         nat_call(N_SET_MINIMAP_FOW_REVEAL_COORDINATE, a, 3, NULL);
+        fow_tile++;
+        if ((++sent & 63) == 0 && GetTickCount64() - start >= 4) break;
     }
-    if (fow_tile >= 4356) {
+    if (fow_tile >= FOW_TOTAL) {
+        if (nat_ok(N_SET_MINIMAP_FOW_SHOULD_UPDATE))
+            nat_call(N_SET_MINIMAP_FOW_SHOULD_UPDATE, (uint64_t[2]){1, FOW_MAP_HASH}, 2, NULL);
         fow_tile = -1;
-        menu_note("Map fog revealed");
+        menu_note("Map fog revealed: open the pause map");
     }
 }
 
