@@ -82,7 +82,6 @@ jobs:
       - name: Build florida.dll
         env:
           FLORIDA_VERSION: ${{ steps.ver.outputs.tag }}
-          XWIN_DIR: ${{ runner.home }}/.cache/cargo-xwin/xwin
         run: |
           chmod +x scripts/build.sh scripts/check.sh
           ./scripts/build.sh
