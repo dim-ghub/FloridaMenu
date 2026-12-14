@@ -464,8 +464,7 @@ static int kd_event(nat_ref ped, const menu_event *e, char *note, size_t n) {
             float hd = entity_heading(ped) * 0.0174533f;
             p.x -= sinf(hd) * 2.0f;
             p.y += cosf(hd) * 2.0f;
-            nat_call(N_SET_ENTITY_COORDS_NO_OFFSET,
-                     (uint64_t[8]){knpc.sel.a, knpc.sel.b, f2u(p.x), f2u(p.y), f2u(p.z), 0, 0, 0}, 8, NULL);
+            put_at(knpc.sel, p);
             strcpy(note, "Brought ped to you");
             return 1;
         }
@@ -582,10 +581,7 @@ static int kd_event(nat_ref ped, const menu_event *e, char *note, size_t n) {
                 for (int i = 0; i < bg.n; i++) {
                     if (!exists(bg.ped[i])) continue;
                     float ang = (float)i * 0.9f;
-                    nat_call(N_SET_ENTITY_COORDS_NO_OFFSET,
-                             (uint64_t[8]){bg.ped[i].a, bg.ped[i].b, f2u(me.x + cosf(ang) * 2.f),
-                                           f2u(me.y + sinf(ang) * 2.f), f2u(me.z), 0, 0, 0},
-                             8, NULL);
+                    put_at(bg.ped[i], (vec3){me.x + cosf(ang) * 2.f, me.y + sinf(ang) * 2.f, me.z});
                     moved++;
                 }
                 _snprintf_s(note, n, _TRUNCATE, "Brought %d guard%s to you", moved, moved == 1 ? "" : "s");

@@ -156,10 +156,9 @@ static void kw_tp_exact(nat_ref ped, vec3 pos, float heading, int set_hdg, int r
     if (record_undo) kw_tp_push_undo(ped);
     nat_ref ent = my_vehicle(ped);
     if (!exists(ent)) ent = ped;
-    nat_call(N_SET_ENTITY_COORDS_NO_OFFSET, (uint64_t[8]){ent.a, ent.b, f2u(pos.x), f2u(pos.y), f2u(pos.z), 0, 0, 0}, 8,
-             NULL);
+    put_at(ent, pos);
     if (set_hdg && nat_ok(N_SET_ENTITY_HEADING))
-        nat_call(N_SET_ENTITY_HEADING, (uint64_t[3]){ent.a, ent.b, f2u(heading)}, 3, NULL);
+        nat_call(N_SET_ENTITY_HEADING, (uint64_t[3]){ent.a, ent.b, f2u(heading * 0.0174533f)}, 3, NULL);
 }
 
 static void kw_bm_path(wchar_t *out, size_t n) { _snwprintf_s(out, n, _TRUNCATE, L"%sflorida_bookmarks.txt", log_dir()); }

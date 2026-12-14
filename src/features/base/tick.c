@@ -344,6 +344,10 @@ static void on_event(nat_ref ped, const menu_event *e) {
         strcpy(note, "Wanted level cleared");
     } else if (e->page == PG_WANTED && e->row == r.never_wanted) {
         if (e->value) clear_wanted(ped);
+        if (nat_ok(N_SET_DISABLE_PLAYER_WANTED_LEVEL))
+            ped_bool(N_SET_DISABLE_PLAYER_WANTED_LEVEL, ped, e->value);
+        if (e->value) set_max_wanted(0);
+        else set_max_wanted(game_max_wanted >= 0 ? game_max_wanted : 5);
     } else if (e->page == PG_WANTED && e->row == r.freeze_wanted) {
         frozen_wanted = e->value ? wanted_level(ped) : -1;
     } else if (e->page == PG_WANTED && e->row == r.police_ignore) {
@@ -374,7 +378,8 @@ static void on_event(nat_ref ped, const menu_event *e) {
                 _snprintf_s(note, sizeof note, _TRUNCATE, "Time set to %02d:00", presets[i].hour);
             }
     } else if (e->page == PG_HEALTH && e->row == r.no_ragdoll) {
-        ped_bool(N_SET_PED_CAN_RAGDOLL, ped, !e->value);
+        if (e->value) hold_up_ragdoll(ped);
+        else let_go_ragdoll(ped);
     } else if (e->page == PG_HEALTH && e->row == r.breath) {
         ped_float(N_SET_PED_MAX_TIME_UNDERWATER, ped, e->value ? 100000.0f : 10.0f);
     } else if (e->page == PG_HEALTH && e->row == r.suicide) {
@@ -942,7 +947,6 @@ static void tick(void) {
         if (menu_get(PG_SELF, r.god)) set_invincible(ped, 1);
         if (menu_get(PG_WANTED, r.police_ignore)) police_ignore(ped, 1);
         if (menu_get(PG_TIME, r.freeze)) pause_clock(1);
-        if (menu_get(PG_HEALTH, r.no_ragdoll)) ped_bool(N_SET_PED_CAN_RAGDOLL, ped, 0);
         if (menu_get(PG_HEALTH, r.breath)) ped_float(N_SET_PED_MAX_TIME_UNDERWATER, ped, 100000.0f);
         if (menu_get(PG_HEALTH, r.lock_sweat)) ped_float(N_SET_PED_SWEAT, ped, (float)menu_get(PG_HEALTH, r.sweat));
         if (menu_get(PG_STEALTH, r.ignore_me)) ped_bool(N_SET_EVERYONE_IGNORE_PLAYER, ped, 1);
@@ -1043,20 +1047,19 @@ static void tick(void) {
     }
     if (menu_get(PG_POSSESS, r.forcefield) && ticks % 15 == 0) forcefield_tick(ped, menu_get(PG_POSSESS, r.forcefield));
     if (menu_get(PG_MOVE, r.super_jump)) jump_tick(ped);
+    no_ragdoll_tick(ped);
+    rel_grade_tick();
     if (menu_get(PG_HEALTH, r.inf_health)) {
         int h = health(ped), m = max_health(ped);
         if (h > 0 && h < m) set_health(ped, m);
     }
-    if (menu_get(PG_HEALTH, r.focus) && ticks % 10 == 0) {
-        uint64_t a[6] = {ped.a, ped.b, FOCUS_TYPE, 0, 0, 0};
-        float amt = 1000.0f;
-        memcpy(&a[3], &amt, 4);
-        nat_call(N_VI_CHARGE_SPECIAL_ABILITY, a, 6, NULL);
+    if (menu_get(PG_HEALTH, r.focus) && ticks % 8 == 0 && focus_is_enabled(ped)) {
+        focus_charge_once(ped);
     }
     /* Re-applied every tick; the game resets these each frame. */
     if (menu_get(PG_MOVE, r.super_run)) {
         int v = menu_get(PG_MOVE, r.run_speed);
-        ped_float(N_SET_PED_MOVE_RATE_OVERRIDE, ped, run_rates[v >= 0 && v < 4 ? v : 0]);
+        super_run_tick(ped, run_rates[v >= 0 && v < 4 ? v : 0]);
     }
     if (menu_get(PG_HEALTH, r.stamina)) {
         float max = ped_get_float(N_GET_PED_MAX_STAMINA, ped);
@@ -1089,9 +1092,13 @@ static void tick(void) {
     } else {
         stars_set = -1;
     }
-    if (level > 0 && menu_get(PG_WANTED, r.never_wanted)) {
-        clear_wanted(ped);
-        level = 0;
+    if (menu_get(PG_WANTED, r.never_wanted)) {
+        if (nat_ok(N_SET_DISABLE_PLAYER_WANTED_LEVEL))
+            ped_bool(N_SET_DISABLE_PLAYER_WANTED_LEVEL, ped, 1);
+        if (level > 0) {
+            clear_wanted(ped);
+            level = 0;
+        }
     } else if (menu_get(PG_WANTED, r.freeze_wanted) && frozen_wanted >= 0 && level != frozen_wanted && ticks % 15 == 0) {
         if (frozen_wanted == 0) clear_wanted(ped);
         else if (level < frozen_wanted) raise_wanted(ped, frozen_wanted);

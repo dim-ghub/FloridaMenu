@@ -247,8 +247,7 @@ static void kv_grip_and_brake_tick(nat_ref ped) {
                             float dv = (mults[bi] - 1.f) * 8.f * dt;
                             keep = ground > dv ? (ground - dv) / ground : 0.f;
                         }
-                        nat_call(N_SET_ENTITY_VELOCITY,
-                                 (uint64_t[5]){v.a, v.b, f2u(vel.x * keep), f2u(vel.y * keep), f2u(vel.z)}, 5, NULL);
+                        set_velocity(v, (vec3){vel.x * keep, vel.y * keep, vel.z});
                     }
                 }
             }
@@ -463,7 +462,7 @@ static void ad_tick(nat_ref ped, ULONGLONG now) {
     vec3 pos = coords_of(ad.car);
     float dist = ad_flat_dist(pos, ad.dest);
     if (dist < 15.f) {
-        nat_call(N_SET_VEHICLE_FORWARD_SPEED, (uint64_t[3]){ad.car.a, ad.car.b, f2u(0.f)}, 3, NULL);
+        nat_call(N_SET_VEHICLE_FORWARD_SPEED, (uint64_t[4]){ad.car.a, ad.car.b, f2u(0.f), 0}, 4, NULL);
         ad_stop(ped, "Auto Drive: arrived");
         return;
     }
@@ -501,7 +500,7 @@ static void ad_tick(nat_ref ped, ULONGLONG now) {
         else if (now - ad.still_since > 10000) {
             ad.phase = 2;
             ad.phase_until = now + 1500;
-            nat_call(N_SET_VEHICLE_FORWARD_SPEED, (uint64_t[3]){ad.car.a, ad.car.b, f2u(-4.0f)}, 3, NULL);
+            nat_call(N_SET_VEHICLE_FORWARD_SPEED, (uint64_t[4]){ad.car.a, ad.car.b, f2u(-4.0f), 0}, 4, NULL);
         }
     } else {
         ad.still_since = 0;
@@ -753,8 +752,8 @@ static int kv_event(nat_ref ped, const menu_event *e, char *note, size_t n) {
             nat_ref v = my_vehicle(ped);
             if (!exists(v)) strcpy(note, "Get in a vehicle first");
             else {
-                nat_call(N_SET_VEHICLE_FORWARD_SPEED, (uint64_t[3]){v.a, v.b, f2u(0.f)}, 3, NULL);
-                nat_call(N_SET_ENTITY_VELOCITY, (uint64_t[5]){v.a, v.b, f2u(0.f), f2u(0.f), f2u(0.f)}, 5, NULL);
+                nat_call(N_SET_VEHICLE_FORWARD_SPEED, (uint64_t[4]){v.a, v.b, f2u(0.f), 0}, 4, NULL);
+                set_velocity(v, (vec3){0.f, 0.f, 0.f});
                 strcpy(note, "Vehicle stopped");
             }
             return 1;

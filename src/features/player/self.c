@@ -344,13 +344,288 @@ static void reset_char_profile(int ch) {
     nat_call(N_VI_SET_PROFILE_DELTA, a, 2, NULL);
 }
 
+/* 1.0.2.1 relationship object at *(uintptr_t*)(g_image_base + 0x0A94B7A8):
+ * +0x188 float hi (story upper bound), +0x18C float lo (story lower bound), +0x191 uint8 blocked.
+ * Setting value outside story bounds requires temporarily widening [lo..hi] & clearing blocked,
+ * calling VI_SET_REL_VALUE(pts, 0), restoring bounds, then 250ms later calling VI_SET_REL_GRADE(grade). */
+#define REL_OBJ_RVA 0x0a94b7a8u
+static struct {
+    int pending;
+    int grade;
+    ULONGLONG at;
+} rel_st;
+
+static uintptr_t rel_obj(void) {
+    uintptr_t p = 0;
+    if (!g_image_base || !mem_read(g_image_base + REL_OBJ_RVA, &p, 8) || p < 0x10000) return 0;
+    float hi = 0.f, lo = 0.f;
+    if (!mem_read(p + 0x188, &hi, 4) || !mem_read(p + 0x18c, &lo, 4)) return 0;
+    if (!(lo >= 0.f && hi >= lo && hi <= 100.f)) return 0;
+    return p;
+}
+
+static int rel_write_mem(uintptr_t at, const void *src, size_t n) {
+    SIZE_T wr = 0;
+    return at && WriteProcessMemory(GetCurrentProcess(), (void *)at, src, n, &wr) && wr == n;
+}
+
 static void set_relationship(int pts) {
+    if (pts < 0) pts = 0;
+    if (pts > 100) pts = 100;
+    if (nat_ok(N_VI_SET_REL_VALUE)) {
+        uintptr_t obj = rel_obj();
+        float old_hi = 100.f, old_lo = 0.f;
+        int widened = 0;
+        if (obj) {
+            mem_read(obj + 0x188, &old_hi, 4);
+            mem_read(obj + 0x18c, &old_lo, 4);
+            float f0 = 0.f, f100 = 100.f;
+            uint8_t z = 0;
+            widened = rel_write_mem(obj + 0x18c, &f0, 4) && rel_write_mem(obj + 0x188, &f100, 4);
+            rel_write_mem(obj + 0x191, &z, 1);
+        }
+        uint64_t a[2] = {0, 0};
+        float fp = (float)pts;
+        memcpy(&a[0], &fp, 4);
+        nat_call(N_VI_SET_REL_VALUE, a, 2, NULL);
+        if (widened) {
+            rel_write_mem(obj + 0x18c, &old_lo, 4);
+            rel_write_mem(obj + 0x188, &old_hi, 4);
+        }
+        rel_st.grade = pts < 21 ? 0 : pts < 61 ? 1 : pts < 86 ? 2 : 3;
+        rel_st.at = GetTickCount64() + 250;
+        rel_st.pending = 1;
+        return;
+    }
     uint64_t cap[1] = {100}, low[1] = {0};
     nat_call(N_VI_SET_REL_CAP, cap, 1, NULL);
     nat_call(N_VI_SET_REL_LOW, low, 1, NULL);
     uint64_t v[1] = {(uint64_t)(uint32_t)pts};
     nat_call(N_VI_SET_REL_LOW, v, 1, NULL);
     nat_call(N_VI_SET_REL_CAP, v, 1, NULL);
+}
+
+static void rel_grade_tick(void) {
+    if (!rel_st.pending || GetTickCount64() < rel_st.at) return;
+    rel_st.pending = 0;
+    uintptr_t obj = rel_obj();
+    if (obj) {
+        uint8_t z = 0;
+        rel_write_mem(obj + 0x191, &z, 1);
+    }
+    if (nat_ok(N_VI_SET_REL_GRADE))
+        nat_call(N_VI_SET_REL_GRADE, (uint64_t[1]){(uint64_t)(uint32_t)rel_st.grade}, 1, NULL);
+}
+
+/* ---- Focus helpers (slot 0; charge is capped per call, so Refill loops until full) ---- */
+static int focus_is_enabled(nat_ref ped) {
+    if (!nat_ok(N_IS_SPECIAL_ABILITY_ENABLED) || !nat_ok(N_VI_CHARGE_SPECIAL_ABILITY)) return 0;
+    return (int)(nat_call(N_IS_SPECIAL_ABILITY_ENABLED, (uint64_t[3]){ped.a, ped.b, FOCUS_TYPE}, 3, NULL) & 1);
+}
+
+static float focus_amount(nat_ref ped) {
+    uint64_t raw = nat_call(N_VI_GET_PLAYER_SPECIAL_ABILITY_AMOUNT, (uint64_t[3]){ped.a, ped.b, FOCUS_TYPE}, 3, NULL);
+    float f = 0.f;
+    memcpy(&f, &raw, 4);
+    return f;
+}
+
+static void focus_charge_once(nat_ref ped) {
+    uint64_t a[6] = {ped.a, ped.b, FOCUS_TYPE, 0, 1, 0};
+    float amt = 100.0f;
+    memcpy(&a[3], &amt, 4);
+    nat_call(N_VI_CHARGE_SPECIAL_ABILITY, a, 6, NULL);
+}
+
+static int refill_focus_ped(nat_ref ped) {
+    if (!focus_is_enabled(ped)) return 0;
+    float was = focus_amount(ped);
+    for (int i = 0; i < 12; i++) {
+        focus_charge_once(ped);
+        float now = focus_amount(ped);
+        if (now <= was + 0.01f) break;
+        was = now;
+    }
+    return 1;
+}
+
+/* ---- No Ragdoll (all blocking flags every frame + high-fall stuck recovery) ---- */
+#define RAGDOLL_BLOCK_FLAGS (0x3ffff & ~(1 << 12))
+static struct {
+    nat_ref held;
+    ULONGLONG high_land_at, air_stuck_since, fall_clear_until;
+    float air_peak_z, air_anchor_z, prev_air_z, last_z;
+    int was_in_air, have_last_z;
+} nr_st;
+
+static void nr_reset_fall(void) {
+    nr_st.high_land_at = 0;
+    nr_st.air_stuck_since = 0;
+    nr_st.was_in_air = 0;
+    nr_st.have_last_z = 0;
+}
+
+static void hold_up_ragdoll(nat_ref ped) {
+    ped_bool(N_SET_PED_CAN_RAGDOLL, ped, 0);
+    if (nat_ok(N_SET_PED_CAN_RAGDOLL_FROM_PLAYER_IMPACT))
+        ped_bool(N_SET_PED_CAN_RAGDOLL_FROM_PLAYER_IMPACT, ped, 0);
+    if (nat_ok(N_SET_RAGDOLL_BLOCKING_FLAGS))
+        nat_call(N_SET_RAGDOLL_BLOCKING_FLAGS, (uint64_t[3]){ped.a, ped.b, (uint64_t)RAGDOLL_BLOCK_FLAGS}, 3, NULL);
+}
+
+static void let_go_ragdoll(nat_ref ped) {
+    ped_bool(N_SET_PED_CAN_RAGDOLL, ped, 1);
+    if (nat_ok(N_SET_PED_CAN_RAGDOLL_FROM_PLAYER_IMPACT))
+        ped_bool(N_SET_PED_CAN_RAGDOLL_FROM_PLAYER_IMPACT, ped, 1);
+    if (nat_ok(N_CLEAR_RAGDOLL_BLOCKING_FLAGS))
+        nat_call(N_CLEAR_RAGDOLL_BLOCKING_FLAGS, (uint64_t[3]){ped.a, ped.b, (uint64_t)RAGDOLL_BLOCK_FLAGS}, 3, NULL);
+}
+
+static int ped_flag(enum nat_id id, nat_ref p) {
+    return nat_ok(id) && (nat_call(id, (uint64_t[2]){p.a, p.b}, 2, NULL) & 1);
+}
+
+static void no_ragdoll_tick(nat_ref ped) {
+    if (!menu_get(PG_HEALTH, r.no_ragdoll)) {
+        if (nr_st.held.a) {
+            if (exists(nr_st.held)) let_go_ragdoll(nr_st.held);
+            nr_st.held = (nat_ref){0, 0};
+            nr_reset_fall();
+        }
+        return;
+    }
+    if (!same(nr_st.held, ped)) {
+        if (nr_st.held.a && exists(nr_st.held)) let_go_ragdoll(nr_st.held);
+        nr_st.held = ped;
+        nr_reset_fall();
+    }
+    hold_up_ragdoll(ped);
+    if (flying || !ped_flag(N_IS_PED_ON_FOOT, ped) || ped_flag(N_IS_ENTITY_DEAD, ped) ||
+        ped_flag(N_IS_ENTITY_IN_WATER, ped) || ped_flag(N_IS_PED_SWIMMING, ped) || ped_flag(N_IS_PED_DIVING, ped) ||
+        ped_flag(N_IS_PED_CLIMBING, ped) || ped_flag(N_IS_PED_VAULTING, ped) ||
+        ped_flag(N_IS_PED_IN_PARACHUTE_FREE_FALL, ped)) {
+        nr_reset_fall();
+        return;
+    }
+    ULONGLONG now = GetTickCount64();
+    int in_air = ped_flag(N_IS_ENTITY_IN_AIR, ped);
+    float z = coords_of(ped).z;
+    if (nr_st.have_last_z && fabsf(z - nr_st.last_z) > 15.0f) nr_reset_fall();
+    nr_st.last_z = z;
+    nr_st.have_last_z = 1;
+    int recover = 0;
+    if (in_air) {
+        if (!nr_st.was_in_air) {
+            if (!nr_st.high_land_at || z > nr_st.air_peak_z) nr_st.air_peak_z = z;
+            nr_st.was_in_air = 1;
+            nr_st.high_land_at = 0;
+            nr_st.air_stuck_since = 0;
+            nr_st.prev_air_z = z;
+            nr_st.air_anchor_z = z;
+        } else {
+            if (z > nr_st.air_peak_z) nr_st.air_peak_z = z;
+            float step_dz = fabsf(z - nr_st.prev_air_z);
+            nr_st.prev_air_z = z;
+            if (nr_st.air_peak_z - z >= 3.5f) {
+                if (!nr_st.air_stuck_since) {
+                    if (step_dz < 0.03f) {
+                        nr_st.air_stuck_since = now;
+                        nr_st.air_anchor_z = z;
+                    }
+                } else if (fabsf(z - nr_st.air_anchor_z) > 0.25f) {
+                    nr_st.air_stuck_since = 0;
+                } else if (now >= nr_st.fall_clear_until && now - nr_st.air_stuck_since >= 250) {
+                    recover = 1;
+                }
+            }
+        }
+    } else if (nr_st.was_in_air) {
+        nr_st.was_in_air = 0;
+        nr_st.air_stuck_since = 0;
+        if (nr_st.air_peak_z - z >= 3.5f) nr_st.high_land_at = now;
+    }
+    if (!recover && nr_st.high_land_at && !in_air && now >= nr_st.fall_clear_until && now - nr_st.high_land_at >= 100)
+        recover = 1;
+    if (recover) {
+        nat_call(N_CLEAR_PED_TASKS_IMMEDIATELY, (uint64_t[4]){ped.a, ped.b, 0, 0}, 4, NULL);
+        set_velocity(ped, (vec3){0.f, 0.f, 0.f});
+        nr_reset_fall();
+        nr_st.fall_clear_until = now + 350;
+    }
+}
+
+/* ---- Super Run (ground-only relative force controller; SET_PED_MOVE_RATE_OVERRIDE caps at 1.15) ---- */
+static struct {
+    nat_ref ped;
+    ULONGLONG last_ms;
+    float integ, ramp, ground_spd, since_push;
+} sr_st;
+
+static void super_run_tick(nat_ref ped, float mult) {
+    ULONGLONG now = GetTickCount64();
+    float dt = sr_st.last_ms ? (float)(now - sr_st.last_ms) / 1000.0f : 0.016f;
+    sr_st.last_ms = now;
+    if (dt < 0.f) dt = 0.f;
+    if (dt > 0.1f) dt = 0.1f;
+    if (!same(sr_st.ped, ped)) {
+        memset(&sr_st, 0, sizeof sr_st);
+        sr_st.ped = ped;
+        sr_st.last_ms = now;
+        sr_st.since_push = 99.f;
+    }
+    sr_st.since_push += dt;
+    ped_float(N_SET_PED_MOVE_RATE_OVERRIDE, ped, mult > 1.15f ? 1.15f : mult);
+    if (!nat_ok(N_GET_ENTITY_SPEED_VECTOR) || !nat_ok(N_GET_ENTITY_FORWARD_VECTOR)) return;
+    uint64_t r2[4] = {0};
+    nat_call(N_GET_ENTITY_SPEED_VECTOR, (uint64_t[3]){ped.a, ped.b, 0}, 3, r2);
+    vec3 v;
+    memcpy(&v, r2, 12);
+    float hs = sqrtf(v.x * v.x + v.y * v.y);
+    int air = ped_flag(N_IS_ENTITY_IN_AIR, ped) || ped_flag(N_IS_PED_FALLING, ped) || ped_flag(N_IS_PED_JUMPING, ped);
+    if (air || flying || !ped_flag(N_IS_PED_ON_FOOT, ped) || ped_flag(N_IS_PED_RAGDOLL, ped) ||
+        ped_flag(N_IS_PED_SWIMMING, ped) || ped_flag(N_IS_PED_CLIMBING, ped) || ped_flag(N_IS_PED_VAULTING, ped) ||
+        ped_flag(N_IS_PED_DIVING, ped) || ped_flag(N_IS_PED_GETTING_UP, ped)) {
+        sr_st.integ = 0.f;
+        sr_st.ramp = 0.f;
+        if (air && sr_st.since_push < 0.6f && hs > sr_st.ground_spd + 0.5f && hs > 0.1f) {
+            float k = sr_st.ground_spd / hs;
+            set_velocity(ped, (vec3){v.x * k, v.y * k, v.z});
+        }
+        return;
+    }
+    sr_st.ground_spd = hs;
+    float base = ped_flag(N_IS_PED_SPRINTING, ped) ? 7.0f
+                 : ped_flag(N_IS_PED_RUNNING, ped) ? 4.5f
+                 : ped_flag(N_IS_PED_WALKING, ped) ? 1.6f
+                                                   : 0.f;
+    if (mult <= 1.001f || base <= 0.f || hs < 0.5f * base) {
+        sr_st.integ = 0.f;
+        sr_st.ramp = 0.f;
+        return;
+    }
+    float target = base * mult;
+    sr_st.ground_spd = hs < target ? hs : target;
+    float ff = (target - base) / 0.8f;
+    sr_st.integ += 2.5f * (target - hs) * dt / 0.8f;
+    if (sr_st.integ < -ff) sr_st.integ = -ff;
+    if (sr_st.integ > 70.f) sr_st.integ = 70.f;
+    sr_st.ramp += dt / 0.3f;
+    if (sr_st.ramp > 1.f) sr_st.ramp = 1.f;
+    float force = (ff + sr_st.integ) * sr_st.ramp;
+    if (force <= 0.f) return;
+    if (force > 70.f) force = 70.f;
+    uint64_t rf[4] = {0};
+    nat_call(N_GET_ENTITY_FORWARD_VECTOR, (uint64_t[2]){ped.a, ped.b}, 2, rf);
+    vec3 fw;
+    memcpy(&fw, rf, 12);
+    float lx = (v.x * fw.y - v.y * fw.x) / hs;
+    float ly = (v.x * fw.x + v.y * fw.y) / hs;
+    float fv[4] = {lx * force, ly * force, 0.f, 0.f}, off[4] = {0.f, 0.f, 0.f, 0.f};
+    uint64_t a[13] = {ped.a, ped.b, 1, 0, 0, 0, 0, 0, 1, 1, 1, 0, 1};
+    memcpy(&a[3], fv, 16);
+    memcpy(&a[5], off, 16);
+    nat_call(N_APPLY_FORCE_TO_ENTITY, a, 13, NULL);
+    sr_st.since_push = 0.f;
 }
 
 static nat_ref orig_ped;

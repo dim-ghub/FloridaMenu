@@ -652,9 +652,8 @@ static void kp_phone_and_fight_tick(nat_ref ped, ULONGLONG now) {
             vec3 pos = coords_of(ped);
             float hd = entity_heading(ped);
             hide_body(mc.home, 0);
-            nat_call(N_SET_ENTITY_COORDS_NO_OFFSET,
-                     (uint64_t[8]){mc.home.a, mc.home.b, f2u(pos.x), f2u(pos.y), f2u(pos.z), 0, 0, 0}, 8, NULL);
-            nat_call(N_SET_ENTITY_HEADING, (uint64_t[3]){mc.home.a, mc.home.b, f2u(hd)}, 3, NULL);
+            put_at(mc.home, pos);
+            nat_call(N_SET_ENTITY_HEADING, (uint64_t[3]){mc.home.a, mc.home.b, f2u(hd * 0.0174533f)}, 3, NULL);
             nat_call(N_VI_CHANGE_PLAYER_PED, (uint64_t[6]){0, mc.home.a, mc.home.b, 0, 0, 0}, 6, NULL);
             if (mc.body.a && exists(mc.body)) delete_ped(mc.body);
             mc.home = (nat_ref){0, 0};
@@ -673,24 +672,39 @@ static struct {
     ULONGLONG next_lock;
 } kp_locks;
 
+static int64_t kp_cash_read(nat_ref ped) {
+    int64_t c = inv_money_count(ped, 0);
+    if (c >= 0) return c;
+    return (int64_t)get_ped_money(ped);
+}
+
+static void kp_cash_set(nat_ref ped, int64_t want) {
+    if (want < 0) want = 0;
+    int64_t cur = inv_money_count(ped, 0);
+    if (cur >= 0) {
+        if (want > cur) inv_money_add(ped, 0, (int)(want - cur));
+        else if (want < cur) inv_money_take(ped, 0, (int)(cur - want));
+        return;
+    }
+    set_ped_money(ped, (int)want);
+}
+
 static void kp_locks_tick(nat_ref ped, ULONGLONG now) {
     if (now < kp_locks.next_lock) return;
-    kp_locks.next_lock = now + 750;
+    kp_locks.next_lock = now + 1500;
 
-    int cash = (int)nat_call(N_GET_PED_MONEY, (uint64_t[2]){ped.a, ped.b}, 2, NULL);
+    int64_t cash = kp_cash_read(ped);
     if (kr_p.cash_info >= 0) {
         char buf[32];
-        _snprintf_s(buf, sizeof buf, _TRUNCATE, "$%d", cash);
+        _snprintf_s(buf, sizeof buf, _TRUNCATE, "$%lld", (long long)cash);
         menu_set_info(PG_STATS, kr_p.cash_info, buf);
     }
     if (kr_p.lock_cash >= 0 && menu_get(PG_STATS, kr_p.lock_cash)) {
-        if (cash != kp_locks.cash_locked_val)
-            nat_call(N_SET_PED_MONEY, (uint64_t[3]){ped.a, ped.b, (uint64_t)kp_locks.cash_locked_val}, 3, NULL);
+        if (cash != (int64_t)kp_locks.cash_locked_val)
+            kp_cash_set(ped, (int64_t)kp_locks.cash_locked_val);
     }
     if (kr_p.lock_rel >= 0 && menu_get(PG_STATS, kr_p.lock_rel) && r.st_rel >= 0) {
-        int want = kp_locks.rel_locked_val;
-        nat_call(N_VI_SET_REL_CAP, (uint64_t[1]){(uint64_t)want}, 1, NULL);
-        nat_call(N_VI_SET_REL_LOW, (uint64_t[1]){(uint64_t)want}, 1, NULL);
+        set_relationship(kp_locks.rel_locked_val);
     }
     if (kr_p.lock_prof >= 0 && menu_get(PG_STATS, kr_p.lock_prof)) {
         set_char_profile(0, kp_locks.prof_lucia_val);
@@ -721,8 +735,7 @@ static void kp_move_tick(nat_ref ped) {
             memcpy(&fwd, ret, 12);
             float h = r.jump_height >= 0 ? (float)menu_get(PG_MOVE, r.jump_height) : 10.f;
             float spd = sqrtf(2.f * 9.81f * (h > 2.f ? h : 6.f)) * 0.65f;
-            nat_call(N_SET_ENTITY_VELOCITY,
-                     (uint64_t[5]){ped.a, ped.b, f2u(fwd.x * spd), f2u(fwd.y * spd), f2u(spd * 0.7f)}, 5, NULL);
+            set_velocity(ped, (vec3){fwd.x * spd, fwd.y * spd, spd * 0.7f});
         }
         kp_move.was_jumping = j;
     } else {
@@ -779,8 +792,7 @@ static void kp_bring_other_protagonist(nat_ref ped, char *note, size_t n) {
     float hd = entity_heading(ped) * 0.0174533f;
     p.x -= sinf(hd) * 2.0f;
     p.y += cosf(hd) * 2.0f;
-    nat_call(N_SET_ENTITY_COORDS_NO_OFFSET,
-             (uint64_t[8]){other.a, other.b, f2u(p.x), f2u(p.y), f2u(p.z), 0, 0, 0}, 8, NULL);
+    put_at(other, p);
     _snprintf_s(note, n, _TRUNCATE, "Brought other protagonist to you");
 }
 
@@ -834,9 +846,7 @@ static int kp_event(nat_ref ped, const menu_event *e, char *note, size_t n) {
         return 1;
     }
     if (e->page == PG_HEALTH && e->row == kr_p.refill_focus) {
-        nat_call(N_VI_FILL_PLAYER_SPECIAL_ABILITY_PART, (uint64_t[2]){0, 0}, 2, NULL);
-        nat_call(N_VI_CHARGE_SPECIAL_ABILITY, (uint64_t[3]){0, 1, 0}, 3, NULL);
-        strcpy(note, "Focus refilled");
+        strcpy(note, refill_focus_ped(ped) ? "Focus refilled" : "Focus not enabled for this character");
         return 1;
     }
     if (e->page == PG_STATS) {
@@ -845,14 +855,14 @@ static int kp_event(nat_ref ped, const menu_event *e, char *note, size_t n) {
             return 1;
         }
         if (e->row == kr_p.lock_cash && e->value) {
-            kp_locks.cash_locked_val = (int)nat_call(N_GET_PED_MONEY, (uint64_t[2]){ped.a, ped.b}, 2, NULL);
+            kp_locks.cash_locked_val = (int)kp_cash_read(ped);
             _snprintf_s(note, n, _TRUNCATE, "Cash locked at $%d", kp_locks.cash_locked_val);
             return 1;
         }
         if (e->row == kr_p.set_cash && e->text[0]) {
             int val = atoi(e->text);
             if (val < 0) val = 0;
-            nat_call(N_SET_PED_MONEY, (uint64_t[3]){ped.a, ped.b, (uint64_t)val}, 3, NULL);
+            kp_cash_set(ped, (int64_t)val);
             kp_locks.cash_locked_val = val;
             _snprintf_s(note, n, _TRUNCATE, "Cash set to $%d", val);
             return 1;
