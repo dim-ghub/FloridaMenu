@@ -7,7 +7,8 @@ for t in clang-cl llvm-rc lld-link; do command -v $t >/dev/null || { echo "$t no
 src=$ROOT/src
 inc=(-imsvc "$XWIN_DIR/crt/include" -imsvc "$XWIN_DIR/sdk/include/ucrt" -imsvc "$XWIN_DIR/sdk/include/um" -imsvc "$XWIN_DIR/sdk/include/shared")
 lib=(/libpath:"$XWIN_DIR/crt/lib/x86_64" /libpath:"$XWIN_DIR/sdk/lib/um/x86_64" /libpath:"$XWIN_DIR/sdk/lib/ucrt/x86_64")
-{ printf '%s\n' --target=x86_64-pc-windows-msvc -fms-extensions -fms-compatibility -DWIN32_LEAN_AND_MEAN
+VER=${FLORIDA_VERSION:-$(git -C "$ROOT" describe --tags --abbrev=0 2>/dev/null || echo "dev")}
+{ printf '%s\n' --target=x86_64-pc-windows-msvc -fms-extensions -fms-compatibility -DWIN32_LEAN_AND_MEAN "-DFLORIDA_VERSION=\"$VER\""
   for d in crt/include sdk/include/ucrt sdk/include/um sdk/include/shared; do echo "-imsvc$XWIN_DIR/$d"; done
   echo "-I$src"; } >"$ROOT/compile_flags.txt"
 # Exclude src/features/*/* (included by features.c); sort by basename for determinism.
@@ -17,7 +18,8 @@ cd "$BUILD"
 llvm-rc /nologo /fo florida.res "$src/florida.rc"
 clang-cl --target=x86_64-pc-windows-msvc "${inc[@]}" -fuse-ld=lld-link \
   /I"$src" /O2 /W4 /WX /MT /LD /D_CRT_SECURE_NO_WARNINGS /DWIN32_LEAN_AND_MEAN \
+  -DFLORIDA_VERSION="\"$VER\"" \
   -Wno-unused-command-line-argument -Wno-unused-function -Wno-missing-field-initializers \
   "${units[@]}" florida.res /Fe:florida.dll \
   /link "${lib[@]}" kernel32.lib user32.lib shell32.lib
-echo "built $BUILD/florida.dll"
+echo "built $BUILD/florida.dll ($VER)"

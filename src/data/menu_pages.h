@@ -87,7 +87,10 @@ static row rows_04[] = {
     {"Other", ROW_SECTION, 0x00, NULL, NULL, 0, 0, 0, 0},
     {"Action (plays a sound)", ROW_ACTION, 0x00, NULL, NULL, 0, 0, 0, 0},
     {"Sub Menu", ROW_SUB, 0x05, NULL, NULL, 0, 0, 0, 0},
-    {"Info", ROW_INFO, 0x00, NULL, "v0.5b", 0, 0, 0, 0},
+#ifndef FLORIDA_VERSION
+#define FLORIDA_VERSION "dev"
+#endif
+    {"Info", ROW_INFO, 0x00, NULL, FLORIDA_VERSION, 0, 0, 0, 0},
     {"Reset preview values", ROW_ACTION, 0x00, NULL, NULL, 0, 0, 0, 0},
 };
 static row rows_05[] = {

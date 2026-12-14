@@ -10,7 +10,9 @@
 #include "features/features.h"
 #include "core/larp.h"
 
-#define FLORIDA_VERSION "v0.5b-xbox-dev"
+#ifndef FLORIDA_VERSION
+#define FLORIDA_VERSION "dev"
+#endif
 #define VICTORY_MOD_API 1
 
 static HMODULE g_self;

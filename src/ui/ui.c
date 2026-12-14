@@ -421,7 +421,10 @@ static void draw_chrome(void) {
     text(&link_tf, X, W, HEADER_H * 0.64 + Y, HEADER_H * 0.26, "center", FONT_LINK, (int)(36 * HEADER_H / 150 + 0.5),
          0xffffff, "https://github.com/dim-ghub/Florida");
     set_bool(&link_tf, "visible", lay.link);
-    text(&left_tf, X + PAD, W - 2 * PAD, Y + HEADER_H, SUB_H, "left", FONT_TEXT, SIZE(34), 0xffffff, "v0.5b");
+#ifndef FLORIDA_VERSION
+#define FLORIDA_VERSION "dev"
+#endif
+    text(&left_tf, X + PAD, W - 2 * PAD, Y + HEADER_H, SUB_H, "left", FONT_TEXT, SIZE(34), 0xffffff, FLORIDA_VERSION);
     set_bool(&left_tf, "visible", lay.version);
 }
 
