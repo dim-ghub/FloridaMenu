@@ -669,7 +669,7 @@ static void kp_phone_and_fight_tick(nat_ref ped, ULONGLONG now) {
 /* ---- Cash / Bank Locks & Readouts, Relationship & Profile Locks ---- */
 static struct {
     int cash_locked_val, bank_locked_val;
-    int rel_locked_val, prof_locked_val;
+    int rel_locked_val, prof_lucia_val, prof_jason_val;
     ULONGLONG next_lock;
 } kp_locks;
 
@@ -693,7 +693,8 @@ static void kp_locks_tick(nat_ref ped, ULONGLONG now) {
         nat_call(N_VI_SET_REL_LOW, (uint64_t[1]){(uint64_t)want}, 1, NULL);
     }
     if (kr_p.lock_prof >= 0 && menu_get(PG_STATS, kr_p.lock_prof)) {
-        nat_call(N_VI_SET_PROFILE_LEVEL, (uint64_t[1]){(uint64_t)kp_locks.prof_locked_val}, 1, NULL);
+        set_char_profile(0, kp_locks.prof_lucia_val);
+        set_char_profile(1, kp_locks.prof_jason_val);
     }
 }
 
@@ -862,7 +863,8 @@ static int kp_event(nat_ref ped, const menu_event *e, char *note, size_t n) {
             return 1;
         }
         if (e->row == kr_p.lock_prof && e->value) {
-            kp_locks.prof_locked_val = r.st_lucia0 >= 0 ? menu_get(PG_STATS, r.st_lucia0) : 0;
+            kp_locks.prof_lucia_val = r.st_lucia0 >= 0 ? menu_get(PG_STATS, r.st_lucia0) : 3;
+            kp_locks.prof_jason_val = r.st_jason0 >= 0 ? menu_get(PG_STATS, r.st_jason0) : 3;
             strcpy(note, "Criminal profile locked");
             return 1;
         }

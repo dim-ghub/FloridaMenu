@@ -318,8 +318,21 @@ static int get_char_stat(int ch, int idx) {
 
 static void set_char_profile(int ch, int level) {
     if (ch < 0 || ch > 1) return;
-    uint64_t a[2] = {st_char_hash[ch], (uint64_t)(uint32_t)level};
-    nat_call(N_VI_SET_PROFILE_LEVEL, a, 2, NULL);
+    /* 0xB99BA0E3611EFFBB sets condition (0 = normal, 3 = Irredeemable);
+     * 0x4FA3A918D3A62600 sets temperament score (-85 Psycho, -56 Ruthless/Violent, -26 Hardened, 0 Professional). */
+    if (level == 4) {
+        uint64_t a[2] = {st_char_hash[ch], 3};
+        nat_call(N_VI_SET_PROFILE_LEVEL, a, 2, NULL);
+        return;
+    }
+    static const float scores[4] = {-85.0f, -56.0f, -26.0f, 0.0f};
+    if (level < 0 || level > 3) level = 3;
+    uint64_t c[2] = {st_char_hash[ch], 0};
+    nat_call(N_VI_SET_PROFILE_LEVEL, c, 2, NULL);
+    uint64_t s[2] = {st_char_hash[ch], 0};
+    float f = scores[level];
+    memcpy(&s[1], &f, 4);
+    nat_call(N_VI_SET_PROFILE_DELTA, s, 2, NULL);
 }
 
 static void reset_char_profile(int ch) {
