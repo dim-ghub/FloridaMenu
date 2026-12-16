@@ -1797,7 +1797,7 @@ static void pmx_swap_tick(void) {
 }
 
 static struct {
-    int n, tries, restored;
+    int n, tries, restored, restoring;
     uint64_t items[256], model;
     uint32_t hash, gave_up;
     ULONGLONG next, menu_at, last_fix;
@@ -1819,15 +1819,19 @@ static int pmx_attacking(void);
 static void pmx_lock_tick(nat_ref me) {
     ULONGLONG now = GetTickCount64();
     if (r.md_lock < 0 || !menu_get(PG_MODEL, r.md_lock)) {
-        lk.n = 0, lk.hash = 0, lk.tries = 0, lk.gave_up = 0;
+        lk.n = 0, lk.hash = 0, lk.tries = 0, lk.gave_up = 0, lk.restoring = 0;
         return;
+    }
+    if (lk.restoring) {
+        if (ocx_busy() || opr.wait_slot >= 0) return;
+        lk.restoring = 0;
     }
     if (ocx_busy() || mc.idx >= 0 || opr.wait_slot >= 0 || pmx_attacking()) {
         lk.menu_at = now; /* pause lock during menu changes */
         return;
     }
     if (now < lk.next) return;
-    lk.next = now + 2000;
+    lk.next = now + 1000;
     uint64_t w[256];
     int n = oc_read_worn(me, w, 256);
     if (n < 0) return;
@@ -1843,7 +1847,7 @@ static void pmx_lock_tick(nat_ref me) {
         return;
     }
     log_printf("features: lock outfit: the game changed the look (%08x -> %08x)", lk.hash, h);
-    if (lk.tries > 2) {
+    if (lk.tries > 8) {
         if (!lk.gave_up) {
             lk.gave_up = h;
             return;
@@ -1853,9 +1857,9 @@ static void pmx_lock_tick(nat_ref me) {
     }
     lk.tries++, lk.last_fix = now;
     if (lk.n) {
+        lk.restoring = 1;
         opr_dress((nat_ref){0, 0}, lk.items, lk.n);
         lk.restored++;
-        lk.hash = 0;
         log_printf("features: lock outfit: its own look back (%d items, try %d)", lk.n, lk.tries);
     }
 }
