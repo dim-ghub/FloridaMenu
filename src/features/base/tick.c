@@ -693,7 +693,7 @@ static void on_event(nat_ref ped, const menu_event *e) {
             set_max_wanted(game_max_wanted);
         }
     } else if (e->page == PG_VEHICLE && e->row == r.v_make_pv && r.v_make_pv >= 0) {
-        pv_make(note, sizeof note);
+        pv_make(ped, note, sizeof note);
     } else if (e->page == PG_VEHICLE && e->row == r.v_notracker) {
         nat_ref v = my_vehicle(ped);
         if (v.a && e->value) {
