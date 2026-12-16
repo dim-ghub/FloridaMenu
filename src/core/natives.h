@@ -405,6 +405,7 @@ enum nat_id {
     N_IS_PED_SPRINTING,
     N_IS_PED_RUNNING,
     N_IS_PED_WALKING,
+    N_DISABLE_PLAYER_FIRING,
     N_COUNT
 };
 

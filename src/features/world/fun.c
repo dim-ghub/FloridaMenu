@@ -142,8 +142,28 @@ static void anywhere_tick(nat_ref ped, unsigned tick_n, nat_ref shot) {
         nat_call(N_SET_PED_CONFIG_FLAG, (uint64_t[4]){ped.a, ped.b, 214, 1}, 4, NULL);
     }
     if (tick_n % 30 == 3) nat_call(N_SET_PED_CONFIG_FLAG, (uint64_t[4]){ped.a, ped.b, 214, 1}, 4, NULL);
-    nat_call(N_ENABLE_CONTROL_ACTION, (uint64_t[3]){0, 0x07ce1e61u, 0}, 3, NULL);
-    nat_call(N_ENABLE_CONTROL_ACTION, (uint64_t[3]){0, 0xf84fa74fu, 0}, 3, NULL);
+    if (nat_ok(N_DISABLE_PLAYER_FIRING)) nat_call(N_DISABLE_PLAYER_FIRING, (uint64_t[3]){ped.a, ped.b, 0}, 3, NULL);
+    /* Re-enable attack, aim, weapon wheel, quick-select, reload & melee controls for weapon-restricted interiors (clubs, safehouses). */
+    static const uint32_t weap_ctrls[] = {
+        0x07ce1e61u, /* INPUT_ATTACK */
+        0xf84fa74fu, /* INPUT_AIM */
+        0x31219490u, /* INPUT_ATTACK2 */
+        0xac4bd4f1u, /* INPUT_OPEN_WHEEL_MENU */
+        0x41ac83d1u, /* INPUT_SELECT_NEXT_WEAPON */
+        0x8c87a9fbu, /* INPUT_SELECT_PREV_WEAPON */
+        0x7f8d09b8u, /* INPUT_MELEE_ATTACK */
+        0xe30cd707u, /* INPUT_RELOAD */
+        0xe6f612e4u, /* INPUT_SELECT_QUICKSELECT_SIDEARM_LEFT */
+        0x1ce6d9ebu, /* INPUT_SELECT_QUICKSELECT_DUALWIELD */
+        0x4f49cc4cu, /* INPUT_SELECT_QUICKSELECT_SIDEARM_RIGHT */
+        0xab62e997u, /* INPUT_SELECT_QUICKSELECT_MELEE_NO_UNARMED */
+        0xad537fd2u, /* INPUT_SELECT_QUICKSELECT_SECONDARY_LONGARM */
+        0xc1b18af6u, /* INPUT_SELECT_QUICKSELECT_THROWN */
+        0x9720fceeu, /* INPUT_SELECT_QUICKSELECT_PRIMARY_LONGARM */
+        0x0af99998u, /* INPUT_WEAPON_SPECIAL */
+    };
+    for (int i = 0; i < (int)(sizeof weap_ctrls / sizeof weap_ctrls[0]); i++)
+        nat_call(N_ENABLE_CONTROL_ACTION, (uint64_t[3]){0, weap_ctrls[i], 1}, 3, NULL);
     if (!shot.a && !shot.b) return;
     for (int i = 0; i < 8; i++)
         if (sa.ent[i].a == shot.a && sa.ent[i].b == shot.b) return;
