@@ -413,7 +413,6 @@ static const struct {
     [N_IS_PED_SPRINTING] = {"IS_PED_SPRINTING", 0xd3f03e97a81ba832ull, 0},
     [N_IS_PED_RUNNING] = {"IS_PED_RUNNING", 0xe890d75d3ad79003ull, 0},
     [N_IS_PED_WALKING] = {"IS_PED_WALKING", 0xd464f8e521b3e7b4ull, 0},
-    [N_DISABLE_PLAYER_FIRING] = {"DISABLE_PLAYER_FIRING", 0x2a060376d68f6d60ull, 0},
 };
 
 static uintptr_t fn[N_COUNT];

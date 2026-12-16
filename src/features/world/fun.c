@@ -130,10 +130,97 @@ static void anywhere_restore(nat_ref ped) {
     sa.on = 0;
 }
 
+/* Hooks installed lazily when Shoot anywhere is first enabled:
+ * - IsPosWeaponRestricted (0x5778d0): checks cached ped interior/volume restriction [rax+0x1080] + 0x5289540.
+ * - FindRestrictionVolume (0x5289540): central query for all type-0x6d weapon-restriction volumes.
+ * - SET_CURRENT_PED_WEAPON impl (0x4aa2e50): blocks scripts from forcing player unarmed on entry.
+ * - DisableInput (0x198c8a0): blocks DISABLE_PLAYER_FIRING (0x451a430) used in safehouses/penthouses.
+ * - DISABLE_CONTROL_ACTION impl (0x4bed290): blocks disabling attack/aim/melee controls in safehouses. */
+typedef uint8_t (*weap_restr_fn)(const void *pos, uint32_t ped_idx, const void *mask, const void *weap_info);
+typedef void *(*vol_restr_fn)(const void *query, const void *mask, uint32_t a3, const void *cb);
+typedef void (*scpw_fn)(void *cped, uint32_t weap, int a3, int a4, int a5, int a6, int a7);
+typedef void (*dis_in_fn)(void *mgr, const uint8_t *id, int flags);
+typedef void (*dca_fn)(int group, uint32_t hash, int disable);
+
+static struct {
+    int hooks_tried;
+    weap_restr_fn restr_orig;
+    vol_restr_fn vol_orig;
+    scpw_fn scpw_orig;
+    dis_in_fn dis_in_orig;
+    dca_fn dca_orig;
+    void *player_cped;
+} sa_hk;
+
+static uint8_t sa_restr_hook(const void *pos, uint32_t ped_idx, const void *mask, const void *weap_info) {
+    if (sa.on) return 0;
+    return sa_hk.restr_orig(pos, ped_idx, mask, weap_info);
+}
+
+static void *sa_vol_hook(const void *query, const void *mask, uint32_t a3, const void *cb) {
+    if (sa.on && query && *(const uint32_t *)((const uint8_t *)query + 0x58) == 0x6du) return NULL;
+    return sa_hk.vol_orig(query, mask, a3, cb);
+}
+
+static void sa_scpw_hook(void *cped, uint32_t weap, int a3, int a4, int a5, int a6, int a7) {
+    if (sa.on && cped && cped == sa_hk.player_cped && (weap == 0x5595784fu || weap == 0xa2719263u || weap == 0))
+        return;
+    sa_hk.scpw_orig(cped, weap, a3, a4, a5, a6, a7);
+}
+
+static void sa_dis_in_hook(void *mgr, const uint8_t *id, int flags) {
+    if (sa.on && g_image_base) {
+        uintptr_t ra = (uintptr_t)__builtin_return_address(0) - g_image_base;
+        if (ra == 0x451a487ull || ra == 0x451a4aeull) return;
+    }
+    sa_hk.dis_in_orig(mgr, id, flags);
+}
+
+static void sa_dca_hook(int group, uint32_t hash, int disable) {
+    if (sa.on && group == 0 &&
+        (hash == 0x07ce1e61u || hash == 0xf84fa74fu || hash == 0x31219490u || hash == 0x7f8d09b8u))
+        return;
+    sa_hk.dca_orig(group, hash, disable);
+}
+
+static void anywhere_install_hooks(void) {
+    if (sa_hk.hooks_tried || !g_image_base) return;
+    sa_hk.hooks_tried = 1;
+    static const uint8_t restr_head[21] = {
+        0x41, 0x56, 0x56, 0x57, 0x53, 0x48, 0x81, 0xec, 0xb8, 0x02, 0x00, 0x00,
+        0xc5, 0xf8, 0x29, 0xb4, 0x24, 0xa0, 0x02, 0x00, 0x00
+    };
+    static const uint8_t vol_head[20] = {
+        0x41, 0x57, 0x41, 0x56, 0x56, 0x57, 0x55, 0x53, 0x48, 0x81,
+        0xec, 0x28, 0x01, 0x00, 0x00, 0x48, 0x8d, 0x74, 0x24, 0x67
+    };
+    static const uint8_t scpw_head[15] = {
+        0x41, 0x57, 0x41, 0x56, 0x56, 0x57, 0x55, 0x53, 0x48, 0x83, 0xec, 0x28, 0x48, 0x85, 0xc9
+    };
+    static const uint8_t di_head[16] = {
+        0x41, 0x56, 0x56, 0x57, 0x53, 0x48, 0x83, 0xec, 0x28, 0x48, 0x8d, 0x71, 0x08, 0x48, 0x89, 0xcf
+    };
+    static const uint8_t dca_head[14] = {
+        0x41, 0x57, 0x41, 0x56, 0x41, 0x54, 0x56, 0x57, 0x55, 0x53, 0x48, 0x83, 0xec, 0x30
+    };
+    sa_hk.restr_orig = (weap_restr_fn)hook_code(g_image_base + 0x005778d0ull, restr_head, sizeof restr_head, (const void *)sa_restr_hook);
+    sa_hk.vol_orig = (vol_restr_fn)hook_code(g_image_base + 0x05289540ull, vol_head, sizeof vol_head, (const void *)sa_vol_hook);
+    sa_hk.scpw_orig = (scpw_fn)hook_code(g_image_base + 0x04aa2e50ull, scpw_head, sizeof scpw_head, (const void *)sa_scpw_hook);
+    sa_hk.dis_in_orig = (dis_in_fn)hook_code(g_image_base + 0x0198c8a0ull, di_head, sizeof di_head, (const void *)sa_dis_in_hook);
+    sa_hk.dca_orig = (dca_fn)hook_code(g_image_base + 0x04bed290ull, dca_head, sizeof dca_head, (const void *)sa_dca_hook);
+    log_printf("anywhere: hooks restr=%d vol=%d scpw=%d di=%d dca=%d", !!sa_hk.restr_orig, !!sa_hk.vol_orig,
+               !!sa_hk.scpw_orig, !!sa_hk.dis_in_orig, !!sa_hk.dca_orig);
+}
+
 static void anywhere_tick(nat_ref ped, unsigned tick_n, nat_ref shot) {
     if (!menu_get(PG_FUNGUNS, r.fg_any)) {
         if (sa.on) anywhere_restore(ped);
         return;
+    }
+    anywhere_install_hooks();
+    if (g_image_base) {
+        typedef void *(*cped_fn)(const nat_ref *);
+        sa_hk.player_cped = ((cped_fn)(g_image_base + INV_CPED_RVA))(&ped);
     }
     if (!sa.on) {
         sa.on = 1;
@@ -142,28 +229,8 @@ static void anywhere_tick(nat_ref ped, unsigned tick_n, nat_ref shot) {
         nat_call(N_SET_PED_CONFIG_FLAG, (uint64_t[4]){ped.a, ped.b, 214, 1}, 4, NULL);
     }
     if (tick_n % 30 == 3) nat_call(N_SET_PED_CONFIG_FLAG, (uint64_t[4]){ped.a, ped.b, 214, 1}, 4, NULL);
-    if (nat_ok(N_DISABLE_PLAYER_FIRING)) nat_call(N_DISABLE_PLAYER_FIRING, (uint64_t[3]){ped.a, ped.b, 0}, 3, NULL);
-    /* Re-enable attack, aim, weapon wheel, quick-select, reload & melee controls for weapon-restricted interiors (clubs, safehouses). */
-    static const uint32_t weap_ctrls[] = {
-        0x07ce1e61u, /* INPUT_ATTACK */
-        0xf84fa74fu, /* INPUT_AIM */
-        0x31219490u, /* INPUT_ATTACK2 */
-        0xac4bd4f1u, /* INPUT_OPEN_WHEEL_MENU */
-        0x41ac83d1u, /* INPUT_SELECT_NEXT_WEAPON */
-        0x8c87a9fbu, /* INPUT_SELECT_PREV_WEAPON */
-        0x7f8d09b8u, /* INPUT_MELEE_ATTACK */
-        0xe30cd707u, /* INPUT_RELOAD */
-        0xe6f612e4u, /* INPUT_SELECT_QUICKSELECT_SIDEARM_LEFT */
-        0x1ce6d9ebu, /* INPUT_SELECT_QUICKSELECT_DUALWIELD */
-        0x4f49cc4cu, /* INPUT_SELECT_QUICKSELECT_SIDEARM_RIGHT */
-        0xab62e997u, /* INPUT_SELECT_QUICKSELECT_MELEE_NO_UNARMED */
-        0xad537fd2u, /* INPUT_SELECT_QUICKSELECT_SECONDARY_LONGARM */
-        0xc1b18af6u, /* INPUT_SELECT_QUICKSELECT_THROWN */
-        0x9720fceeu, /* INPUT_SELECT_QUICKSELECT_PRIMARY_LONGARM */
-        0x0af99998u, /* INPUT_WEAPON_SPECIAL */
-    };
-    for (int i = 0; i < (int)(sizeof weap_ctrls / sizeof weap_ctrls[0]); i++)
-        nat_call(N_ENABLE_CONTROL_ACTION, (uint64_t[3]){0, weap_ctrls[i], 1}, 3, NULL);
+    nat_call(N_ENABLE_CONTROL_ACTION, (uint64_t[2]){0, 0x07ce1e61u}, 2, NULL);
+    nat_call(N_ENABLE_CONTROL_ACTION, (uint64_t[2]){0, 0xf84fa74fu}, 2, NULL);
     if (!shot.a && !shot.b) return;
     for (int i = 0; i < 8; i++)
         if (sa.ent[i].a == shot.a && sa.ent[i].b == shot.b) return;
