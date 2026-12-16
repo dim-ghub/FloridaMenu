@@ -570,6 +570,10 @@ static void find_rows(void) {
     r.st_add_bank = find(PG_STATS, "Add bank");
     r.st_rem_cash = find(PG_STATS, "Remove cash");
     r.st_rem_bank = find(PG_STATS, "Remove bank");
+    menu_set_action_list(PG_STATS, r.st_add_cash);
+    menu_set_action_list(PG_STATS, r.st_add_bank);
+    menu_set_action_list(PG_STATS, r.st_rem_cash);
+    menu_set_action_list(PG_STATS, r.st_rem_bank);
     r.clone_self = find(PG_POSSESS, "Clone yourself");
     r.clone_del = find(PG_POSSESS, "Delete clones");
     r.ch_zombie = find(PG_CHAOS, "Zombie mode");
@@ -1158,41 +1162,80 @@ static int inv_give(nat_ref ped, uint32_t h, int count) {
     return ok;
 }
 
-/* Grants cash/bank via INVENTORY_APPLY_DELTA (max $100k cash / $300k bank per tx).
- * Record: +0 op desc, +8 reason, +0x14 label, +0x18 array of {item, float amt}. */
+/* Grants one cash/bank chunk via INVENTORY_APPLY_DELTA (max $100k cash / $250k bank per tx).
+ * Record: +0 op desc, +8 reason, +0x14 label, +0x18 array of {item, float amt}.
+ * Keep a static ring of buffers because INVENTORY_APPLY_DELTA processes asynchronously. */
 static uint32_t inv_last_money_txn;
-static int inv_money_add(nat_ref ped, int bank, int amount) {
-    static uint8_t desc[32], rec[0x28];
-    static __declspec(align(16)) uint8_t arr[0x40];
+static int64_t inv_money_count(nat_ref ped, int bank);
+static int inv_money_add_one(nat_ref ped, int bank, int chunk) {
+    static uint8_t desc_ring[16][32], rec_ring[16][0x28];
+    static __declspec(align(16)) uint8_t arr_ring[16][0x40];
+    static unsigned ring_idx;
+    unsigned s = ring_idx++ & 15u;
+    uint8_t *desc = desc_ring[s], *rec = rec_ring[s], *arr = arr_ring[s];
     uint32_t id = (uint32_t)nat_call(N_INVENTORY_ID_FROM_PED, (uint64_t[2]){ped.a, ped.b}, 2, NULL);
     uint32_t refused = inv_refused();
-    int added = 0;
-    while (amount > 0) {
-        int chunk = amount < (bank ? 300000 : 100000) ? amount : bank ? 300000 : 100000;
-        uint64_t op = 0xc2c570759322ba5bull;
-        float f = (float)chunk;
-        memset(desc, 0, sizeof desc);
-        memcpy(desc + 0x10, &op, 8);
-        memset(arr, 0, sizeof arr);
-        *(uint32_t *)(arr + 8) = 1;
-        *(uint32_t *)(arr + 0xc) = 1;
-        *(uint32_t *)(arr + 0x10) = 0xc;
-        *(uint32_t *)(arr + 0x28) = bank ? 0x5a4bcfc9u : 0x64c35a35u;
-        memcpy(arr + 0x2c, &f, 4);
-        memset(rec, 0, sizeof rec);
-        *(uint64_t *)rec = (uint64_t)(uintptr_t)desc;
-        *(uint32_t *)(rec + 8) = INV_REASON;
-        *(uint32_t *)(rec + 0x14) = bank ? 0x42b5aa6au : 0xe9458527u;
-        *(uint64_t *)(rec + 0x18) = (uint64_t)(uintptr_t)arr;
-        uint32_t t = (uint32_t)nat_call(N_INVENTORY_APPLY_DELTA, (uint64_t[2]){id, (uint64_t)(uintptr_t)rec}, 2, NULL);
-        inv_last_money_txn = t;
-        log_printf("features: money add %s $%d (inventory %u): txn %x%s", bank ? "bank" : "cash", chunk, id, t,
-                   t && t != refused ? "" : " (refused)");
-        if (!t || t == refused) break;
-        added += chunk;
-        amount -= chunk;
+    uint64_t op = 0xc2c570759322ba5bull;
+    float f = (float)chunk;
+    memset(desc, 0, 32);
+    memcpy(desc + 0x10, &op, 8);
+    memset(arr, 0, 0x40);
+    *(uint32_t *)(arr + 8) = 1;
+    *(uint32_t *)(arr + 0xc) = 1;
+    *(uint32_t *)(arr + 0x10) = 0xc;
+    *(uint32_t *)(arr + 0x28) = bank ? 0x5a4bcfc9u : 0x64c35a35u;
+    memcpy(arr + 0x2c, &f, 4);
+    memset(rec, 0, 0x28);
+    *(uint64_t *)rec = (uint64_t)(uintptr_t)desc;
+    *(uint32_t *)(rec + 8) = INV_REASON;
+    *(uint32_t *)(rec + 0x14) = bank ? 0x42b5aa6au : 0xe9458527u;
+    *(uint64_t *)(rec + 0x18) = (uint64_t)(uintptr_t)arr;
+    int64_t cur = inv_money_count(ped, bank);
+    uint32_t t = (uint32_t)nat_call(N_INVENTORY_APPLY_DELTA, (uint64_t[2]){id, (uint64_t)(uintptr_t)rec}, 2, NULL);
+    inv_last_money_txn = t;
+    log_printf("features: money add %s $%d (cur $%lld, inventory %u): txn %x%s", bank ? "bank" : "cash", chunk,
+               (long long)cur, id, t, t && t != refused ? "" : " (refused)");
+    return t && t != refused ? chunk : 0;
+}
+
+/* Multi-chunk adds are paced across ticks so the game's async inventory queue
+ * is not flooded by dozens of simultaneous deltas in a single frame. */
+static struct {
+    int rem[2];
+    ULONGLONG next_at;
+} money_q;
+
+static int inv_money_add(nat_ref ped, int bank, int amount) {
+    if (amount <= 0) return 0;
+    int max_chunk = bank ? 250000 : 100000;
+    int first = amount < max_chunk ? amount : max_chunk;
+    int got = inv_money_add_one(ped, bank, first);
+    if (!got) return 0;
+    int left = amount - first;
+    if (left > 0) {
+        int b = bank ? 1 : 0;
+        money_q.rem[b] += left;
+        money_q.next_at = GetTickCount64() + 100;
     }
-    return added;
+    return amount;
+}
+
+static void inv_money_tick(nat_ref ped) {
+    if (!money_q.rem[0] && !money_q.rem[1]) return;
+    ULONGLONG now = GetTickCount64();
+    if (now < money_q.next_at) return;
+    for (int b = 0; b < 2; b++) {
+        if (money_q.rem[b] <= 0) continue;
+        int max_chunk = b ? 250000 : 100000;
+        int chunk = money_q.rem[b] < max_chunk ? money_q.rem[b] : max_chunk;
+        if (inv_money_add_one(ped, b, chunk)) {
+            money_q.rem[b] -= chunk;
+        } else {
+            money_q.rem[b] = 0;
+        }
+        money_q.next_at = now + 100;
+        return;
+    }
 }
 
 /* Finds cash/bank stacks (0x38-byte entries: +0x10/+0x18 GUID, +0x20 count, +0x30 active)

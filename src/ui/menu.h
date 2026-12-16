@@ -62,6 +62,8 @@ typedef struct menu_event {
 
 /* Text entry: '\b' backspace, '\r' confirm (queues event), 27 cancel. */
 void menu_set_text_row(int page, int row);
+/* Action list: Left/Right picks option without firing; Select fires current option without advancing. */
+void menu_set_action_list(int page, int row);
 int menu_typing(void);
 void menu_text_input(int c);
 

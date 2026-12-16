@@ -881,6 +881,7 @@ static void tick(void) {
     visible_fix_tick(ped, ticks);
     g_stage = "vehicle_tick";
     vehicle_tick(ped);
+    inv_money_tick(ped);
     g_stage = "shoot_vehicle_tick";
     shoot_vehicle_tick(ped);
     g_stage = "shoot_ped_tick";

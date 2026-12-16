@@ -19,7 +19,8 @@ typedef struct row {
     int arg;
     int set;    /* value explicitly set; do not reset slider to min */
     int nosave;
-    int textin; /* selecting starts text entry */
+    int textin;      /* selecting starts text entry */
+    int action_list; /* ROW_LIST: Left/Right changes value only; Select fires current value */
 } row;
 
 typedef struct page {
@@ -219,7 +220,7 @@ static void key_locked(enum menu_key k) {
             r->value = !r->value;
         }
         if (r->kind == ROW_LIST || r->kind == ROW_SLIDER || r->kind == ROW_TOGGLE) {
-            push_event(stack[depth - 1], r);
+            if (!r->action_list) push_event(stack[depth - 1], r);
             sound(5);
         }
         break;
@@ -233,10 +234,15 @@ static void key_locked(enum menu_key k) {
             push_event(stack[depth - 1], r);
             sound(5);
         } else if (r->kind == ROW_LIST) {
-            int n = list_len(r->options);
-            if (n) r->value = (r->value + 1) % n;
-            push_event(stack[depth - 1], r);
-            sound(5);
+            if (r->action_list) {
+                push_event(stack[depth - 1], r);
+                sound(3);
+            } else {
+                int n = list_len(r->options);
+                if (n) r->value = (r->value + 1) % n;
+                push_event(stack[depth - 1], r);
+                sound(5);
+            }
         } else if (r->kind == ROW_SLIDER) {
             push_event(stack[depth - 1], r);
         } else if (r->kind == ROW_ACTION && r->textin && r->live) {
@@ -482,6 +488,16 @@ void menu_set_default(int pg, int i, int value) {
         r->value = value;
         r->set = 1;
         version++;
+    }
+    ReleaseSRWLockExclusive(&lock);
+}
+
+void menu_set_action_list(int pg, int i) {
+    AcquireSRWLockExclusive(&lock);
+    row *r = row_at(pg, i);
+    if (r) {
+        r->action_list = 1;
+        r->nosave = 1;
     }
     ReleaseSRWLockExclusive(&lock);
 }
