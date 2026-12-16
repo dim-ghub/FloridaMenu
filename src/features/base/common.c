@@ -134,7 +134,7 @@ static struct {
     int tp_save, tp_load;
     int tp_near_veh, tp_near_min, tp_last_veh, tp_launch_veh;
     int tp_fwd, tp_fwd_dist, tp_up, tp_up_alt, tp_space, tp_fow;
-    int blackout;
+    int blackout, w_door_unlock, w_door_lock;
     int clr_radius, clr_veh, clr_peds, clr_animals, clr_objs, clr_go;
     int nb_radius, nb_kill_peds, nb_explode_peds, nb_sky_peds, nb_knock_peds, nb_fire_peds, nb_flee,
         nb_explode_vehs, nb_launch_vehs, nb_kill_eng, nb_burst_tyres, nb_alarms, nb_disco;
@@ -389,6 +389,8 @@ static void find_rows(void) {
     r.tp_space = find(PG_TP_MOVE, "Teleport to space (4 km)");
     r.tp_fow = find(PG_TP_MOVE, "Reveal map (fog of war)");
     r.blackout = find(PG_WORLD, "Blackout");
+    r.w_door_unlock = find(PG_WORLD, "Keep doors unlocked");
+    r.w_door_lock = find(PG_WORLD, "Lock nearby doors");
     r.clr_radius = find(PG_CLEAR, "Radius (m)");
     r.clr_veh = find(PG_CLEAR, "Vehicles");
     r.clr_peds = find(PG_CLEAR, "Peds");

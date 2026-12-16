@@ -198,6 +198,8 @@ static row rows_1d[] = {
     {"No random police", ROW_TOGGLE, 0x00, NULL, NULL, 0, 0, 0, 0},
     {"World gravity", ROW_LIST, 0x00, opts_grav, NULL, 0, 0, 0, 0},
     {"Force mission fail (Wasted)", ROW_ACTION, 0x00, NULL, NULL, 0, 0, 0, 0},
+    {"Keep doors unlocked", ROW_TOGGLE, 0x00, NULL, NULL, 0, 0, 0, 0},
+    {"Lock nearby doors", ROW_TOGGLE, 0x00, NULL, NULL, 0, 0, 0, 0},
 };
 static row rows_1e[] = {
     {"Natural weather", ROW_ACTION, 0x00, NULL, NULL, 0, 0, 0, 0},
