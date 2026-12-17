@@ -95,7 +95,7 @@ static int pvl_event(nat_ref ped, const menu_event *e, char *note, size_t n) {
 
 /* Blip pool entry offsets: +0x88 tag, +0xd0 xyz, +0x100 type hash, +0x114 flags, +0x140 handle, +0x149 refs, +0x14a free. */
 #define PG_MAPLOC 0x45
-#define BLIP_POOL_RVA 0x7bc6828
+/* BLIP_POOL_RVA defined in core/offsets.h */
 #define MAPLOC_MAX 40
 static const char *const maploc_types[] = {"Clubs & bars", "Missions", "Stores", "Activities", "All map icons"};
 static const char *const maploc_keys[4][5] = {
@@ -125,10 +125,7 @@ static int blip_in_pool(uint32_t h) {
 }
 
 /* REMOVE_BLIP only releases blips owned by the current script; fall back to creator/all-script release (res type 0x10) under script lock. */
-#define BLIP_RELEASE_ALL_RVA 0xbd3130u
-#define SCRIPT_LOCK_RVA 0xaad44e0u
-#define LOCK_ENTER_RVA 0x4b40u
-#define LOCK_LEAVE_RVA 0x4d9dab0u
+/* BLIP_RELEASE_ALL_RVA / SCRIPT_LOCK_RVA / LOCK_* defined in core/offsets.h */
 static int blip_refs(uint32_t h) {
     uintptr_t pool = 0;
     struct { uint64_t base; uint32_t stride, count; } hdr;
@@ -140,9 +137,7 @@ static int blip_refs(uint32_t h) {
 }
 
 /* Release blip via its creator script handler after verifying vtable slots +0x98/+0xa8. */
-#define SCRIPT_RES_FIND_RVA 0x548f2d0u
-#define SCRIPT_RES_ADD_RVA 0xd3b950u
-#define SCRIPT_RES_REL_RVA 0xbd31e0u
+/* SCRIPT_RES_* RVAs defined in core/offsets.h */
 static int blip_release_by_owner(uint32_t h, int *found) {
     static int ok = -1;
     uintptr_t owner = 0;

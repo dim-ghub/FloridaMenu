@@ -18,10 +18,7 @@ static int weapon_has_picture(int v) { return weapon_picture(v) != NULL; }
 
 /* Side panel preview textures: 4-slot cache (cursor, +1, -1) registered in the game's
  * runtime texture registry and drawn once per 2D draw-buffer flip. */
-#define RT_LOOKUP_RVA 0x44f3010
-#define RT_REGISTER_RVA 0x44f9770
-#define RT_RELEASE_RVA 0x44fa790
-#define DRAW_BUFFER_RVA 0xa210d10
+/* RT_* and DRAW_BUFFER_RVA defined in core/offsets.h */
 static const struct {
     uint32_t rva;
     uint8_t n, b[16];

@@ -171,7 +171,7 @@ static void sa_scpw_hook(void *cped, uint32_t weap, int a3, int a4, int a5, int 
 static void sa_dis_in_hook(void *mgr, const uint8_t *id, int flags) {
     if (sa.on && g_image_base) {
         uintptr_t ra = (uintptr_t)__builtin_return_address(0) - g_image_base;
-        if (ra == 0x451a487ull || ra == 0x451a4aeull) return;
+        if (ra == SA_DIS_FIRE_RET_A_RVA || ra == SA_DIS_FIRE_RET_B_RVA) return;
     }
     sa_hk.dis_in_orig(mgr, id, flags);
 }
@@ -203,11 +203,11 @@ static void anywhere_install_hooks(void) {
     static const uint8_t dca_head[14] = {
         0x41, 0x57, 0x41, 0x56, 0x41, 0x54, 0x56, 0x57, 0x55, 0x53, 0x48, 0x83, 0xec, 0x30
     };
-    sa_hk.restr_orig = (weap_restr_fn)hook_code(g_image_base + 0x005778d0ull, restr_head, sizeof restr_head, (const void *)sa_restr_hook);
-    sa_hk.vol_orig = (vol_restr_fn)hook_code(g_image_base + 0x05289540ull, vol_head, sizeof vol_head, (const void *)sa_vol_hook);
-    sa_hk.scpw_orig = (scpw_fn)hook_code(g_image_base + 0x04aa2e50ull, scpw_head, sizeof scpw_head, (const void *)sa_scpw_hook);
-    sa_hk.dis_in_orig = (dis_in_fn)hook_code(g_image_base + 0x0198c8a0ull, di_head, sizeof di_head, (const void *)sa_dis_in_hook);
-    sa_hk.dca_orig = (dca_fn)hook_code(g_image_base + 0x04bed290ull, dca_head, sizeof dca_head, (const void *)sa_dca_hook);
+    sa_hk.restr_orig = (weap_restr_fn)hook_code(g_image_base + SA_IS_POS_RESTR_RVA, restr_head, sizeof restr_head, (const void *)sa_restr_hook);
+    sa_hk.vol_orig = (vol_restr_fn)hook_code(g_image_base + SA_FIND_VOL_RVA, vol_head, sizeof vol_head, (const void *)sa_vol_hook);
+    sa_hk.scpw_orig = (scpw_fn)hook_code(g_image_base + SA_SET_CUR_WEAP_RVA, scpw_head, sizeof scpw_head, (const void *)sa_scpw_hook);
+    sa_hk.dis_in_orig = (dis_in_fn)hook_code(g_image_base + SA_DISABLE_INPUT_RVA, di_head, sizeof di_head, (const void *)sa_dis_in_hook);
+    sa_hk.dca_orig = (dca_fn)hook_code(g_image_base + SA_DIS_CTRL_ACT_RVA, dca_head, sizeof dca_head, (const void *)sa_dca_hook);
     log_printf("anywhere: hooks restr=%d vol=%d scpw=%d di=%d dca=%d", !!sa_hk.restr_orig, !!sa_hk.vol_orig,
                !!sa_hk.scpw_orig, !!sa_hk.dis_in_orig, !!sa_hk.dca_orig);
 }

@@ -348,7 +348,7 @@ static void reset_char_profile(int ch) {
  * +0x188 float hi (story upper bound), +0x18C float lo (story lower bound), +0x191 uint8 blocked.
  * Setting value outside story bounds requires temporarily widening [lo..hi] & clearing blocked,
  * calling VI_SET_REL_VALUE(pts, 0), restoring bounds, then 250ms later calling VI_SET_REL_GRADE(grade). */
-#define REL_OBJ_RVA 0x0a94b7a8u
+/* REL_OBJ_RVA defined in core/offsets.h */
 static struct {
     int pending;
     int grade;
@@ -677,9 +677,7 @@ static int possess_return(nat_ref ped) {
     return ok;
 }
 
-#define CS_TAG_RVA 0x24b7330u
-#define CS_LOOKUP_RVA 0xb1ed80u
-#define CS_REG_RVA 0x9df78e0u
+/* CS_* RVAs defined in core/offsets.h */
 static int cs_code_ok(void) {
     static int ok = -1;
     static const uint8_t tag[0x51] = {

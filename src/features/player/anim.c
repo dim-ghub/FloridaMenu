@@ -73,9 +73,7 @@ static const char *anim_clip_name(uint32_t h) {
     return NULL;
 }
 
-#define ANIM_MAP_RVA 0xab3ce78u
-#define ANIM_POOL_RVA 0xab3ce30u
-#define ANIM_REMAP_RVA 0x311360u
+/* ANIM_* RVAs defined in core/offsets.h */
 
 static int anim_ptr_ok(uint64_t p) { return p && !(p & 7) && p >= 0x10000 && p < 0x7fffffff0000ull; }
 

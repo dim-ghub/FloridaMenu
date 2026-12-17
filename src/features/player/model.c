@@ -133,9 +133,7 @@ static int model_restore(nat_ref ped) {
     return 1;
 }
 
-#define OUTFIT_REC_RVA 0x78a34d8u
-#define OUTFIT_REC_COUNT_RVA 0x78a34d4u
-#define OUTFIT_BUILD_RVA 0x27993d0u
+/* OUTFIT_REC_* / OUTFIT_BUILD_RVA defined in core/offsets.h */
 
 static uint8_t *outfit_rec(int32_t id) {
     static const uint8_t look[] = {0x0f, 0xb7, 0xc1, 0x3b, 0x05};
@@ -161,8 +159,7 @@ static int outfit_build(int32_t id) {
 }
 
 /* Apparel item lookup (category at rec+0x18) and protected-category check. */
-#define OUTFIT_ITEM_RVA 0x65fb0u
-#define OUTFIT_KEEP_RVA 0x11d6060u
+/* OUTFIT_ITEM_RVA / OUTFIT_KEEP_RVA defined in core/offsets.h */
 static int outfit_fns_ok(void) {
     static int ok = -1;
     if (ok < 0) {
@@ -375,8 +372,7 @@ static int strip_peds(nat_ref me, float radius, int only_nearest) {
 #define PG_OC_SEX 0x18
 #define PG_OC_CATS 0x19
 #define PG_OC_WORN 0x1a
-#define OC_MAP_RVA 0xab566c0u
-#define OC_LOOKUP_RVA 0x3e24460u
+/* OC_MAP_RVA / OC_LOOKUP_RVA defined in core/offsets.h */
 #define OC_VARIANT 0x44e21c90u
 #define OC_MAX_ITEMS 0xa00
 #define OC_GROUPS 10
@@ -981,11 +977,6 @@ static void oc_tick(nat_ref ped) {
 #define PG_READY 0x14
 #define PG_BODY 0x1b
 #define RO_VAL 0x340000
-#define RO_ENTRY_RVA 0x1d6fce0u
-#define RO_MAKE_RVA 0x27946f0u
-#define RO_LOAD_RVA 0x7a0e80u
-#define RO_FREE_RVA 0xc3c670u
-#define CPED_RVA 0x526e340u
 #define RO_MAX 128
 
 static struct {
@@ -1581,10 +1572,7 @@ static void ocx_init(void) {
     bs_wait_row("Reading...");
 }
 
-#define PMX_MAP_RVA 0x76d5cd0u
-#define PMX_STORE_RVA 0x76d5c98u
-#define PMX_LOOKUP_RVA 0xbf810u
-#define PMX_INFO_RVA 0x4e929d0u
+/* PMX_* RVAs defined in core/offsets.h */
 
 static int pmx_code_ok(void) {
     static int ok = -1;

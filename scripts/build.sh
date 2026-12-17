@@ -11,8 +11,15 @@ VER=${FLORIDA_VERSION:-$(git -C "$ROOT" describe --tags --abbrev=0 2>/dev/null |
 { printf '%s\n' --target=x86_64-pc-windows-msvc -fms-extensions -fms-compatibility -DWIN32_LEAN_AND_MEAN "-DFLORIDA_VERSION=\"$VER\""
   for d in crt/include sdk/include/ucrt sdk/include/um sdk/include/shared; do echo "-imsvc$XWIN_DIR/$d"; done
   echo "-I$src"; } >"$ROOT/compile_flags.txt"
-# Exclude src/features/*/* (included by features.c); sort by basename for determinism.
-mapfile -t units < <(find "$src" -name '*.c' ! -path "$src/features/*/*" | awk -F/ '{print $NF"\t"$0}' | sort | cut -f2)
+# Compile every .c in src/ except legacy fragments #included by features.c; sort by basename for determinism.
+mapfile -t unity_inc < <(sed -n 's|^#include "\(.*\.c\)"|'"$src"'/features/\1|p' "$src/features/features.c")
+mapfile -t units < <(
+  find "$src" -name '*.c' | while IFS= read -r f; do
+    skip=0
+    for u in "${unity_inc[@]}"; do [ "$f" = "$u" ] && { skip=1; break; }; done
+    [ $skip -eq 0 ] && printf '%s\t%s\n' "${f##*/}" "$f"
+  done | sort | cut -f2
+)
 mkdir -p "$BUILD"
 cd "$BUILD"
 llvm-rc /nologo /fo florida.res "$src/florida.rc"

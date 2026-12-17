@@ -389,12 +389,7 @@ static void ht_tick(ULONGLONG now) {
 }
 
 /* ---- First Person in Vehicles (Kerosene camera component hook, build 1.0.2.1) ---- */
-#define FP_CALL_SITE 0x04224457u
-#define FP_SWITCH_RVA 0x00aa00f0u
-#define FP_VTABLE_RVA 0x065b7d70u
-#define FP_UPDATE_RVA 0x042240e0u
-#define FP_MODE_OFF 0x98u
-#define FP_REQ_OFF 0xa8u
+/* FP_* RVAs and offsets defined in core/offsets.h */
 
 static struct {
     int state; /* 0 unchecked, 1 ok, -1 unsupported */

@@ -282,7 +282,7 @@ static int kw_snow_ok(void) {
     if (!g_image_base) return 0;
     static const uint8_t sig[12] = {0x48, 0x83, 0xec, 0x28, 0xc5, 0xfa, 0x10, 0x05, 0xdc, 0x93, 0xbd, 0x08};
     uint8_t buf[12];
-    if (!mem_read(g_image_base + 0x01f6d020u, buf, 12) || memcmp(buf, sig, 12) != 0) return 0;
+    if (!mem_read(g_image_base + SNOW_READER_RVA, buf, 12) || memcmp(buf, sig, 12) != 0) return 0;
     kw_world.snow_state = 1;
     return 1;
 }
@@ -301,7 +301,7 @@ static void kw_apply_snow(int idx, char *note, size_t n) {
     if (kw_snow_ok()) {
         float lv = levels[idx].level;
         SIZE_T wr = 0;
-        WriteProcessMemory(GetCurrentProcess(), (void *)(g_image_base + 0x0ab46408u), &lv, 4, &wr);
+        WriteProcessMemory(GetCurrentProcess(), (void *)(g_image_base + SNOW_LEVEL_RVA), &lv, 4, &wr);
     }
     if (idx == 0) {
         if (nat_ok(N_CLEAR_TIMECYCLE_MODIFIER)) nat_call(N_CLEAR_TIMECYCLE_MODIFIER, NULL, 0, NULL);

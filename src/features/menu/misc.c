@@ -41,8 +41,7 @@ static const struct {
                      0x01, 0x00, 0x00, 0x48, 0x89}},
 };
 enum { NT_MGR, NT_HELP, NT_HELP_T, NT_TICK, NT_TOAST, NT_BANNER, NT_CENTRAL, NT_OBJ_MGR, NT_OBJ };
-#define NT_MGR_RVA 0x78aef28
-#define NT_OBJ_MGR_RVA 0x9e24de8
+/* NT_MGR_RVA / NT_OBJ_MGR_RVA defined in core/offsets.h */
 
 static int nt_ok(void) {
     static int ok = -1;
@@ -115,8 +114,7 @@ static int nt_show(int kind, const char *text, const char *text2) {
     return ((int (*)(void *, void *))nt_fn(fn))(m, rec);
 }
 
-#define SND_PLAY_RVA 0x1d28d60
-#define SND_OBJ_RVA 0xab43450
+/* SND_PLAY_RVA / SND_OBJ_RVA defined in core/offsets.h */
 static int snd_play(uint32_t sound) {
     static const uint8_t head[20] = {0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54, 0x56, 0x57,
                                      0x55, 0x53, 0x48, 0x81, 0xec, 0x48, 0x04, 0x00, 0x00, 0xc5};
@@ -223,13 +221,7 @@ static const struct {
     {0x57868b0, 8, {0xc5, 0xfa, 0x11, 0x05, 0xd0, 0x0d, 0xb4, 0x03}}, /* -> 0x92c7688 */
     {0x57869bc, 8, {0xc5, 0xfa, 0x11, 0x05, 0xc8, 0x0c, 0xb4, 0x03}}, /* -> 0x92c768c */
 };
-#define VX_MAP 0xab468c0u
-#define VX_LOOKUP 0x494d20u
-#define VX_APPLY 0x52a9890u
-#define VX_DOF_OBJ 0x9e24e70u
-#define VX_REGION 0x7453dbcu
-#define VX_BLUR_A 0x92c7688u
-#define VX_BLUR_B 0x92c768cu
+/* VX_* RVAs defined in core/offsets.h */
 static struct {
     int ok;      /* -1 unchecked, 0 mismatch, 1 ok */
     unsigned on;

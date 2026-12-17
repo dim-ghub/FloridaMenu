@@ -417,7 +417,7 @@ static int map_blip_key[2], map_blips_made;
 static int blip_release(uint32_t h);
 
 /* Current script handler (registers BLIP_ADD_* ownership); 0 on mismatch. */
-#define SCRIPT_HANDLER_NOW_RVA 0xa54d90u
+/* SCRIPT_HANDLER_NOW_RVA defined in core/offsets.h */
 static uintptr_t blip_owner_now(void) {
     static int ok = -1;
     if (ok < 0) {
