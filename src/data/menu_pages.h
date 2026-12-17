@@ -245,6 +245,7 @@ static row rows_21[] = {
     {"Screen Effects", ROW_SUB, 0x61, NULL, NULL, 0, 0, 0, 0},
     {"ESP", ROW_SUB, 0x1c, NULL, NULL, 0, 0, 0, 0},
     {"NPC Inspector", ROW_SUB, 0xe5, NULL, NULL, 0, 0, 0, 0},
+    {"Scripts (Lua)", ROW_SUB, 0xe8, NULL, NULL, 0, 0, 0, 0},
     {"VI-Patches Menu", ROW_SUB, 0xc0, NULL, NULL, 0, 0, 0, 0},
     {"Clean recording mode (hide HUD overlays)", ROW_TOGGLE, 0x00, NULL, NULL, 0, 0, 0, 0},
     {"Time while menu is open", ROW_LIST, 0x00, opts_5, NULL, 0, 0, 0, 0},
@@ -906,7 +907,7 @@ static row rows_df[] = {
     {"One hit kill (melee)", ROW_TOGGLE, 0x00, NULL, NULL, 0, 0, 0, 0},
 };
 
-#define PAGE_COUNT 0xe8
+#define PAGE_COUNT 0xe9
 static page pages[PAGE_COUNT] = {
     [0x00] = {"Main Menu", rows_00, (int)(sizeof rows_00 / sizeof *rows_00)},
     [0x01] = {"Debug Menu", rows_01, (int)(sizeof rows_01 / sizeof *rows_01)},
@@ -1006,4 +1007,5 @@ static page pages[PAGE_COUNT] = {
     [0xe5] = {"NPC Inspector", NULL, 0},
     [0xe6] = {"NPC Actions", NULL, 0},
     [0xe7] = {"NPC Tasks", NULL, 0},
+    [0xe8] = {"Scripts (Lua)", NULL, 0},
 };

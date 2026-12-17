@@ -90,9 +90,11 @@ static void populate_dynamic_pages(void) {
     kv_init();
     kw_init();
     kd_init();
+    lua_feat_init();
 }
 
 static void on_dynamic_event(nat_ref ped, const menu_event *e, char *note, size_t n) {
+    if (lua_feat_event(ped, e, note, n)) return;
     if (kp_event(ped, e, note, n)) return;
     if (kv_event(ped, e, note, n)) return;
     if (kw_event(ped, e, note, n)) return;
@@ -984,6 +986,8 @@ static void tick(void) {
     kv_tick(ped);
     kw_tick(ped);
     kd_tick(ped);
+    g_stage = "lua_tick";
+    lua_feat_tick(ped, ticks);
     g_stage = "notracker_tick";
     notracker_tick(ped);
     g_stage = "wed_tick";

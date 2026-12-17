@@ -509,6 +509,12 @@ int nat_init(uintptr_t base) {
 }
 
 int nat_ok(enum nat_id id) { return fn[id] != 0; }
+int nat_find_name(const char *name) {
+    if (!name || !*name) return -1;
+    for (int i = 0; i < N_COUNT; i++)
+        if (fn[i] && table[i].name && strcmp(table[i].name, name) == 0) return i;
+    return -1;
+}
 uintptr_t nat_handler(enum nat_id id) { return fn[id]; }
 void nat_set_handler(enum nat_id id, uintptr_t f) { fn[id] = f; }
 

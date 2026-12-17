@@ -20,6 +20,7 @@
 #include "core/offsets.h"
 #include "features/base/common.h"
 #include "features/world/doors.h"
+#include "features/lua/lua_engine.h"
 
 static uintptr_t game_base;
 

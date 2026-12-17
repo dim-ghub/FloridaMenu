@@ -17,7 +17,7 @@ if [ ${#files[@]} -eq 0 ]; then
 fi
 VER=${FLORIDA_VERSION:-$(git -C "$ROOT" describe --tags --abbrev=0 2>/dev/null || echo "dev")}
 clang-cl --target=x86_64-pc-windows-msvc "${inc[@]}" /Zs \
-  /I"$ROOT/src" /O2 /W4 /WX /MT /D_CRT_SECURE_NO_WARNINGS /DWIN32_LEAN_AND_MEAN \
+  /I"$ROOT/src" /I"$ROOT/third_party/lua" /O2 /W4 /WX /MT /D_CRT_SECURE_NO_WARNINGS /DWIN32_LEAN_AND_MEAN \
   -DFLORIDA_VERSION="\"$VER\"" \
   -Wno-unused-command-line-argument -Wno-unused-function -Wno-missing-field-initializers \
   "${files[@]}"

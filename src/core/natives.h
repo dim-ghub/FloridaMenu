@@ -410,6 +410,7 @@ enum nat_id {
 
 int nat_init(uintptr_t base);
 int nat_ok(enum nat_id id);
+int nat_find_name(const char *name);
 uintptr_t nat_handler(enum nat_id id);
 /* Lets the script hook call PLAYER_PED_ID through its trampoline. */
 void nat_set_handler(enum nat_id id, uintptr_t fn);
