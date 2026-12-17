@@ -19,6 +19,8 @@
 #include "vehicles/kerosene_vehicle.c"
 #include "world/kerosene_world.c"
 #include "world/kerosene_director.c"
+#include "misc/engine.c"
+#include "misc/chiev.c"
 #include "base/tick.c"
 #include "selftest/selftest.c"
 #include "selftest/selftest_steps.c"

@@ -329,6 +329,7 @@ static int fill_vehicles(int arg, const char **title, const char *const **labels
     return c->count;
 }
 
+static uint32_t vs_preset; /* a vehicle preset to fit on the next spawned car (police / service versions) */
 static struct {
     int idx;       /* vehicles[] index, -1 if idle */
     int requested; /* async create queued, searching for vehicle */
@@ -398,6 +399,11 @@ static void vehicle_tick(nat_ref ped) {
         if (model_of(list[i]) != h || same(list[i], vs.made)) continue;
         nat_ref prev = vs.made;
         vs.made = list[i];
+        if (vs_preset) {
+            nat_call(N_VI_APPLY_VEHICLE_STYLE, (uint64_t[3]){list[i].a, list[i].b, vs_preset}, 3, NULL);
+            log_printf("features: preset %08x fitted on the spawned car", vs_preset);
+            vs_preset = 0;
+        }
         if (menu_get(PG_SPAWN_OPT, r.so_in)) warp_into_veh(ped, list[i]);
         if (menu_get(PG_SPAWN_OPT, r.so_delprev) && exists(prev)) delete_ped(prev);
         _snprintf_s(note, sizeof note, _TRUNCATE, "Spawned %s", veh_name[vs.idx]);

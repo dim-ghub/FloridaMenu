@@ -121,6 +121,7 @@ static row rows_0b[] = {
     {"Saved Bookmarks", ROW_SUB, 0xe4, NULL, NULL, 0, 0, 0, 0},
     {"Save current position", ROW_ACTION, 0x00, NULL, NULL, 0, 0, 0, 0},
     {"Teleport to saved position", ROW_ACTION, 0x00, NULL, NULL, 0, 0, 0, 0},
+    {"Places & Waypoints", ROW_SUB, 0xf0, NULL, NULL, 0, 0, 0, 0},
 };
 static row rows_13[] = {
     {"Model", ROW_SECTION, 0x00, NULL, NULL, 0, 0, 0, 0},
@@ -138,6 +139,7 @@ static row rows_13[] = {
     {"Lock outfit", ROW_TOGGLE, 0x00, NULL, NULL, 0, 0, 0, 0},
     {"Story", ROW_SECTION, 0x00, NULL, NULL, 0, 0, 0, 0},
     {"Soft swap (the story keeps working)", ROW_SUB, 0xd5, NULL, NULL, 0, 0, 0, 0},
+    {"Wardrobe Extras", ROW_SUB, 0xef, NULL, NULL, 0, 0, 0, 0},
 };
 static row rows_15[] = {
     {"Help (top left)", ROW_SECTION, 0x00, NULL, NULL, 0, 0, 0, 0},
@@ -200,6 +202,7 @@ static row rows_1d[] = {
     {"Force mission fail (Wasted)", ROW_ACTION, 0x00, NULL, NULL, 0, 0, 0, 0},
     {"Keep doors unlocked", ROW_TOGGLE, 0x00, NULL, NULL, 0, 0, 0, 0},
     {"Lock nearby doors", ROW_TOGGLE, 0x00, NULL, NULL, 0, 0, 0, 0},
+    {"Crowd Control", ROW_SUB, 0xea, NULL, NULL, 0, 0, 0, 0},
 };
 static row rows_1e[] = {
     {"Natural weather", ROW_ACTION, 0x00, NULL, NULL, 0, 0, 0, 0},
@@ -249,6 +252,7 @@ static row rows_21[] = {
     {"VI-Patches Menu", ROW_SUB, 0xc0, NULL, NULL, 0, 0, 0, 0},
     {"Clean recording mode (hide HUD overlays)", ROW_TOGGLE, 0x00, NULL, NULL, 0, 0, 0, 0},
     {"Time while menu is open", ROW_LIST, 0x00, opts_5, NULL, 0, 0, 0, 0},
+    {"Story & Missions", ROW_SUB, 0xed, NULL, NULL, 0, 0, 0, 0},
 };
 static row rows_22[] = {
     {"Clear effect", ROW_ACTION, 0x00, NULL, NULL, 0, 0, 0, 0},
@@ -329,6 +333,7 @@ static row rows_25[] = {
     {"Destroy body", ROW_ACTION, 0x00, NULL, NULL, 0, 0, 0, 0},
     {"Explode vehicle", ROW_ACTION, 0x00, NULL, NULL, 0, 0, 0, 0},
     {"Delete current vehicle", ROW_ACTION, 0x00, NULL, NULL, 0, 0, 0, 0},
+    {"Vehicle Extras", ROW_SUB, 0xec, NULL, NULL, 0, 0, 0, 0},
 };
 static row rows_2a[] = {
     {"Colour", ROW_SECTION, 0x00, NULL, NULL, 0, 0, 0, 0},
@@ -354,6 +359,7 @@ static row rows_2e[] = {
     {"Max ammo", ROW_ACTION, 0x00, NULL, NULL, 0, 0, 0, 0},
     {"Refill clip", ROW_ACTION, 0x00, NULL, NULL, 0, 0, 0, 0},
     {"Remove all ammo", ROW_ACTION, 0x00, NULL, NULL, 0, 0, 0, 0},
+    {"Weapon Extras", ROW_SUB, 0xeb, NULL, NULL, 0, 0, 0, 0},
 };
 static row rows_31[] = {
     {"God mode", ROW_TOGGLE, 0x00, NULL, NULL, 0, 0, 0, 0},
@@ -367,6 +373,7 @@ static row rows_31[] = {
     {"Movement", ROW_SUB, 0xce, NULL, NULL, 0, 0, 0, 0},
     {"Stealth & invisibility", ROW_SUB, 0xcf, NULL, NULL, 0, 0, 0, 0},
     {"Possess, clone, forcefield", ROW_SUB, 0xd0, NULL, NULL, 0, 0, 0, 0},
+    {"Player Actions", ROW_SUB, 0xe9, NULL, NULL, 0, 0, 0, 0},
 };
 static row rows_32[] = {
     {"Jason & Lucia", ROW_SECTION, 0x00, NULL, NULL, 0, 0, 0, 0},
@@ -399,6 +406,7 @@ static row rows_32[] = {
     {"Add bank", ROW_LIST, 0x00, opts_13, NULL, 0, 0, 0, 0},
     {"Remove cash", ROW_LIST, 0x00, opts_13, NULL, 0, 0, 0, 0},
     {"Remove bank", ROW_LIST, 0x00, opts_13, NULL, 0, 0, 0, 0},
+    {"Money", ROW_SUB, 0xee, NULL, NULL, 0, 0, 0, 0},
 };
 static row rows_33[] = {
     {"Status", ROW_SECTION, 0x00, NULL, NULL, 0, 0, 0, 0},
@@ -908,7 +916,7 @@ static row rows_df[] = {
     {"One hit kill (melee)", ROW_TOGGLE, 0x00, NULL, NULL, 0, 0, 0, 0},
 };
 
-#define PAGE_COUNT 0xe9
+#define PAGE_COUNT 0xf7
 static page pages[PAGE_COUNT] = {
     [0x00] = {"Main Menu", rows_00, (int)(sizeof rows_00 / sizeof *rows_00)},
     [0x01] = {"Debug Menu", rows_01, (int)(sizeof rows_01 / sizeof *rows_01)},
@@ -1009,4 +1017,18 @@ static page pages[PAGE_COUNT] = {
     [0xe6] = {"NPC Actions", NULL, 0},
     [0xe7] = {"NPC Tasks", NULL, 0},
     [0xe8] = {"Scripts (Lua)", NULL, 0},
+    [0xe9] = {"Player Actions", NULL, 0},
+    [0xea] = {"Crowd Control", NULL, 0},
+    [0xeb] = {"Weapon Extras", NULL, 0},
+    [0xec] = {"Vehicle Extras", NULL, 0},
+    [0xed] = {"Story & Missions", NULL, 0},
+    [0xee] = {"Money", NULL, 0},
+    [0xef] = {"Wardrobe Extras", NULL, 0},
+    [0xf0] = {"Places & Waypoints", NULL, 0},
+    [0xf1] = {"Tattoos", NULL, 0},
+    [0xf2] = {"Tattoo", NULL, 0},
+    [0xf3] = {"Wardrobe", NULL, 0},
+    [0xf4] = {"Wardrobe item", NULL, 0},
+    [0xf5] = {"Outfits", NULL, 0},
+    [0xf6] = {"Body shape", NULL, 0},
 };

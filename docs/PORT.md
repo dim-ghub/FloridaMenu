@@ -114,6 +114,29 @@ These rows were omitted/removed from the Florida Xbox menu:
 | Layout > Blur | Needs a copy of the game's frame behind the menu; the HUD layer can't read it, and no screen-blur function was found. |
 | Vehicle Menu > Alarm, Fun > Set off car alarms | SET_VEHICLE_ALARM only sets a general flag in this build and START_VEHICLE_ALARM isn't in it, so neither row made an alarm sound (chiev-vi found the same in game). |
 
+### Rows added from chiev-vi: limits
+
+The pages 0xe9-0xf6 (from [chiev-vi](https://github.com/Lechefdev/chiev-vi)) call game code chiev-vi found for this build. Each part
+checks the game's code bytes at start-up and stays off if they differ. None of it is tested in game yet.
+
+| Row | Limit |
+|---|---|
+| Player size | Visual only: collision keeps the normal size, and the game puts the size back every frame, so the menu sets it every frame. |
+| Draw distance | Lasts one frame, so the menu sets it every frame while the slider isn't 10. |
+| Sea level | Moves the water that is loaded; water loaded later moves when the slider changes again. 0 puts it back. |
+| Fast motion | Uses the game's own switch that lets the time scale go above 1; the game also sets and clears it itself. |
+| Gym levels, Apply | Writes the character's stats: changes the save. Only after Read, and only when the game takes stat writes. |
+| No wallet limit | Changes the cash item's limit in memory until the game restarts; not the save. |
+| Set the stash | Changes the stash's cash stacks directly (as Kerosene does); 1 to 999,999,999. |
+| Mission commands | Sent like the pause menu's own; the game only acts on them during a mission. |
+| Mission starts | Moves you to the start; the mission only starts if the story has it open. |
+| Wardrobe items, tattoos, bags | One at a time; an item still loading is retried for about 2 seconds. Another character's items are refused. |
+| Outfits | One a second (Menyoo found switching quickly froze the game). |
+| Jam everyone else's guns | Hooks the game's two ammo setters the first time it's switched on; they stay in place (passing calls through) until the game closes. |
+| Squads | Spawned peds are copies of the player's model, as in chiev-vi. |
+| Jetpack, Go inside | Not added: the menu's No clip and the Teleport interiors already cover them. |
+| Story character spawn | Not added: chiev-vi found the story-character natives give no handle in free roam. |
+
 ### Known issues
 
 - **Stance:** one value (Ride height at 0, on some cars) is replaced by a

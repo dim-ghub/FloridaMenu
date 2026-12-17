@@ -209,6 +209,7 @@ at run time (vehicle and model lists, places, ...) count as one item each.
 - [x] Dirt (%) *(slider)* — ported, runs (`v_misc` checks it runs only)
 - [x] Lights *(list)* — ported, runs (`v_misc` checks it runs only)
 - [x] Open doors *(toggle)* — ported, runs (`v_misc` checks it runs only)
+- [x] Alarm *(toggle)* — ported, runs (`v_misc` checks it runs only)
 - **Personal vehicle**
 - [ ] Make personal vehicle *(action)* — makes the car you are in Jason's personal vehicle through the game's story vehicle service (from chiev-vi); Jason only; untested in game
 - [ ] Register vehicle *(action)* — marks the car as yours: owned, not stolen, no tracker, immobilizer or alarm; garage untouched; untested in game
@@ -673,6 +674,7 @@ at run time (vehicle and model lists, places, ...) count as one item each.
 - [x] Launch nearby vehicles *(action)* — ported, runs (`fun_nearby` checks it runs only)
 - [x] Kill nearby engines *(action)* — ported, runs (`fun_nearby` checks it runs only)
 - [x] Burst nearby tyres *(action)* — ported, runs (`fun_nearby` checks it runs only)
+- [x] Set off car alarms *(action)* — ported, runs (`fun_nearby` checks it runs only)
 - [x] Disco lights *(toggle)* — ported, runs (`fun_nearby` checks it runs only)
 
 #### Insanity (page 0xd3)
@@ -895,6 +897,63 @@ at run time (vehicle and model lists, places, ...) count as one item each.
 ## Animations (page 0x47)
 
 - [~] *(runtime-populated list)* — runtime list populated, not tested yet
+
+## Added from chiev-vi (pages 0xe9-0xf6)
+
+Ported from [Lechefdev/chiev-vi](https://github.com/Lechefdev/chiev-vi) (GPL-3.0).
+Written by hand (the generator has no self-test results for these): every row is `[~]`, ported and built, not
+tested in game yet. Rows whose natives or game code didn't check out at start-up stay off in the menu.
+
+### Player Actions (page 0xe9, from Self Menu)
+
+- [~] Hands up (15 s), Cower (10 s), Stop the emote, Use the nearest scenario *(actions)*
+- [~] Skydive (180 m up), Shockwave, Six-star wanted level *(actions)*
+- [~] Wet clothes, Bullet time while aiming, Fast motion (game speed x2) *(toggles)*
+- [~] Player size (%) *(slider)* — visual only, collision isn't scaled
+
+### Crowd Control (page 0xea, from World Menu)
+
+- [~] Handcuff the nearest person, Release, Nearby people surrender, Nearest person puts their hands up, Nearest person attacks you, Next radio station *(actions)*
+- [~] No random boats, No random trains *(toggles)*
+- [~] Squads: Spawn an attacker, Gang war (3 bodyguards against 3 attackers), Delete the squad *(actions)*; Survival waves *(toggle)*
+- [~] Sea level, Draw distance *(sliders)*
+
+### Weapon Extras (page 0xeb, from Weapon Menu)
+
+- [~] Hide carried weapons, Keep weapons when dead, Weapon in hand never wears out, Jam everyone else's guns *(toggles)*
+- [~] Clean the weapon in hand *(action)*
+
+### Vehicle Extras (page 0xec, from Vehicle Menu)
+
+- [~] Next factory version of this car, Spawn that police / service version, Side jump, Dash forward, Into the nearest train *(actions)*
+- [~] Emergency lights on / off (silent), Siren sound on / off, Next light pattern *(actions)*
+- [~] Tyre smoke colour *(action list)*; Lights brightness, Vehicle gravity *(sliders)*; Hold vehicle gravity *(toggle)*
+
+### Story & Missions (page 0xed, from Misc Menu)
+
+- [~] Switch to the other character, Take control of the other character, Teleport to the other character, Spawn the other character here (a look-alike) *(actions)*
+- [~] Skip the cutscene now *(action)*; Auto-skip cutscenes, Fast-forward the opening *(toggles)*
+- [~] Skip mission stage, Restart mission stage, Restart mission, Quit mission *(actions)* — the pause menu's own commands
+- [~] Day cycle speed *(list)*
+
+### Money (page 0xee, from Stats Menu)
+
+- [~] Show balances *(action)*; Cash, Bank, Stash, Total *(info)*
+- [~] Set the stash to *(action list)*; No wallet limit (up to $99,999,999) *(toggle)*
+
+### Wardrobe Extras (page 0xef, from Player Model Menu)
+
+- [~] Jason's outfits, Lucia's outfits (353 outfits, pages 0xf5) *(runtime-populated lists)*
+- [~] Random outfit for this model, Underwear, Default outfit, Undress, Remove all tattoos, Take the bags off *(actions)*
+- [~] Wardrobe items (10,005 items in 23 slots, pages 0xf3 / 0xf4), Tattoos (1,458 in 13 zones, pages 0xf1 / 0xf2) *(runtime-populated lists)*
+- [~] Body shape (page 0xf6): 27 sliders and Reset the body shape
+- [~] Gym levels (weight, muscle, cardio, focus) *(sliders)*; Read the gym levels, Apply the gym levels *(actions)* — changes the save
+
+### Places & Waypoints (page 0xf0, from Teleport)
+
+- [~] Set the waypoint 500 m ahead, Set the waypoint 2 km ahead *(actions)*
+- [~] Unlock all story places (733) *(toggle)*
+- [~] Mission starts: Mission *(list, 28)*, Go to its start, Set the waypoint there *(actions)*
 
 ## Left out of the Xbox port (PS5-only)
 

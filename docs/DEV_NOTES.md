@@ -1092,3 +1092,41 @@ car's decor 0x45EEBD7D, then 0E8E47D1+0x3B079C (the shop's grant, cost 0x8DDD3E9
 0E8E47D1+0x2373F9 and, if the tracking callback lags, finished with 0E8E47D1+0x3A1A82. Script calls run under
 script heap 2 (enter 0x644b10 / leave 0x644920). Programs are found through the root's import table (one level
 deeper too). Log lines start with `pv_reg:` / `veh_register:`. Jason only.
+
+## chiev-vi pages 0xe9-0xf6 (2026-12-17, compile-checked only, untested in game)
+
+`src/features/misc/chiev.c` (`cv_*`: pages, events, tick) and `src/features/misc/engine.c` (`eg_*`: game functions),
+data in `src/data/chiev_data.h` (generated from chiev-vi's `menyoo_data.inc`, `trainer_interiors.inc` and
+`trainer.hpp`). Sources: chiev-vi's `samples/trainer/trainer.hpp` and `src/games/gta6/`. `eg_install` / `eg_install_more` log
+`engine: ... parts on %#x` and which groups bound; a group whose bytes differ stays off and its rows aren't live.
+Every call into game code is under SEH; a fault turns that group off for the session (`engine: ... faulted`).
+
+Game functions (Xbox 1.0.2.1 RVAs, from chiev-vi; checked bytes are in `engine.c`):
+
+| Group | RVAs |
+|---|---|
+| entity resolve (ref -> object, type byte +0x30, entity id +0x9c) | 0x4372d0 |
+| cutscenes (Z-ROX) | manager read 0x3156012, lock read 0x3156001, lock enter 0x347fd0 / leave 0x2c59f0, can skip 0x3160340, skip 0x31602a0, opening byte from 0x2348f72 = 0x2348fd2 |
+| mission commands | dispatch 0x1b96760, manager global 0x74fc240, channel 0x01c46ad2, item selected 0xb841988c |
+| day cycle | setter 0x30138d0, value 0x7f028e4 |
+| draw distance | 0x3e57bb0 (one frame) |
+| game speed above 1 | flag 0xab778b0 (checked at 0x3e957ca) |
+| outfits | lookup 0x75e940, random 0x75f0e0, apply 0x2797ae0, MetaPed data 0xfe83b0 |
+| MetaPed items | type 0x2799490, base body 0x11d6060, remove categories 0x27ab720, protagonist checks 0x4b31a90 / 0x4b31af0, item lookup 0x65fb0, variation check 0x3e47940, handle 0x1a67930, loaded 0x19e4dd0, request 0x7a0e80, apply 0x19e4e60 |
+| body shape | set expression 0x27ab8d0, rebind 0x27ab9e0 (key 0x833288fb << 32 \| expression) |
+| stats | valid 0x12d0610, get 0xca3610, set 0x332f990, interface 0xa922f98, write gate byte 0x85687c0 |
+| waypoint | 0x2761060 |
+| sea level | water manager 0x92db3b0 (checked at 0x4e600e6 / 0x4e6016c) |
+| vehicle engine component | 0x4db7a10, lights 0x3d52950, gravity 0x11d9480, gravity scale 0x6c31090 |
+| vehicle variation / extras | 0x4e24670 + apply 0x114d590 (+0x700 checked), extras 0x4db6340 |
+| wallet (Kerosene) | cash 0xb7c9e0, bank 0xb7c910, stash 0xb7c990, total 0xb7ca30, stash walk 0x2eb7360 / 0x2eb6ca0, image size 0x0b06d000 |
+| wallet limit (Z-ROX) | item def find 0xb1ed80, registry 0xabb75a0, limit list +0x40 / count +0x48 |
+| jam other guns | clip setter 0xdfa360 (19-byte prologue), total setter 0xdfb290 (18), ammo store vtable 0x6396db0, holder at store-8, player global from 0x4b0330 |
+
+New natives (unnamed in chiev-vi's DB, named here by what chiev-vi uses them for): `N_WEAPON_NO_WEAR_778A`,
+`N_WEAPON_SOOT_1327` / `DIRT_7340` / `RUST_D24B`, `N_PLACE_UNAVAILABLE_4FE6`, `N_TYRE_SMOKE_1B9C`,
+`N_TOGGLE_MOD_AA47`, `N_HAS_SIREN_PATTERN_FC9D`, `N_SIREN_LIGHTS_1B91`; plus `_SET_EMERGENCY_VEHICLE_SIREN_STATE` and
+`SET_VEHICLE_HAS_MUTED_SIRENS`.
+
+Squads (attackers, gang war, survival waves, look-alike) use the same async spawn as zombie mode (`spawn_ped_async`,
+then the new ped of that model nearest the spot). Not done with script calls: chiev-vi spawns them as peds too.
