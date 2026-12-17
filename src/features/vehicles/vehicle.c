@@ -149,7 +149,6 @@ static nat_ref last_vehicle(void) {
     return v;
 }
 
-static int exists(nat_ref e);
 /* 1 car, 2 bike, 3 aircraft, 4 boat, -1 trailer; unknown models default to car unless strict (0). */
 static int veh_kind_s(uint64_t model, int strict) {
     for (int c = 0; c < VEHICLE_CATS; c++)
@@ -283,7 +282,7 @@ static void warp_tick(void) {
 static const char *text_label(uint32_t hash) {
     static const uint8_t head[] = {0x41, 0x57, 0x41, 0x56, 0x56, 0x57, 0x53, 0x48, 0x83, 0xec, 0x20, 0x4c, 0x8d, 0x35};
     if (!game_base || memcmp((const void *)(game_base + 0xb85cf0), head, sizeof head)) return NULL;
-    typedef const char *(*text_fn)(uint64_t *ctx, uint32_t hash, uint8_t fallback);
+    typedef const char *(TITLE_ABI *text_fn)(uint64_t *ctx, uint32_t hash, uint8_t fallback);
     uint64_t ctx = 0xffffffff00000000ull;
     return ((text_fn)(game_base + 0xb85cf0))(&ctx, hash, 1);
 }
@@ -443,9 +442,9 @@ static float topspeed_read(nat_ref v) {
     uint8_t *f1 = (uint8_t *)(g_image_base + 0xd35050), *f2 = (uint8_t *)(g_image_base + 0x4db7a10);
     if (!g_image_base || memcmp(f1, h1, sizeof h1) || memcmp(f2, h2, sizeof h2)) return NAN;
     uint64_t ref[2] = {v.a, v.b};
-    uint8_t *veh = ((uint8_t * (*)(uint64_t *))(void *)f1)(ref);
+    uint8_t *veh = ((uint8_t * (TITLE_ABI *)(uint64_t *))(void *)f1)(ref);
     if (!veh) return NAN;
-    uint8_t *mi = ((uint8_t * (*)(uint32_t))(void *)f2)(*(uint32_t *)(veh + 0x9c));
+    uint8_t *mi = ((uint8_t * (TITLE_ABI *)(uint32_t))(void *)f2)(*(uint32_t *)(veh + 0x9c));
     if (!mi) return NAN;
     float f;
     memcpy(&f, mi + 0x460, 4);
@@ -454,7 +453,6 @@ static float topspeed_read(nat_ref v) {
 
 /* Handling sliders modify model handling records in memory (shared by all vehicles
  * of that model); originals are restored on reset or vehicle change. */
-static int mem_read(uintptr_t at, void *out, size_t n);
 #define HD_N 8
 static const struct {
     uint32_t vt, dtor;
@@ -517,9 +515,9 @@ static uintptr_t hd_ext(nat_ref v) {
     uint32_t mi = 0;
     if (!v.a || !hd_code_ok()) return 0;
     uint64_t ref[2] = {v.a, v.b};
-    uintptr_t e = (uintptr_t)((uint8_t * (*)(uint64_t *))(void *)(g_image_base + 0xd35050))(ref);
+    uintptr_t e = (uintptr_t)((uint8_t * (TITLE_ABI *)(uint64_t *))(void *)(g_image_base + 0xd35050))(ref);
     if (!e || !mem_read(e + 0x9c, &mi, 4)) return 0;
-    return (uintptr_t)((uint8_t * (*)(uint32_t))(void *)(g_image_base + 0x1943a10))(mi);
+    return (uintptr_t)((uint8_t * (TITLE_ABI *)(uint32_t))(void *)(g_image_base + 0x1943a10))(mi);
 }
 
 /* Find handling record matching field f's vtable. */

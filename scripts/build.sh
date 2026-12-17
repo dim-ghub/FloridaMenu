@@ -11,11 +11,11 @@ lib=(/libpath:"$XWIN_DIR/crt/lib/x86_64" /libpath:"$XWIN_DIR/sdk/lib/um/x86_64" 
 VER=${FLORIDA_VERSION:-$(git -C "$ROOT" describe --tags --abbrev=0 2>/dev/null || echo "dev")}
 { printf '%s\n' --target=x86_64-pc-windows-msvc -fms-extensions -fms-compatibility -DWIN32_LEAN_AND_MEAN "-DFLORIDA_VERSION=\"$VER\""
   for d in crt/include sdk/include/ucrt sdk/include/um sdk/include/shared; do echo "-imsvc$XWIN_DIR/$d"; done
-  echo "-I$src"; echo "-I$lua_dir"; } >"$ROOT/compile_flags.txt"
+  echo "-I$src"; echo "-I$lua_dir"; echo "-include"; echo "core/platform.h"; } >"$ROOT/compile_flags.txt"
 # Compile every .c in src/ except legacy fragments #included by features.c; sort by basename for determinism.
 mapfile -t unity_inc < <(sed -n 's|^#include "\(.*\.c\)"|'"$src"'/features/\1|p' "$src/features/features.c")
 mapfile -t units < <(
-  find "$src" -name '*.c' | while IFS= read -r f; do
+  find "$src" -name '*.c' -not -path "$src/platform/*" | while IFS= read -r f; do
     skip=0
     for u in "${unity_inc[@]}"; do [ "$f" = "$u" ] && { skip=1; break; }; done
     [ $skip -eq 0 ] && printf '%s\t%s\n' "${f##*/}" "$f"
@@ -28,7 +28,7 @@ fi
 cd "$BUILD"
 llvm-rc /nologo /fo florida.res "$src/florida.rc"
 clang-cl --target=x86_64-pc-windows-msvc "${inc[@]}" -fuse-ld=lld-link \
-  /I"$src" /I"$lua_dir" /O2 /W4 /WX /MT /LD /D_CRT_SECURE_NO_WARNINGS /DWIN32_LEAN_AND_MEAN \
+  /I"$src" /I"$lua_dir" /FIcore/platform.h /O2 /W4 /WX /MT /LD /D_CRT_SECURE_NO_WARNINGS /DWIN32_LEAN_AND_MEAN \
   -DFLORIDA_VERSION="\"$VER\"" \
   -Wno-unused-command-line-argument -Wno-unused-function -Wno-missing-field-initializers \
   "${units[@]}" florida.res lua.lib /Fe:florida.dll \

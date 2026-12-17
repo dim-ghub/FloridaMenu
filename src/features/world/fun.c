@@ -136,11 +136,11 @@ static void anywhere_restore(nat_ref ped) {
  * - SET_CURRENT_PED_WEAPON impl (0x4aa2e50): blocks scripts from forcing player unarmed on entry.
  * - DisableInput (0x198c8a0): blocks DISABLE_PLAYER_FIRING (0x451a430) used in safehouses/penthouses.
  * - DISABLE_CONTROL_ACTION impl (0x4bed290): blocks disabling attack/aim/melee controls in safehouses. */
-typedef uint8_t (*weap_restr_fn)(const void *pos, uint32_t ped_idx, const void *mask, const void *weap_info);
-typedef void *(*vol_restr_fn)(const void *query, const void *mask, uint32_t a3, const void *cb);
-typedef void (*scpw_fn)(void *cped, uint32_t weap, int a3, int a4, int a5, int a6, int a7);
-typedef void (*dis_in_fn)(void *mgr, const uint8_t *id, int flags);
-typedef void (*dca_fn)(int group, uint32_t hash, int disable);
+typedef uint8_t (TITLE_ABI *weap_restr_fn)(const void *pos, uint32_t ped_idx, const void *mask, const void *weap_info);
+typedef void *(TITLE_ABI *vol_restr_fn)(const void *query, const void *mask, uint32_t a3, const void *cb);
+typedef void (TITLE_ABI *scpw_fn)(void *cped, uint32_t weap, int a3, int a4, int a5, int a6, int a7);
+typedef void (TITLE_ABI *dis_in_fn)(void *mgr, const uint8_t *id, int flags);
+typedef void (TITLE_ABI *dca_fn)(int group, uint32_t hash, int disable);
 
 static struct {
     int hooks_tried;
@@ -152,23 +152,23 @@ static struct {
     void *player_cped;
 } sa_hk;
 
-static uint8_t sa_restr_hook(const void *pos, uint32_t ped_idx, const void *mask, const void *weap_info) {
+static TITLE_ABI uint8_t sa_restr_hook(const void *pos, uint32_t ped_idx, const void *mask, const void *weap_info) {
     if (sa.on) return 0;
     return sa_hk.restr_orig(pos, ped_idx, mask, weap_info);
 }
 
-static void *sa_vol_hook(const void *query, const void *mask, uint32_t a3, const void *cb) {
+static TITLE_ABI void *sa_vol_hook(const void *query, const void *mask, uint32_t a3, const void *cb) {
     if (sa.on && query && *(const uint32_t *)((const uint8_t *)query + 0x58) == 0x6du) return NULL;
     return sa_hk.vol_orig(query, mask, a3, cb);
 }
 
-static void sa_scpw_hook(void *cped, uint32_t weap, int a3, int a4, int a5, int a6, int a7) {
+static TITLE_ABI void sa_scpw_hook(void *cped, uint32_t weap, int a3, int a4, int a5, int a6, int a7) {
     if (sa.on && cped && cped == sa_hk.player_cped && (weap == 0x5595784fu || weap == 0xa2719263u || weap == 0))
         return;
     sa_hk.scpw_orig(cped, weap, a3, a4, a5, a6, a7);
 }
 
-static void sa_dis_in_hook(void *mgr, const uint8_t *id, int flags) {
+static TITLE_ABI void sa_dis_in_hook(void *mgr, const uint8_t *id, int flags) {
     if (sa.on && g_image_base) {
         uintptr_t ra = (uintptr_t)__builtin_return_address(0) - g_image_base;
         if (ra == SA_DIS_FIRE_RET_A_RVA || ra == SA_DIS_FIRE_RET_B_RVA) return;
@@ -176,7 +176,7 @@ static void sa_dis_in_hook(void *mgr, const uint8_t *id, int flags) {
     sa_hk.dis_in_orig(mgr, id, flags);
 }
 
-static void sa_dca_hook(int group, uint32_t hash, int disable) {
+static TITLE_ABI void sa_dca_hook(int group, uint32_t hash, int disable) {
     if (sa.on && group == 0 &&
         (hash == 0x07ce1e61u || hash == 0xf84fa74fu || hash == 0x31219490u || hash == 0x7f8d09b8u))
         return;
@@ -219,7 +219,7 @@ static void anywhere_tick(nat_ref ped, unsigned tick_n, nat_ref shot) {
     }
     anywhere_install_hooks();
     if (g_image_base) {
-        typedef void *(*cped_fn)(const nat_ref *);
+        typedef void *(TITLE_ABI *cped_fn)(const nat_ref *);
         sa_hk.player_cped = ((cped_fn)(g_image_base + INV_CPED_RVA))(&ped);
     }
     if (!sa.on) {
@@ -602,9 +602,7 @@ static struct {
 
 static void model_request(uint64_t h);
 static void vehicle_create(uint64_t model, vec3 p, float heading);
-static float entity_heading(nat_ref e);
 static void delete_ped(nat_ref p);
-static uint64_t model_of(nat_ref p);
 
 static int shot_veh_known(nat_ref v) {
     for (int i = 0; i < sv.n; i++)

@@ -13,7 +13,7 @@
 #define HUD_NAME ",824949,"
 #define HUD_MIN_CHILDREN 10
 
-typedef float (*advance_fn)(void *movie, float dt, unsigned catch_up, uint8_t capture);
+typedef float (TITLE_ABI *advance_fn)(void *movie, float dt, unsigned catch_up, uint8_t capture);
 static advance_fn g_advance;
 static void *volatile g_hud;
 
@@ -31,7 +31,7 @@ static unsigned movie_children(void *m) {
     return c ? *(uint32_t *)(c + 0xe0) : 0;
 }
 
-static float advance_hook(void *movie, float dt, unsigned catch_up, uint8_t capture) {
+static TITLE_ABI float advance_hook(void *movie, float dt, unsigned catch_up, uint8_t capture) {
     float r = g_advance(movie, dt, catch_up, capture);
     if (g_hud) {
         if (g_hud == movie) ui_frame(movie);

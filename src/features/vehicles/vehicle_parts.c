@@ -98,14 +98,14 @@ static int vp_code_ok(void) {
 static uintptr_t vp_entity(nat_ref v) {
     if (!v.a || !vp_code_ok()) return 0;
     uint64_t ref[2] = {v.a, v.b};
-    return (uintptr_t)((uint8_t * (*)(uint64_t *))(void *)(g_image_base + 0xd35050))(ref);
+    return (uintptr_t)((uint8_t * (TITLE_ABI *)(uint64_t *))(void *)(g_image_base + 0xd35050))(ref);
 }
 
 static uintptr_t vp_record(nat_ref v) {
     uintptr_t e = vp_entity(v);
     uint32_t idx;
     if (!e || !mem_read(e + 0x9c, &idx, 4)) return 0;
-    return (uintptr_t)((uint8_t * (*)(uint32_t))(void *)(g_image_base + 0x4e68150))(idx);
+    return (uintptr_t)((uint8_t * (TITLE_ABI *)(uint32_t))(void *)(g_image_base + 0x4e68150))(idx);
 }
 
 static uint32_t vp_installed(nat_ref v, uint32_t slot) {

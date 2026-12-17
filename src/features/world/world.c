@@ -24,8 +24,6 @@ static void clear_area_now(nat_ref ped, float rad) {
 }
 
 /* got[3]: {vehicles, peds, animals} deleted. */
-static int exists(nat_ref e);
-static int same(nat_ref x, nat_ref y);
 static int is_human(nat_ref p) { return (int)(nat_call(N_IS_PED_HUMAN, (uint64_t[2]){p.a, p.b}, 2, NULL) & 1); }
 static void delete_ped(nat_ref p);
 static nat_ref clr_seen[256];
@@ -127,8 +125,8 @@ int ep_slot(const ep_hdr *h, uint32_t i, uint32_t flag, int type, ep_ent *e) {
 }
 
 static int ep_clearable(const ep_ent *e) {
-    typedef uintptr_t (*comp_fn)(uint32_t);
-    typedef uint8_t (*flag_fn)(uint32_t);
+    typedef uintptr_t (TITLE_ABI *comp_fn)(uint32_t);
+    typedef uint8_t (TITLE_ABI *flag_fn)(uint32_t);
     uint64_t phys = 0;
     if (!mem_read(e->at + 0x38, &phys, 8) || !phys) return 0;
     if (!((comp_fn)(g_image_base + EP_COMP66_RVA))(e->id)) return 0;
@@ -136,7 +134,7 @@ static int ep_clearable(const ep_ent *e) {
 }
 
 static uint64_t ep_model(const ep_ent *e) {
-    typedef uintptr_t (*mi_fn)(uint32_t);
+    typedef uintptr_t (TITLE_ABI *mi_fn)(uint32_t);
     uintptr_t arch = 0, mi;
     uint32_t idx = 0;
     uint64_t hash = 0;
@@ -147,7 +145,7 @@ static uint64_t ep_model(const ep_ent *e) {
 }
 
 static nat_ref ep_ref(const ep_ent *e) {
-    typedef void (*ref_fn)(uintptr_t, nat_ref *, int);
+    typedef void (TITLE_ABI *ref_fn)(uintptr_t, nat_ref *, int);
     nat_ref r0 = {0, 0};
     ((ref_fn)(g_image_base + EP_TOREF_RVA))(e->at, &r0, 0);
     if (!r0.a && !r0.b) ((ref_fn)(g_image_base + EP_TOREF_RVA))(e->at, &r0, 2);

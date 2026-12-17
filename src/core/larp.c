@@ -403,6 +403,14 @@ uint32_t larp_title_tls_index(void) {
     return cached;
 }
 
+uintptr_t plat_title_tls_block(void) {
+    uint32_t slot = larp_title_tls_index();
+    uintptr_t tls = (uintptr_t)__readgsqword(0x58), block = 0;
+    if (!tls || slot == ~0u) return 0;
+    if (!ReadProcessMemory(GetCurrentProcess(), (const void *)(tls + (uintptr_t)slot * 8), &block, 8, NULL)) return 0;
+    return block;
+}
+
 static void boot_note(const char *fmt, ...) {
     wchar_t path[MAX_PATH];
     HMODULE self = NULL;

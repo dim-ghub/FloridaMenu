@@ -981,9 +981,9 @@ static int inv_fns_ok(void) {
 static uintptr_t inv_of(nat_ref ped, uintptr_t *owner) {
     if (!ped.a || !inv_fns_ok()) return 0;
     __declspec(align(16)) uint64_t h[2] = {ped.a, ped.b};
-    uint8_t *c = ((uint8_t * (*)(void *))(g_image_base + INV_CPED_RVA))(h);
+    uint8_t *c = ((uint8_t * (TITLE_ABI *)(void *))(g_image_base + INV_CPED_RVA))(h);
     if (!ptr_ok(c)) return 0;
-    uintptr_t inv = (uintptr_t)((void *(*)(uint32_t))(g_image_base + INV_OF_RVA))(*(uint32_t *)(c + 0x9c));
+    uintptr_t inv = (uintptr_t)((void *(TITLE_ABI *)(uint32_t))(g_image_base + INV_OF_RVA))(*(uint32_t *)(c + 0x9c));
     if (!ptr_ok((void *)inv) || !ptr_ok((void *)(inv + 0x198))) return 0;
     uintptr_t own = *(uintptr_t *)(inv + 0x198);
     if (owner) *owner = ptr_ok((void *)own) ? own : inv;
@@ -997,7 +997,7 @@ static uint32_t inv_refused(void) {
 
 static int inv_have(uintptr_t inv, uint32_t h) {
     if (!inv) return -1;
-    return ((int (*)(void *, uint32_t))(g_image_base + INV_COUNT_RVA))((void *)(inv + 0x190), h);
+    return ((int (TITLE_ABI *)(void *, uint32_t))(g_image_base + INV_COUNT_RVA))((void *)(inv + 0x190), h);
 }
 
 /* Returns 1 given, 0 refused, -1 unavailable. */
@@ -1007,7 +1007,7 @@ static int inv_give(nat_ref ped, uint32_t h, int count) {
     __declspec(align(16)) uint32_t out[8] = {0};
     uint8_t flag = 0;
     int before = inv_have(inv, h);
-    ((void (*)(void *, uint32_t *, uint32_t, int64_t, uint32_t, uint8_t *))(g_image_base + INV_GIVE_RVA))(
+    ((void (TITLE_ABI *)(void *, uint32_t *, uint32_t, int64_t, uint32_t, uint8_t *))(g_image_base + INV_GIVE_RVA))(
         (void *)own, out, h, (int64_t)count, INV_REASON, &flag);
     uint32_t refused = inv_refused();
     int ok = out[0] != 0 && out[0] != refused;
@@ -1019,7 +1019,7 @@ static int inv_give(nat_ref ped, uint32_t h, int count) {
         const uint8_t *f = (const uint8_t *)(g_image_base + 0xb1ed80u);
         const uintptr_t *db = (const uintptr_t *)(g_image_base + 0xabb75a0u);
         if (ptr_ok(f) && !memcmp(f, lk, sizeof lk) && ptr_ok(db) && ptr_ok((void *)*db)) {
-            void *def = ((void *(*)(void *, uint32_t))f)((void *)*db, h);
+            void *def = ((void *(TITLE_ABI *)(void *, uint32_t))f)((void *)*db, h);
             log_printf("features: inv give %08x: item database entry %p (%s)", h, def,
                        def ? "known item, the inventory had no place for it" : "no such item in this build");
         }
@@ -1114,7 +1114,7 @@ static int inv_money_take(nat_ref ped, int bank, int amount) {
     static uint8_t buf[0x50], d_remove[32];
     uintptr_t own = 0, inv = inv_of(ped, &own);
     if (!inv || amount <= 0) return 0;
-    void *reg = ((void *(*)(uint32_t))(g_image_base + INV_REG_RVA))(bank ? 0x545aa73au : 0x96f2de61u);
+    void *reg = ((void *(TITLE_ABI *)(uint32_t))(g_image_base + INV_REG_RVA))(bank ? 0x545aa73au : 0x96f2de61u);
     if (!reg) {
         log_printf("features: money take: no registry entry for %s", bank ? "bank" : "cash");
         return 0;
@@ -1122,7 +1122,7 @@ static int inv_money_take(nat_ref ped, int bank, int amount) {
     memset(&L, 0, sizeof L);
     L.cap = 16;
     L.data = L.inl;
-    uint8_t found = ((uint8_t (*)(void *, uint32_t, int64_t, void *, void *, uint64_t))(g_image_base + INV_FIND_RVA))(
+    uint8_t found = ((uint8_t (TITLE_ABI *)(void *, uint32_t, int64_t, void *, void *, uint64_t))(g_image_base + INV_FIND_RVA))(
         (void *)own, 0x7c407083u, (int64_t)amount, &L, reg, 0);
     if (L.data != L.inl) log_printf("features: money take: the game grew the list to %u entries", L.cnt);
     if (!found || !L.cnt || L.data != L.inl) {
@@ -1178,12 +1178,12 @@ static int64_t inv_money_count(nat_ref ped, int bank) {
     } L;
     uintptr_t own = 0, inv = inv_of(ped, &own);
     if (!inv) return -1;
-    void *reg = ((void *(*)(uint32_t))(g_image_base + INV_REG_RVA))(bank ? 0x545aa73au : 0x96f2de61u);
+    void *reg = ((void *(TITLE_ABI *)(uint32_t))(g_image_base + INV_REG_RVA))(bank ? 0x545aa73au : 0x96f2de61u);
     if (!reg) return -1;
     memset(&L, 0, sizeof L);
     L.cap = 16;
     L.data = L.inl;
-    ((uint8_t (*)(void *, uint32_t, int64_t, void *, void *, uint64_t))(g_image_base + INV_FIND_RVA))(
+    ((uint8_t (TITLE_ABI *)(void *, uint32_t, int64_t, void *, void *, uint64_t))(g_image_base + INV_FIND_RVA))(
         (void *)own, 0x7c407083u, (int64_t)1 << 40, &L, reg, 0);
     if (!L.data || L.cnt > 4096 || !ptr_ok(L.data)) return -1;
     int64_t sum = 0;

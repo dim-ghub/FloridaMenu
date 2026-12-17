@@ -10,7 +10,7 @@ typedef struct nat_ctx {
     int32_t retc;
 } nat_ctx;
 
-typedef void (*nat_fn)(nat_ctx *);
+typedef void (TITLE_ABI *nat_fn)(nat_ctx *);
 
 static const struct {
     const char *name;

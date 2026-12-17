@@ -281,7 +281,7 @@ static void retry_images(void) {
 /* Stream non-resident texture dictionaries via the game's TxdStore helper;
  * returns 1 when resident (or 1 with out == NULL if hash is unknown). */
 /* TXD_REQUEST_RVA comes from core/offsets.h */
-typedef uint8_t (*txd_request_fn)(uint64_t hash, int mode, uint32_t *index, uint32_t *req, void **out);
+typedef uint8_t (TITLE_ABI *txd_request_fn)(uint64_t hash, int mode, uint32_t *index, uint32_t *req, void **out);
 static const uint8_t txd_request_head[] = {0x41, 0x56, 0x56, 0x57, 0x55, 0x53, 0x48, 0x83, 0xec, 0x30};
 static const uint64_t art_dicts[] = {0xf12c8d5e71c5119bull, 0x97af5e91d0cf2a75ull};
 static uint32_t art_req[2] = {0x0fffffff, 0x0fffffff};

@@ -29,9 +29,9 @@ static const struct {
     /* verifies DRAW_BUFFER_RVA reference */
     {0x3c34764, 7, {0x48, 0x63, 0x05, 0xa5, 0xc5, 0x5d, 0x06}},
 };
-typedef int (*rt_lookup_fn)(uint64_t id);
-typedef int (*rt_register_fn)(const void *array);
-typedef void (*rt_release_fn)(int slot);
+typedef int (TITLE_ABI *rt_lookup_fn)(uint64_t id);
+typedef int (TITLE_ABI *rt_register_fn)(const void *array);
+typedef void (TITLE_ABI *rt_release_fn)(int slot);
 
 static struct {
     int state; /* 0 unchecked, 1 ok, -1 off */
@@ -181,10 +181,10 @@ static void preview_frame(void) {
 static int tick_filter(EXCEPTION_POINTERS *e);
 
 static void safe_preview(void) {
-    __try {
+    PV_TRY {
         preview_frame();
-    } __except (tick_filter(GetExceptionInformation())) {
+    } PV_EXCEPT(tick_filter(GetExceptionInformation())) {
         pv.state = -1;
         log_printf("preview: exception; side panel pictures off");
-    }
+    } PV_END
 }

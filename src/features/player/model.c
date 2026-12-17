@@ -153,7 +153,7 @@ static int outfit_build(int32_t id) {
     uint8_t chk[sizeof look];
     if (!g_image_base || !mem_read(g_image_base + OUTFIT_BUILD_RVA, chk, sizeof chk) || memcmp(chk, look, sizeof look))
         return 0;
-    typedef char (*build_fn)(int32_t, int32_t, void *, void *);
+    typedef char (TITLE_ABI *build_fn)(int32_t, int32_t, void *, void *);
     __declspec(align(32)) uint8_t z1[32] = {0}, z2[32] = {0};
     return ((build_fn)(g_image_base + OUTFIT_BUILD_RVA))(id, 6, z1, z2) != 0;
 }
@@ -175,7 +175,7 @@ static int outfit_fns_ok(void) {
 
 static uint32_t outfit_item_cat(uint32_t item) {
     if (!outfit_fns_ok()) return 0;
-    typedef uint8_t *(*lookup_fn)(uint8_t, uint32_t);
+    typedef uint8_t *(TITLE_ABI *lookup_fn)(uint8_t, uint32_t);
     uint8_t *rec = ((lookup_fn)(g_image_base + OUTFIT_ITEM_RVA))(0, item);
     uint32_t cat = 0;
     if (rec) mem_read((uintptr_t)rec + 0x18, &cat, 4);
@@ -183,7 +183,7 @@ static uint32_t outfit_item_cat(uint32_t item) {
 }
 
 static int outfit_cat_kept(uint32_t cat) {
-    typedef char (*keep_fn)(uint32_t);
+    typedef char (TITLE_ABI *keep_fn)(uint32_t);
     return outfit_fns_ok() && ((keep_fn)(g_image_base + OUTFIT_KEEP_RVA))(cat) != 0;
 }
 
@@ -478,7 +478,7 @@ static int oc_load_map(void) {
 
 static uintptr_t oc_record(uint32_t hash) {
     if (!hash || !outfit_fns_ok()) return 0;
-    typedef uint8_t *(*lookup_fn)(uint8_t, uint32_t);
+    typedef uint8_t *(TITLE_ABI *lookup_fn)(uint8_t, uint32_t);
     return (uintptr_t)((lookup_fn)(game_base + OUTFIT_ITEM_RVA))(0, hash);
 }
 
@@ -1023,7 +1023,7 @@ static int ro_fns_ok(void) {
 static uint64_t ro_model_key(nat_ref p) {
     if (!ro_fns_ok() || !exists(p)) return 0;
     __declspec(align(16)) uint64_t h[2] = {p.a, p.b};
-    typedef uint8_t *(*cped_fn)(void *);
+    typedef uint8_t *(TITLE_ABI *cped_fn)(void *);
     uint8_t *c = ((cped_fn)(g_image_base + CPED_RVA))(h);
     uint64_t arch = c ? wd_p((uintptr_t)c + 0x20) : 0;
     return arch ? wd_p((uintptr_t)arch + 0x60) : 0;
@@ -1041,7 +1041,7 @@ static void ro_read(nat_ref me, int arg) {
     nat_ref p = arg ? ro_other() : me;
     uint64_t key = arg && same(p, me) ? 0 : ro_model_key(p);
     ro.failed = !key;
-    typedef uint8_t *(*entry_fn)(uint64_t, uint32_t);
+    typedef uint8_t *(TITLE_ABI *entry_fn)(uint64_t, uint32_t);
     for (int i = 0; key && i < RO_MAX; i++) {
         uint8_t *e = ((entry_fn)(g_image_base + RO_ENTRY_RVA))(key, (uint32_t)i);
         uint32_t h = e ? wd_u32((uintptr_t)e) : 0;
@@ -1082,7 +1082,7 @@ static void ro_event(const menu_event *e, char *note, size_t n) {
 }
 
 static void ro_free(void) {
-    typedef void (*free_fn)(void *);
+    typedef void (TITLE_ABI *free_fn)(void *);
     if (*(uint32_t *)ro.req) ((free_fn)(g_image_base + RO_FREE_RVA))(ro.req);
     memset(ro.req, 0, sizeof ro.req);
     ro.busy = 0;
@@ -1096,8 +1096,8 @@ static void ro_start(nat_ref me) {
         menu_note(ro.pick_arg ? "No other protagonist here" : "Couldn't read the model");
         return;
     }
-    typedef void *(*make_fn)(void *, uint64_t, uint32_t);
-    typedef void *(*load_fn)(void *, void *, uint32_t, void *, void *, void *);
+    typedef void *(TITLE_ABI *make_fn)(void *, uint64_t, uint32_t);
+    typedef void *(TITLE_ABI *load_fn)(void *, void *, uint32_t, void *, void *, void *);
     memset(ro.req, 0, sizeof ro.req);
     ((make_fn)(g_image_base + RO_MAKE_RVA))(ro.req, key, ro.pick);
     if (!*(uint32_t *)ro.req) {
@@ -1634,7 +1634,7 @@ static uintptr_t pmx_info_of(uint32_t idx, int loaded) {
 static uintptr_t pmx_arch(nat_ref p) {
     if (!ro_fns_ok() || !exists(p)) return 0;
     __declspec(align(16)) uint64_t h[2] = {p.a, p.b};
-    typedef uint8_t *(*cped_fn)(void *);
+    typedef uint8_t *(TITLE_ABI *cped_fn)(void *);
     uint8_t *c = ((cped_fn)(g_image_base + CPED_RVA))(h);
     uint64_t a = c ? wd_p((uintptr_t)c + 0x20) : 0;
     return pmx_ptr_ok(a) ? (uintptr_t)a : 0;

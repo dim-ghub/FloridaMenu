@@ -35,50 +35,50 @@ typedef struct {
 static struct {
     int can;     /* EG_* parts whose code checked out */
     int faulted; /* EG_* parts turned off after a caught fault */
-    void *(*resolve)(const uint64_t *ref);
+    void *(TITLE_ABI *resolve)(const uint64_t *ref);
     /* scenes */
     uintptr_t sc_manager, sc_lock, sc_opening;
-    void (*sc_enter)(uintptr_t *guard, uintptr_t lock);
-    void (*sc_leave)(uintptr_t lock);
-    uint8_t (*sc_can_skip)(const uint32_t *ref);
-    void (*sc_skip)(const uint32_t *ref);
+    void (TITLE_ABI *sc_enter)(uintptr_t *guard, uintptr_t lock);
+    void (TITLE_ABI *sc_leave)(uintptr_t lock);
+    uint8_t (TITLE_ABI *sc_can_skip)(const uint32_t *ref);
+    void (TITLE_ABI *sc_skip)(const uint32_t *ref);
     /* mission */
-    uint8_t (*dispatch)(uintptr_t mgr, uint32_t channel, const void *payload);
-    void (*clock)(uint32_t ms);
-    void (*lod)(float scale);
+    uint8_t (TITLE_ABI *dispatch)(uintptr_t mgr, uint32_t channel, const void *payload);
+    void (TITLE_ABI *clock)(uint32_t ms);
+    void (TITLE_ABI *lod)(float scale);
     /* outfits, MetaPed items */
-    uintptr_t (*metaped_data)(uint32_t entity_id);
-    void (*outfit_lookup)(eg_outfit_handle *out, uint32_t model_id, uint32_t outfit);
-    void (*outfit_random)(eg_outfit_handle *out, uint32_t model_id, const void *none);
-    void (*outfit_apply)(uint32_t *token, uintptr_t ped, uint8_t mode, const eg_outfit_handle *h, uint8_t detail,
+    uintptr_t (TITLE_ABI *metaped_data)(uint32_t entity_id);
+    void (TITLE_ABI *outfit_lookup)(eg_outfit_handle *out, uint32_t model_id, uint32_t outfit);
+    void (TITLE_ABI *outfit_random)(eg_outfit_handle *out, uint32_t model_id, const void *none);
+    void (TITLE_ABI *outfit_apply)(uint32_t *token, uintptr_t ped, uint8_t mode, const eg_outfit_handle *h, uint8_t detail,
                          const void *zero32);
-    void (*set_expr)(uintptr_t ped, uint64_t key, float value);
-    void (*apply_exprs)(uintptr_t ped);
-    uint8_t (*metaped_type)(uint64_t model_hash);
-    uint8_t (*is_base_body)(uint32_t category);
-    void (*remove_cats)(uintptr_t ped, const eg_cat_list *cats, uint8_t *removed, uint8_t reason);
-    uint8_t (*protag_male)(uintptr_t ped);
-    uint8_t (*protag_female)(uintptr_t ped);
-    uintptr_t (*lookup_item)(uint8_t type, uint32_t item);
-    uint8_t (*validate_var)(uint8_t type, uint32_t item, uint32_t variation);
-    void (*build_handle)(uint8_t *handle12, uint32_t item, uint8_t type, uint32_t variation);
-    uint8_t (*is_loaded)(const uint8_t *handle12);
-    void (*request)(uint8_t *out32, const uint8_t *handle12, uint8_t flags, const void *z16, const void *z32a,
+    void (TITLE_ABI *set_expr)(uintptr_t ped, uint64_t key, float value);
+    void (TITLE_ABI *apply_exprs)(uintptr_t ped);
+    uint8_t (TITLE_ABI *metaped_type)(uint64_t model_hash);
+    uint8_t (TITLE_ABI *is_base_body)(uint32_t category);
+    void (TITLE_ABI *remove_cats)(uintptr_t ped, const eg_cat_list *cats, uint8_t *removed, uint8_t reason);
+    uint8_t (TITLE_ABI *protag_male)(uintptr_t ped);
+    uint8_t (TITLE_ABI *protag_female)(uintptr_t ped);
+    uintptr_t (TITLE_ABI *lookup_item)(uint8_t type, uint32_t item);
+    uint8_t (TITLE_ABI *validate_var)(uint8_t type, uint32_t item, uint32_t variation);
+    void (TITLE_ABI *build_handle)(uint8_t *handle12, uint32_t item, uint8_t type, uint32_t variation);
+    uint8_t (TITLE_ABI *is_loaded)(const uint8_t *handle12);
+    void (TITLE_ABI *request)(uint8_t *out32, const uint8_t *handle12, uint8_t flags, const void *z16, const void *z32a,
                     const void *z32b);
-    uint8_t (*apply_item)(uintptr_t ped, const uint8_t *handle12, uint8_t replace, const void *none, const void *z32a,
+    uint8_t (TITLE_ABI *apply_item)(uintptr_t ped, const uint8_t *handle12, uint8_t replace, const void *none, const void *z32a,
                           const void *z32b);
     uint8_t requested[12];
     uint32_t request_polls;
     /* vehicle engine component */
-    uintptr_t (*engine_comp)(uint32_t entity_id);
-    void (*light_mult)(uintptr_t comp, float value);
-    void (*gravity)(uintptr_t comp, float value);
+    uintptr_t (TITLE_ABI *engine_comp)(uint32_t entity_id);
+    void (TITLE_ABI *light_mult)(uintptr_t comp, float value);
+    void (TITLE_ABI *gravity)(uintptr_t comp, float value);
     uintptr_t gravity_scale;
     /* waypoint, stats */
-    void (*set_waypoint)(const float *p1, const float *p2, float radius, uint32_t use_p2, uint32_t flags, uint32_t src);
-    uint8_t (*stat_valid)(const eg_stat_id *id);
-    int32_t (*stat_get)(const eg_stat_id *id);
-    uint8_t (*stat_set)(const eg_stat_id *id, int32_t value, uint64_t flag);
+    void (TITLE_ABI *set_waypoint)(const float *p1, const float *p2, float radius, uint32_t use_p2, uint32_t flags, uint32_t src);
+    uint8_t (TITLE_ABI *stat_valid)(const eg_stat_id *id);
+    int32_t (TITLE_ABI *stat_get)(const eg_stat_id *id);
+    uint8_t (TITLE_ABI *stat_set)(const eg_stat_id *id, int32_t value, uint64_t flag);
 } eg;
 
 #define EG_DEFAULT_VARIATION 0x44e21c90u
@@ -90,11 +90,11 @@ static int eg_plausible(uintptr_t p) {
 }
 static int eg_match(uint32_t rva, const uint8_t *b, size_t n) {
     if (!g_image_base || (size_t)rva + n > g_image_size) return 0;
-    __try {
+    PV_TRY {
         return memcmp((const void *)(g_image_base + rva), b, n) == 0;
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
+    } PV_EXCEPT(EXCEPTION_EXECUTE_HANDLER) {
         return 0;
-    }
+    } PV_END
 }
 /* rip-relative operand at site+at (disp32 at site+at+disp_off, instruction ends at site+at+len). */
 static uintptr_t eg_rip(uint32_t site, int disp_off, int len) {
@@ -111,26 +111,26 @@ static void eg_fault(int part, const char *what) {
     log_printf("engine: %s faulted in the game's code (caught): off for this session", what);
 }
 static int eg_rd64(uintptr_t at, uint64_t *out) {
-    __try {
+    PV_TRY {
         *out = *(const volatile uint64_t *)at;
         return 1;
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
+    } PV_EXCEPT(EXCEPTION_EXECUTE_HANDLER) {
         return 0;
-    }
+    } PV_END
 }
 
 /* The game object behind a script reference when its type byte (+0x30) is `type`, else 0. */
 static uintptr_t eg_object(nat_ref r, uint8_t type, uint32_t *entity_id) {
     if (!eg.resolve || !r.a) return 0;
     uint64_t ref[2] = {r.a, r.b};
-    __try {
+    PV_TRY {
         uintptr_t e = (uintptr_t)eg.resolve(ref);
         if (!eg_plausible(e) || *(const uint8_t *)(e + 0x30) != type) return 0;
         if (entity_id) *entity_id = *(const uint32_t *)(e + 0x9c);
         return e;
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
+    } PV_EXCEPT(EXCEPTION_EXECUTE_HANDLER) {
         return 0;
-    }
+    } PV_END
 }
 
 /* ------------------------------------------------------------------ cutscenes (Z-ROX via chiev-vi scenes::) */
@@ -141,7 +141,7 @@ typedef struct {
 } eg_scene;
 
 static int eg_walk_scenes(uintptr_t mgr, eg_scene *out) {
-    __try {
+    PV_TRY {
         uint32_t groups = *(const uint32_t *)(mgr + 0x08);
         uintptr_t base = *(const uintptr_t *)(mgr + 0x10);
         if (!eg_plausible(base) || groups > 64) return 0;
@@ -162,9 +162,9 @@ static int eg_walk_scenes(uintptr_t mgr, eg_scene *out) {
             }
         }
         return n;
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
+    } PV_EXCEPT(EXCEPTION_EXECUTE_HANDLER) {
         return 0;
-    }
+    } PV_END
 }
 /* The scene map, read under the manager's reader lock (always left again); -1 unreadable. */
 static int eg_read_scenes(eg_scene *out) {
@@ -173,18 +173,18 @@ static int eg_read_scenes(eg_scene *out) {
     if (!eg_rd64(eg.sc_manager, &mgr)) return -1;
     if (!eg_plausible(mgr)) return 0;
     uintptr_t guard = 0;
-    __try {
+    PV_TRY {
         eg.sc_enter(&guard, eg.sc_lock);
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
+    } PV_EXCEPT(EXCEPTION_EXECUTE_HANDLER) {
         eg_fault(EG_SCENES, "the scene lock");
         return -1;
-    }
+    } PV_END
     int n = eg_walk_scenes(mgr, out);
-    __try {
+    PV_TRY {
         eg.sc_leave(eg.sc_lock);
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
+    } PV_EXCEPT(EXCEPTION_EXECUTE_HANDLER) {
         eg_fault(EG_SCENES, "the scene unlock");
-    }
+    } PV_END
     return n;
 }
 static int eg_is_cutscene(const eg_scene *s) {
@@ -204,12 +204,12 @@ static int eg_skip_cutscenes(void) {
     for (int i = 0; i < n; i++) {
         if (!eg_is_cutscene(&s[i]) || (s[i].flags & 0x40)) continue;
         const uint32_t ref[4] = {0, 0, s[i].id, 0};
-        __try {
+        PV_TRY {
             if (eg.sc_can_skip(ref)) eg.sc_skip(ref), k++;
-        } __except (EXCEPTION_EXECUTE_HANDLER) {
+        } PV_EXCEPT(EXCEPTION_EXECUTE_HANDLER) {
             eg_fault(EG_SCENES, "cutscene skip");
             break;
-        }
+        } PV_END
     }
     if (k) log_printf("engine: skipped %d cutscene(s)", k);
     return k;
@@ -217,13 +217,13 @@ static int eg_skip_cutscenes(void) {
 /* The game's skip-to-opening switch (its -skipToIIS argument): while 1 the opening plays at 100x. set < 0 reads. */
 static int eg_opening(int set) {
     if (!eg_on(EG_SCENES)) return -1;
-    __try {
+    PV_TRY {
         volatile uint8_t *b = (volatile uint8_t *)eg.sc_opening;
         if (set >= 0) *b = set ? 1 : 0;
         return *b ? 1 : 0;
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
+    } PV_EXCEPT(EXCEPTION_EXECUTE_HANDLER) {
         return -1;
-    }
+    } PV_END
 }
 
 /* ------------------------------------------------------------------ mission controls, clock, draw distance */
@@ -235,12 +235,12 @@ static int eg_mission(int action) {
     if (!eg_rd64(g_image_base + 0x074fc240u, &mgr) || !eg_plausible(mgr)) return -2;
     __declspec(align(16)) uint32_t payload[6] = {0xb841988cu, 0, items[action], 0, 0, 0};
     int r;
-    __try {
+    PV_TRY {
         r = eg.dispatch(mgr, 0x01c46ad2u, payload) ? 1 : 0;
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
+    } PV_EXCEPT(EXCEPTION_EXECUTE_HANDLER) {
         eg_fault(EG_MISSION, "mission control");
         return -5;
-    }
+    } PV_END
     log_printf("engine: mission control %d -> %d", action, r);
     return r;
 }
@@ -248,36 +248,36 @@ static int eg_mission(int action) {
 static int64_t eg_clock(uint32_t ms) {
     if (!eg_on(EG_CLOCK)) return -1;
     volatile uint32_t *g = (volatile uint32_t *)(g_image_base + 0x07f028e4u);
-    __try {
+    PV_TRY {
         if (ms && ms <= 3600000u) eg.clock(ms);
         return *g;
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
+    } PV_EXCEPT(EXCEPTION_EXECUTE_HANDLER) {
         eg_fault(EG_CLOCK, "day cycle speed");
         return -5;
-    }
+    } PV_END
 }
 /* Draw distance for this frame only (0.1 .. 3). */
 static int eg_lod(float scale) {
     if (!eg_on(EG_LOD) || !(scale == scale)) return -1;
     scale = scale < 0.1f ? 0.1f : scale > 3.0f ? 3.0f : scale;
-    __try {
+    PV_TRY {
         eg.lod(scale);
         return 1;
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
+    } PV_EXCEPT(EXCEPTION_EXECUTE_HANDLER) {
         eg_fault(EG_LOD, "draw distance");
         return -5;
-    }
+    } PV_END
 }
 /* Game speed above 1: the time scales combine with a maximum while this is set. */
 static int eg_time_max(int on) {
     if (!eg_on(EG_TIME)) return -1;
-    __try {
+    PV_TRY {
         *(volatile uint32_t *)(g_image_base + 0x0ab778b0u) = on ? 1u : 0u;
         return 1;
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
+    } PV_EXCEPT(EXCEPTION_EXECUTE_HANDLER) {
         eg_fault(EG_TIME, "game speed mode");
         return -4;
-    }
+    } PV_END
 }
 
 /* ------------------------------------------------------------------ waypoint, stats */
@@ -285,13 +285,13 @@ static int eg_waypoint(float x, float y, float z) {
     if (!eg_on(EG_WAYPOINT) || fabsf(x) > 60000.0f || fabsf(y) > 60000.0f) return -1;
     __declspec(align(16)) const float p1[4] = {x, y, z, 0.0f};
     __declspec(align(16)) const float p2[4] = {0};
-    __try {
+    PV_TRY {
         eg.set_waypoint(p1, p2, 60.0f, 0, 1, 2);
         return 1;
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
+    } PV_EXCEPT(EXCEPTION_EXECUTE_HANDLER) {
         eg_fault(EG_WAYPOINT, "set waypoint");
         return -5;
-    }
+    } PV_END
 }
 static int eg_stats_ready(void) {
     uint64_t iface = 0;
@@ -301,27 +301,27 @@ static int eg_stats_ready(void) {
 static int64_t eg_stat_get(uint32_t base, uint32_t perm, uint32_t prefix) {
     if (!eg_on(EG_STATS) || !eg_stats_ready()) return INT64_MIN;
     const eg_stat_id id = {base, perm, prefix};
-    __try {
+    PV_TRY {
         if (!eg.stat_valid(&id)) return INT64_MIN;
         return eg.stat_get(&id);
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
+    } PV_EXCEPT(EXCEPTION_EXECUTE_HANDLER) {
         eg_fault(EG_STATS, "stat read");
         return INT64_MIN;
-    }
+    } PV_END
 }
 /* 1 written, 0 not a valid stat, -2 the game doesn't take stat writes now, else < 0. Changes the save. */
 static int eg_stat_set(uint32_t base, uint32_t perm, uint32_t prefix, int32_t value) {
     if (!eg_on(EG_STATS)) return -1;
     if (!eg_stats_ready()) return -2;
     const eg_stat_id id = {base, perm, prefix};
-    __try {
+    PV_TRY {
         if (!*(const volatile uint8_t *)(g_image_base + 0x085687c0u)) return -2;
         if (!eg.stat_valid(&id)) return 0;
         eg.stat_set(&id, value, 1);
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
+    } PV_EXCEPT(EXCEPTION_EXECUTE_HANDLER) {
         eg_fault(EG_STATS, "stat write");
         return -5;
-    }
+    } PV_END
     log_printf("engine: stat %08x/%08x/%08x set to %d", base, perm, prefix, value);
     return 1;
 }
@@ -333,7 +333,7 @@ static int eg_engine_set(nat_ref v, int what, float value) {
     if (what == 3 && !eg.gravity_scale) return -1;
     uint32_t id = 0;
     if (!eg_object(v, EG_TYPE_VEHICLE, &id)) return -2;
-    __try {
+    PV_TRY {
         uintptr_t comp = eg.engine_comp(id);
         if (!eg_plausible(comp)) return -2;
         if (what == 1) {
@@ -346,10 +346,10 @@ static int eg_engine_set(nat_ref v, int what, float value) {
             eg.gravity(comp, value < 0.0f ? 0.0f : value > 35.0f ? 35.0f : value);
         }
         return 1;
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
+    } PV_EXCEPT(EXCEPTION_EXECUTE_HANDLER) {
         eg_fault(EG_ENGINE, "vehicle engine component");
         return -5;
-    }
+    } PV_END
 }
 
 /* ------------------------------------------------------------------ sea level */
@@ -367,7 +367,7 @@ static int eg_water(float offset) {
     if (!eg_on(EG_WATER) || !(offset >= -50.0f && offset <= 120.0f)) return -1;
     uint64_t wm = 0;
     if (!eg_rd64(g_image_base + 0x092db3b0u, &wm) || !eg_plausible(wm)) return -2;
-    __try {
+    PV_TRY {
         if (!*(const volatile uint8_t *)(wm + 0x130)) return -2;
         uintptr_t quads = *(const uintptr_t *)wm;
         uint32_t count = *(const uint16_t *)(wm + 0x08);
@@ -394,10 +394,10 @@ static int eg_water(float offset) {
         *(volatile uint8_t *)(wm + 0xc150) = 0; /* the game uploads the quads again */
         if (offset == 0.0f) eg_water_kept.kept = 0;
         return 1;
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
+    } PV_EXCEPT(EXCEPTION_EXECUTE_HANDLER) {
         eg_fault(EG_WATER, "sea level");
         return -4;
-    }
+    } PV_END
 }
 
 /* ------------------------------------------------------------------ entity scale */
@@ -412,7 +412,7 @@ static int eg_scale(nat_ref ped, float scale) {
     scale = scale < 0.35f ? 0.35f : scale > 3.0f ? 3.0f : scale;
     uintptr_t e = eg_object(ped, EG_TYPE_PED, NULL);
     if (!e) return -2;
-    __try {
+    PV_TRY {
         uintptr_t vt = *(const uintptr_t *)e, fn = vt ? *(const uintptr_t *)(vt + 0x170) : 0;
         if (vt <= g_image_base || vt >= g_image_base + g_image_size || fn <= g_image_base ||
             fn >= g_image_base + g_image_size)
@@ -428,12 +428,12 @@ static int eg_scale(nat_ref ped, float scale) {
             out[r][3] = rows[r * 4 + 3];
         }
         memcpy(m.pos, (const void *)(e + 0x70), sizeof m.pos);
-        ((void (*)(uintptr_t, const eg_mat34 *, uint8_t, uint8_t, uint8_t))fn)(e, &m, 1, 1, 1);
+        ((void (TITLE_ABI *)(uintptr_t, const eg_mat34 *, uint8_t, uint8_t, uint8_t))fn)(e, &m, 1, 1, 1);
         return 1;
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
+    } PV_EXCEPT(EXCEPTION_EXECUTE_HANDLER) {
         eg_fault(EG_SCALE, "entity scale");
         return -5;
-    }
+    } PV_END
 }
 
 /* ------------------------------------------------------------------ outfits and MetaPed items */
@@ -441,15 +441,15 @@ static int eg_scale(nat_ref ped, float scale) {
 static uintptr_t eg_metaped_ped(nat_ref r, uint32_t *model_id, uint32_t *entity_id) {
     uintptr_t ped = eg_object(r, EG_TYPE_PED, NULL);
     if (!ped || !eg.metaped_data) return 0;
-    __try {
+    PV_TRY {
         uintptr_t mi = *(const uintptr_t *)(ped + 0x20);
         if (!eg_plausible(mi)) return 0;
         *model_id = *(const uint32_t *)(mi + 0x5c);
         *entity_id = *(const uint32_t *)(ped + 0x9c);
         return eg_plausible(eg.metaped_data(*entity_id)) ? ped : 0;
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
+    } PV_EXCEPT(EXCEPTION_EXECUTE_HANDLER) {
         return 0;
-    }
+    } PV_END
 }
 /* outfit 0: a random one for the ped's model. 1 applied, 0 not one of this model's outfits, < 0 not available. */
 static int eg_outfit(nat_ref r, uint32_t outfit, int player) {
@@ -458,7 +458,7 @@ static int eg_outfit(nat_ref r, uint32_t outfit, int player) {
     uintptr_t ped = eg_metaped_ped(r, &model_id, &entity_id);
     if (!ped) return -2;
     eg_outfit_handle h = {0};
-    __try {
+    PV_TRY {
         if (outfit) eg.outfit_lookup(&h, model_id, outfit);
         else eg.outfit_random(&h, model_id, NULL);
         if (!h.outfit) return 0;
@@ -466,10 +466,10 @@ static int eg_outfit(nat_ref r, uint32_t outfit, int player) {
         __declspec(align(16)) uint32_t token[4] = {0};
         __declspec(align(32)) const uint8_t zero[32] = {0};
         eg.outfit_apply(token, ped, 2, &h, player ? 2 : 0, zero);
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
+    } PV_EXCEPT(EXCEPTION_EXECUTE_HANDLER) {
         eg_fault(EG_OUTFIT, "outfit");
         return -5;
-    }
+    } PV_END
     log_printf("engine: outfit %08x for model %u -> handle %08x %08x %08x", outfit, model_id, h.outfit, h.key, h.flags);
     return 1;
 }
@@ -478,7 +478,7 @@ typedef struct {
     int female, protag;
 } eg_ped_kind;
 static int eg_kind(uintptr_t ped, eg_ped_kind *k) {
-    __try {
+    PV_TRY {
         uintptr_t mi = *(const uintptr_t *)(ped + 0x20);
         if (!eg_plausible(mi)) return 0;
         uint64_t hash = *(const uint64_t *)(mi + 0x60);
@@ -487,9 +487,9 @@ static int eg_kind(uintptr_t ped, eg_ped_kind *k) {
         k->protag = male || female || hash == 0x6b13b6b43f959856ull || hash == 0xfbf1dae41545b75dull;
         k->female = female || (!male && k->type == 1);
         return 1;
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
+    } PV_EXCEPT(EXCEPTION_EXECUTE_HANDLER) {
         return 0;
-    }
+    } PV_END
 }
 /* Fits one item: 1 fitted, 2 still streaming (asked for it: call again on a later tick), 0 not this ped's, < 0 not
  * available. stack 1 wears it over what is worn. */
@@ -501,7 +501,7 @@ static int eg_item(nat_ref r, uint32_t item, uint32_t variation, int player, int
     eg_ped_kind k;
     if (!eg_kind(ped, &k)) return -4;
     uint8_t handle[12] = {0};
-    __try {
+    PV_TRY {
         if (!eg_plausible(eg.lookup_item(k.type, item))) return 0;
         uint32_t var = variation;
         if (var && !eg.validate_var(k.type, item, var)) {
@@ -532,10 +532,10 @@ static int eg_item(nat_ref r, uint32_t item, uint32_t variation, int player, int
         int ok = eg.apply_item(ped, handle, replace, NULL, zero32, zero32) ? 1 : 0;
         log_printf("engine: MetaPed item %08x on model %u -> %d", item, model_id, ok);
         return ok;
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
+    } PV_EXCEPT(EXCEPTION_EXECUTE_HANDLER) {
         eg_fault(EG_ITEMS, "MetaPed item");
         return -5;
-    }
+    } PV_END
 }
 /* Removes these MetaPed categories in one call (reason 1 tattoos and bags, 0x1d clothes). */
 static int eg_remove_categories(nat_ref r, const uint32_t *cats, int n, int reason) {
@@ -544,13 +544,13 @@ static int eg_remove_categories(nat_ref r, const uint32_t *cats, int n, int reas
     uintptr_t ped = eg_metaped_ped(r, &model_id, &entity_id);
     if (!ped) return -2;
     const eg_cat_list list = {cats, (uint32_t)n, 0};
-    __try {
+    PV_TRY {
         eg.remove_cats(ped, &list, NULL, (uint8_t)reason);
         return 1;
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
+    } PV_EXCEPT(EXCEPTION_EXECUTE_HANDLER) {
         eg_fault(EG_ITEMS, "remove categories");
         return -5;
-    }
+    } PV_END
 }
 /* Removes every worn clothing category (all but base body); returns how many. */
 static int eg_strip(nat_ref r) {
@@ -559,7 +559,7 @@ static int eg_strip(nat_ref r) {
     uintptr_t ped = eg_metaped_ped(r, &model_id, &entity_id);
     if (!ped) return -2;
     int n = 0;
-    __try {
+    PV_TRY {
         uintptr_t data = eg.metaped_data(entity_id);
         if (!eg_plausible(data)) return -4;
         uint32_t count = *(const uint32_t *)(data + 0x160);
@@ -579,10 +579,10 @@ static int eg_strip(nat_ref r) {
             const eg_cat_list list = {cats, (uint32_t)n, 0};
             eg.remove_cats(ped, &list, NULL, 0x1d);
         }
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
+    } PV_EXCEPT(EXCEPTION_EXECUTE_HANDLER) {
         eg_fault(EG_ITEMS, "undress");
         return -5;
-    }
+    } PV_END
     log_printf("engine: undress: %d categories removed (model %u)", n, model_id);
     return n;
 }
@@ -611,11 +611,11 @@ static uint32_t eg_base_body_item(nat_ref r, int part) {
     }
     for (int i = 0; i < 3; i++) {
         if (!c[i]) continue;
-        __try {
+        PV_TRY {
             if (eg_plausible(eg.lookup_item(k.type, c[i]))) return c[i];
-        } __except (EXCEPTION_EXECUTE_HANDLER) {
+        } PV_EXCEPT(EXCEPTION_EXECUTE_HANDLER) {
             return 0;
-        }
+        } PV_END
     }
     return 0;
 }
@@ -626,15 +626,15 @@ static int eg_body(nat_ref r, uint32_t expression, float value, int mode) {
     uintptr_t ped = eg_metaped_ped(r, &model_id, &entity_id);
     if (!ped) return -2;
     uint64_t key = (0x833288fbull << 32) | expression;
-    __try {
+    PV_TRY {
         if (mode != 2) eg.set_expr(ped, key, value);
         if (mode != 0) eg.apply_exprs(ped);
         if (mode == 1) eg.set_expr(ped, key, value);
         return 1;
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
+    } PV_EXCEPT(EXCEPTION_EXECUTE_HANDLER) {
         eg_fault(EG_BODY, "body shape");
         return -5;
-    }
+    } PV_END
 }
 
 /* ------------------------------------------------------------------ money: stash and balances (Kerosene wallet) */
@@ -647,18 +647,18 @@ typedef struct {
     void *invoke, *copy, *destroy;
 } eg_callback;
 typedef struct {
-    uint64_t (*lookup)(uint64_t items, uint16_t count, uint32_t type, uint32_t variant);
+    uint64_t (TITLE_ABI *lookup)(uint64_t items, uint16_t count, uint32_t type, uint32_t variant);
     uint32_t count;
     uint64_t items[8];
 } eg_scan;
 
 static int eg_balance_raw(uint32_t rva, int64_t *out) {
-    __try {
-        *out = ((int64_t (*)(void))(g_image_base + rva))();
+    PV_TRY {
+        *out = ((int64_t (TITLE_ABI *)(void))(g_image_base + rva))();
         return 1;
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
+    } PV_EXCEPT(EXCEPTION_EXECUTE_HANDLER) {
         return 0;
-    }
+    } PV_END
 }
 /* 0 cash, 1 bank, 2 stash, 3 total; INT64_MIN when not available. */
 static int64_t eg_balance(int which) {
@@ -671,7 +671,7 @@ static int64_t eg_balance(int which) {
     }
     return v;
 }
-static uint32_t __fastcall eg_collect(void *payload, uint64_t element, uint32_t variant) {
+static TITLE_ABI uint32_t __fastcall eg_collect(void *payload, uint64_t element, uint32_t variant) {
     eg_scan *scan = *(eg_scan **)payload;
     uint64_t list = *(const uint64_t *)(element + 0x08);
     uint16_t count = *(const uint16_t *)(element + 0x10);
@@ -687,17 +687,17 @@ static int eg_stash_set(int64_t v) {
     if (v > 999999999) v = 999999999;
     eg_scan scan;
     memset(&scan, 0, sizeof scan);
-    scan.lookup = (uint64_t (*)(uint64_t, uint16_t, uint32_t, uint32_t))(g_image_base + 0x02eb6ca0u);
+    scan.lookup = (uint64_t (TITLE_ABI *)(uint64_t, uint16_t, uint32_t, uint32_t))(g_image_base + 0x02eb6ca0u);
     int walked;
-    __try {
+    PV_TRY {
         uint64_t info = *(const uint64_t *)(g_image_base + 0x0ab56e38u);
         uint32_t handle = info ? *(const uint32_t *)(info + 0x9c) : 0;
-        uint64_t ped = handle ? ((uint64_t (*)(uint32_t))(g_image_base + 0x050ab0d0u))(handle) : 0;
+        uint64_t ped = handle ? ((uint64_t (TITLE_ABI *)(uint32_t))(g_image_base + 0x050ab0d0u))(handle) : 0;
         if (!ped) return 2;
         uint32_t id = *(const uint32_t *)(ped + 0x0c);
         uint64_t storage = *(const uint64_t *)(ped + 0x10);
-        if (!((uint32_t (*)(uint32_t, uint64_t))(g_image_base + 0x00129270u))(id, storage)) return 3;
-        void *def = ((void *(*)(uint32_t))(g_image_base + 0x03338d40u))(0xa1768710u);
+        if (!((uint32_t (TITLE_ABI *)(uint32_t, uint64_t))(g_image_base + 0x00129270u))(id, storage)) return 3;
+        void *def = ((void *(TITLE_ABI *)(uint32_t))(g_image_base + 0x03338d40u))(0xa1768710u);
         if (!def) return 3;
         __declspec(align(16)) eg_callback cb;
         memset(&cb, 0, sizeof cb);
@@ -705,18 +705,18 @@ static int eg_stash_set(int64_t v) {
         cb.invoke = (void *)eg_collect;
         cb.copy = (void *)(g_image_base + 0x008d04c0u);
         cb.destroy = (void *)(g_image_base + 0x00004380u);
-        ((void (*)(uint64_t, void *, void *))(g_image_base + 0x02eb7360u))(ped, def, &cb);
+        ((void (TITLE_ABI *)(uint64_t, void *, void *))(g_image_base + 0x02eb7360u))(ped, def, &cb);
         walked = 0;
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
+    } PV_EXCEPT(EXCEPTION_EXECUTE_HANDLER) {
         walked = 7;
-    }
+    } PV_END
     if (walked == 7) {
         eg_fault(EG_WALLET, "stash walk");
         return 7;
     }
     if (!scan.count) return 4;
     int64_t q[8] = {0}, nq[8], sum = 0;
-    __try {
+    PV_TRY {
         for (uint32_t k = 0; k < scan.count; k++) {
             uint64_t def = *(const uint64_t *)(scan.items[k] + 0x38);
             if (!def || *(const uint32_t *)(def + 0x08) != 0x7c407083u) return 5;
@@ -738,10 +738,10 @@ static int eg_stash_set(int64_t v) {
         }
         for (uint32_t k = 0; k < scan.count; k++)
             if (nq[k] != q[k]) *(volatile int64_t *)(scan.items[k] + 0x18) = nq[k];
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
+    } PV_EXCEPT(EXCEPTION_EXECUTE_HANDLER) {
         eg_fault(EG_WALLET, "stash write");
         return 7;
-    }
+    } PV_END
     log_printf("engine: stash set %lld (%u stacks, was %lld)", (long long)v, scan.count, (long long)sum);
     return 0;
 }
@@ -758,7 +758,7 @@ static void eg_install(void) {
     /* entity_resolve (chiev-vi target kEntityResolve, wildcards after byte 19) */
     if (EG_SIG(0x004372d0u, 0x41, 0x57, 0x41, 0x56, 0x41, 0x54, 0x56, 0x57, 0x53, 0x48, 0x83, 0xec, 0x38, 0x48, 0x83,
                0x39, 0x00, 0x0f, 0x84))
-        eg.resolve = (void *(*)(const uint64_t *))(g_image_base + 0x004372d0u);
+        eg.resolve = (void *(TITLE_ABI *)(const uint64_t *))(g_image_base + 0x004372d0u);
 
     /* cutscenes: all 8 sites, and both opening reads must name the same byte */
     if (EG_SIG(0x03156012u, 0x48, 0x8b, 0x0d, 0xaf, 0x6a, 0x89, 0x07) &&
@@ -777,33 +777,33 @@ static void eg_install(void) {
         eg.sc_lock = eg_rip(0x03156001u, 3, 7);
         eg.sc_opening = eg_rip(0x02348f72u, 2, 7);
         if (eg.sc_manager && eg.sc_lock && eg.sc_opening && eg.sc_opening == eg_rip(0x02348fd2u, 2, 7)) {
-            eg.sc_enter = (void (*)(uintptr_t *, uintptr_t))(g_image_base + 0x00347fd0u);
-            eg.sc_leave = (void (*)(uintptr_t))(g_image_base + 0x002c59f0u);
-            eg.sc_can_skip = (uint8_t (*)(const uint32_t *))(g_image_base + 0x03160340u);
-            eg.sc_skip = (void (*)(const uint32_t *))(g_image_base + 0x031602a0u);
+            eg.sc_enter = (void (TITLE_ABI *)(uintptr_t *, uintptr_t))(g_image_base + 0x00347fd0u);
+            eg.sc_leave = (void (TITLE_ABI *)(uintptr_t))(g_image_base + 0x002c59f0u);
+            eg.sc_can_skip = (uint8_t (TITLE_ABI *)(const uint32_t *))(g_image_base + 0x03160340u);
+            eg.sc_skip = (void (TITLE_ABI *)(const uint32_t *))(g_image_base + 0x031602a0u);
             eg.can |= EG_SCENES;
         }
     }
     if (EG_SIG(0x01b96760u, 0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54, 0x56, 0x57, 0x55, 0x53, 0x48, 0x81, 0xec,
                0x78, 0x01, 0x00, 0x00, 0xc5, 0x78, 0x29, 0x84, 0x24)) {
-        eg.dispatch = (uint8_t (*)(uintptr_t, uint32_t, const void *))(g_image_base + 0x01b96760u);
+        eg.dispatch = (uint8_t (TITLE_ABI *)(uintptr_t, uint32_t, const void *))(g_image_base + 0x01b96760u);
         eg.can |= EG_MISSION;
     }
     if (EG_SIG(0x030138d0u, 0x56, 0x48, 0x83, 0xec, 0x20, 0x85, 0xc9, 0x74, 0x26, 0x89, 0xce, 0x39, 0x0d, 0x03, 0xf0,
                0xee, 0x04, 0x74, 0x1c, 0x8d, 0x04, 0x36, 0x39, 0x05, 0x04, 0xf0, 0xee, 0x04, 0x76, 0x0b)) {
-        eg.clock = (void (*)(uint32_t))(g_image_base + 0x030138d0u);
+        eg.clock = (void (TITLE_ABI *)(uint32_t))(g_image_base + 0x030138d0u);
         eg.can |= EG_CLOCK;
     }
     if (EG_SIG(0x03e57bb0u, 0xc5, 0xfa, 0x11, 0x05, 0x4c, 0x66, 0x30, 0x06, 0x80, 0x0d, 0x79, 0x66, 0x30, 0x06, 0x02,
                0xc3)) {
-        eg.lod = (void (*)(float))(g_image_base + 0x03e57bb0u);
+        eg.lod = (void (TITLE_ABI *)(float))(g_image_base + 0x03e57bb0u);
         eg.can |= EG_LOD;
     }
     if (EG_SIG(0x03e957cau, 0x83, 0x3d, 0xdf, 0x20, 0xce, 0x06, 0x00)) eg.can |= EG_TIME;
     if (eg.resolve) eg.can |= EG_SCALE;
     int metaped = eg.resolve && EG_SIG(0x00fe83b0u, 0x89, 0xc8, 0x25, 0x00, 0x00, 0x3e, 0x00, 0x3d, 0x00, 0x00, 0x06,
                                        0x00, 0x75, 0x34, 0x81, 0xe1, 0xff, 0xff, 0x01, 0x00, 0x0f, 0xaf, 0x0d, 0x01);
-    if (metaped) eg.metaped_data = (uintptr_t (*)(uint32_t))(g_image_base + 0x00fe83b0u);
+    if (metaped) eg.metaped_data = (uintptr_t (TITLE_ABI *)(uint32_t))(g_image_base + 0x00fe83b0u);
     if (metaped &&
         EG_SIG(0x0075e940u, 0x56, 0x48, 0x83, 0xec, 0x20, 0x48, 0xb8, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x03, 0xff,
                0x44, 0x89, 0x01, 0x48, 0x89, 0xce, 0x48, 0x89, 0x41) &&
@@ -811,9 +811,9 @@ static void eg_install(void) {
                0xdd, 0x38, 0x73, 0x04, 0x48, 0x85, 0xc0, 0x74, 0x24) &&
         EG_SIG(0x02797ae0u, 0x56, 0x57, 0x48, 0x81, 0xec, 0x98, 0x00, 0x00, 0x00, 0x4d, 0x89, 0xca, 0x45, 0x89, 0xc3,
                0x4c, 0x8b, 0x8c, 0x24, 0xd8, 0x00, 0x00, 0x00, 0x44)) {
-        eg.outfit_lookup = (void (*)(eg_outfit_handle *, uint32_t, uint32_t))(g_image_base + 0x0075e940u);
-        eg.outfit_random = (void (*)(eg_outfit_handle *, uint32_t, const void *))(g_image_base + 0x0075f0e0u);
-        eg.outfit_apply = (void (*)(uint32_t *, uintptr_t, uint8_t, const eg_outfit_handle *, uint8_t,
+        eg.outfit_lookup = (void (TITLE_ABI *)(eg_outfit_handle *, uint32_t, uint32_t))(g_image_base + 0x0075e940u);
+        eg.outfit_random = (void (TITLE_ABI *)(eg_outfit_handle *, uint32_t, const void *))(g_image_base + 0x0075f0e0u);
+        eg.outfit_apply = (void (TITLE_ABI *)(uint32_t *, uintptr_t, uint8_t, const eg_outfit_handle *, uint8_t,
                                     const void *))(g_image_base + 0x02797ae0u);
         eg.can |= EG_OUTFIT;
     }
@@ -822,8 +822,8 @@ static void eg_install(void) {
                0x74, 0x35, 0x48, 0x89, 0xcf, 0x8b, 0x89, 0x9c, 0x00) &&
         EG_SIG(0x027ab9e0u, 0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54, 0x56, 0x57, 0x55, 0x53, 0x48, 0x81, 0xec,
                0xa8, 0x00, 0x00, 0x00, 0x48, 0x85, 0xc9, 0x0f, 0x84)) {
-        eg.set_expr = (void (*)(uintptr_t, uint64_t, float))(g_image_base + 0x027ab8d0u);
-        eg.apply_exprs = (void (*)(uintptr_t))(g_image_base + 0x027ab9e0u);
+        eg.set_expr = (void (TITLE_ABI *)(uintptr_t, uint64_t, float))(g_image_base + 0x027ab8d0u);
+        eg.apply_exprs = (void (TITLE_ABI *)(uintptr_t))(g_image_base + 0x027ab9e0u);
         eg.can |= EG_BODY;
     }
     if (metaped &&
@@ -849,18 +849,18 @@ static void eg_install(void) {
                0x00, 0x00, 0x48, 0x89, 0xcf) &&
         EG_SIG(0x019e4e60u, 0x56, 0x57, 0x53, 0x48, 0x81, 0xec, 0x90, 0x00, 0x00, 0x00, 0x48, 0x8b, 0xb4, 0x24, 0xd8,
                0x00, 0x00, 0x00, 0x48, 0x8b)) {
-        eg.metaped_type = (uint8_t (*)(uint64_t))(g_image_base + 0x02799490u);
-        eg.is_base_body = (uint8_t (*)(uint32_t))(g_image_base + 0x011d6060u);
-        eg.remove_cats = (void (*)(uintptr_t, const eg_cat_list *, uint8_t *, uint8_t))(g_image_base + 0x027ab720u);
-        eg.protag_male = (uint8_t (*)(uintptr_t))(g_image_base + 0x04b31a90u);
-        eg.protag_female = (uint8_t (*)(uintptr_t))(g_image_base + 0x04b31af0u);
-        eg.lookup_item = (uintptr_t (*)(uint8_t, uint32_t))(g_image_base + 0x00065fb0u);
-        eg.validate_var = (uint8_t (*)(uint8_t, uint32_t, uint32_t))(g_image_base + 0x03e47940u);
-        eg.build_handle = (void (*)(uint8_t *, uint32_t, uint8_t, uint32_t))(g_image_base + 0x01a67930u);
-        eg.is_loaded = (uint8_t (*)(const uint8_t *))(g_image_base + 0x019e4dd0u);
-        eg.request = (void (*)(uint8_t *, const uint8_t *, uint8_t, const void *, const void *,
+        eg.metaped_type = (uint8_t (TITLE_ABI *)(uint64_t))(g_image_base + 0x02799490u);
+        eg.is_base_body = (uint8_t (TITLE_ABI *)(uint32_t))(g_image_base + 0x011d6060u);
+        eg.remove_cats = (void (TITLE_ABI *)(uintptr_t, const eg_cat_list *, uint8_t *, uint8_t))(g_image_base + 0x027ab720u);
+        eg.protag_male = (uint8_t (TITLE_ABI *)(uintptr_t))(g_image_base + 0x04b31a90u);
+        eg.protag_female = (uint8_t (TITLE_ABI *)(uintptr_t))(g_image_base + 0x04b31af0u);
+        eg.lookup_item = (uintptr_t (TITLE_ABI *)(uint8_t, uint32_t))(g_image_base + 0x00065fb0u);
+        eg.validate_var = (uint8_t (TITLE_ABI *)(uint8_t, uint32_t, uint32_t))(g_image_base + 0x03e47940u);
+        eg.build_handle = (void (TITLE_ABI *)(uint8_t *, uint32_t, uint8_t, uint32_t))(g_image_base + 0x01a67930u);
+        eg.is_loaded = (uint8_t (TITLE_ABI *)(const uint8_t *))(g_image_base + 0x019e4dd0u);
+        eg.request = (void (TITLE_ABI *)(uint8_t *, const uint8_t *, uint8_t, const void *, const void *,
                                const void *))(g_image_base + 0x007a0e80u);
-        eg.apply_item = (uint8_t (*)(uintptr_t, const uint8_t *, uint8_t, const void *, const void *,
+        eg.apply_item = (uint8_t (TITLE_ABI *)(uintptr_t, const uint8_t *, uint8_t, const void *, const void *,
                                      const void *))(g_image_base + 0x019e4e60u);
         eg.can |= EG_ITEMS;
     }
@@ -871,14 +871,14 @@ static void eg_install(void) {
         EG_SIG(0x00ca3610u, 0x56, 0x48, 0x83, 0xec, 0x20, 0x48, 0x89, 0xce, 0x48, 0x8b, 0x0d, 0x79, 0xf9, 0xc7, 0x09,
                0x48, 0x8b, 0x01, 0xff, 0x50) &&
         EG_SIG(0x04edd480u, 0x8a, 0x05, 0x3a, 0xb3, 0x68, 0x03, 0xc3)) {
-        eg.stat_valid = (uint8_t (*)(const eg_stat_id *))(g_image_base + 0x012d0610u);
-        eg.stat_get = (int32_t (*)(const eg_stat_id *))(g_image_base + 0x00ca3610u);
-        eg.stat_set = (uint8_t (*)(const eg_stat_id *, int32_t, uint64_t))(g_image_base + 0x0332f990u);
+        eg.stat_valid = (uint8_t (TITLE_ABI *)(const eg_stat_id *))(g_image_base + 0x012d0610u);
+        eg.stat_get = (int32_t (TITLE_ABI *)(const eg_stat_id *))(g_image_base + 0x00ca3610u);
+        eg.stat_set = (uint8_t (TITLE_ABI *)(const eg_stat_id *, int32_t, uint64_t))(g_image_base + 0x0332f990u);
         eg.can |= EG_STATS;
     }
     if (EG_SIG(0x02761060u, 0x41, 0x56, 0x56, 0x57, 0x55, 0x53, 0x48, 0x83, 0xec, 0x50, 0xc5, 0xf8, 0x29, 0x74, 0x24,
                0x40, 0x8b, 0xac, 0x24, 0xa8)) {
-        eg.set_waypoint = (void (*)(const float *, const float *, float, uint32_t, uint32_t, uint32_t))(g_image_base +
+        eg.set_waypoint = (void (TITLE_ABI *)(const float *, const float *, float, uint32_t, uint32_t, uint32_t))(g_image_base +
                                                                                                         0x02761060u);
         eg.can |= EG_WAYPOINT;
     }
@@ -893,9 +893,9 @@ static void eg_install(void) {
                0x08, 0x48, 0x89, 0xce, 0xc5) &&
         EG_SIG(0x011d9480u, 0x56, 0x57, 0x48, 0x83, 0xec, 0x48, 0xc5, 0xf8, 0x29, 0x7c, 0x24, 0x30, 0xc5, 0xf8, 0x29,
                0x74, 0x24, 0x20, 0x48, 0x8b)) {
-        eg.engine_comp = (uintptr_t (*)(uint32_t))(g_image_base + 0x04db7a10u);
-        eg.light_mult = (void (*)(uintptr_t, float))(g_image_base + 0x03d52950u);
-        eg.gravity = (void (*)(uintptr_t, float))(g_image_base + 0x011d9480u);
+        eg.engine_comp = (uintptr_t (TITLE_ABI *)(uint32_t))(g_image_base + 0x04db7a10u);
+        eg.light_mult = (void (TITLE_ABI *)(uintptr_t, float))(g_image_base + 0x03d52950u);
+        eg.gravity = (void (TITLE_ABI *)(uintptr_t, float))(g_image_base + 0x011d9480u);
         if (EG_SIG(0x03cfe940u, 0x48, 0x8b, 0x41, 0x08, 0x48, 0x83, 0xe0, 0xf0, 0x0f, 0xb6, 0x80, 0xfa, 0x00, 0x00, 0x00,
                    0xa8, 0xfd, 0x75, 0x15) &&
             EG_SIG(0x03cfe953u, 0xc5, 0xfa, 0x10, 0x05, 0x35, 0x27, 0xf3, 0x02, 0xc5, 0xfa, 0x59, 0x0d, 0x0d, 0xed, 0x45,
@@ -925,44 +925,44 @@ static void eg_install(void) {
 }
 
 /* ------------------------------------------------------------------ vehicle variation (tyre smoke) */
-static uintptr_t (*eg_variation_comp)(uint32_t entity_id);
-static void (*eg_apply_variation)(uintptr_t comp, uint8_t full);
-static uintptr_t (*eg_extras_comp)(uint32_t entity_id);
+static uintptr_t (TITLE_ABI *eg_variation_comp)(uint32_t entity_id);
+static void (TITLE_ABI *eg_apply_variation)(uintptr_t comp, uint8_t full);
+static uintptr_t (TITLE_ABI *eg_extras_comp)(uint32_t entity_id);
 /* 1 the extras / tyre smoke natives can be used on it (they write into its extras component unchecked), 0 not. */
 static int eg_vehicle_has_extras(nat_ref v) {
     uint32_t id = 0;
     uintptr_t e = eg_object(v, EG_TYPE_VEHICLE, &id);
     if (!e || !eg_extras_comp) return 0;
-    __try {
+    PV_TRY {
         if (*(const uint8_t *)(e + 0xfa) > 6) return 0; /* road vehicles only */
         return eg_plausible(eg_extras_comp(id)) ? 1 : 0;
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
+    } PV_EXCEPT(EXCEPTION_EXECUTE_HANDLER) {
         return 0;
-    }
+    } PV_END
 }
 /* Applies the vehicle's variation after a toggle mod or extras change; 0 when it has none to apply. */
 static int eg_vehicle_apply_variation(nat_ref v) {
     uint32_t id = 0;
     if (!eg_apply_variation || !eg_object(v, EG_TYPE_VEHICLE, &id)) return -1;
-    __try {
+    PV_TRY {
         uintptr_t var = eg_variation_comp(id);
         if (!eg_plausible(var) || !eg_plausible(*(const uintptr_t *)(var + 0x700))) return 0; /* Menyoo: crashed on boats */
         eg_apply_variation(var, 1);
         return 1;
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
+    } PV_EXCEPT(EXCEPTION_EXECUTE_HANDLER) {
         eg_apply_variation = NULL;
         log_printf("engine: vehicle variation faulted (caught): off for this session");
         return -5;
-    }
+    } PV_END
 }
 
 /* ------------------------------------------------------------------ wallet limit (Z-ROX replace_item_limit) */
-static uintptr_t (*eg_item_def_find)(uintptr_t registry, uint32_t hash);
+static uintptr_t (TITLE_ABI *eg_item_def_find)(uintptr_t registry, uint32_t hash);
 /* 1 lifts the $20,000 limit for cash on hand to $99,999,999, 0 puts it back, -1 reads. Item definition data, not
  * the save: lasts until the game restarts. Returns 1 lifted, 0 the game's limit, < 0 not found. */
 static int eg_wallet_limit(int set) {
     if (!eg_item_def_find) return -1;
-    __try {
+    PV_TRY {
         uintptr_t registry = *(const uintptr_t *)(g_image_base + 0x0abb75a0u);
         uintptr_t rec = registry ? eg_item_def_find(registry, 0x7c407083u) : 0;
         if (!rec) return -1;
@@ -978,11 +978,11 @@ static int eg_wallet_limit(int set) {
             normal |= *lim == 20000;
         }
         return lifted ? 1 : normal ? 0 : -1;
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
+    } PV_EXCEPT(EXCEPTION_EXECUTE_HANDLER) {
         eg_item_def_find = NULL;
         log_printf("engine: wallet limit faulted (caught): off for this session");
         return -5;
-    }
+    } PV_END
 }
 
 /* ------------------------------------------------------------------ jam everyone else's guns */
@@ -990,7 +990,7 @@ static int eg_wallet_limit(int set) {
  * detoured; a write that would leave rounds in a gun somebody else holds (its ammo store names a holder that isn't
  * the player) writes 0 instead. The hooks go in the first time it is switched on and only pass calls through while
  * it is off. They run on the game's update thread: no logging, no allocation, everything under SEH. */
-typedef uintptr_t (*eg_setter_fn)(uintptr_t weapon, int32_t value, int32_t record);
+typedef uintptr_t (TITLE_ABI *eg_setter_fn)(uintptr_t weapon, int32_t value, int32_t record);
 static eg_setter_fn eg_clip_orig, eg_total_orig;
 static volatile LONG eg_jam_on;
 static volatile uintptr_t eg_jam_info, eg_jam_ped;
@@ -999,7 +999,7 @@ static int eg_jam_state; /* 0 not tried, 1 hooked, -1 couldn't */
 
 static int32_t eg_ammo_write(uintptr_t weapon, int32_t value) {
     if (!eg_jam_on || !weapon || value <= 0) return value;
-    __try {
+    PV_TRY {
         uintptr_t info = *(const volatile uintptr_t *)eg_player_global;
         uintptr_t a = eg_jam_info, ped = eg_jam_ped, b = eg_jam_info;
         if (!info || a != info || b != info || !ped) return value; /* until the player's ped object is known */
@@ -1008,26 +1008,26 @@ static int32_t eg_ammo_write(uintptr_t weapon, int32_t value) {
         uintptr_t holder = *(const uintptr_t *)(store - 8);
         if (!holder || holder == ped || holder == info) return value;
         return 0;
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
+    } PV_EXCEPT(EXCEPTION_EXECUTE_HANDLER) {
         return value;
-    }
+    } PV_END
 }
-static uintptr_t eg_clip_hook(uintptr_t weapon, int32_t value, int32_t record) {
+static TITLE_ABI uintptr_t eg_clip_hook(uintptr_t weapon, int32_t value, int32_t record) {
     return eg_clip_orig(weapon, eg_ammo_write(weapon, value), record);
 }
-static uintptr_t eg_total_hook(uintptr_t weapon, int32_t value, int32_t record) {
+static TITLE_ABI uintptr_t eg_total_hook(uintptr_t weapon, int32_t value, int32_t record) {
     return eg_total_orig(weapon, eg_ammo_write(weapon, value), record);
 }
 /* Reads the player's ped object again (call every frame while on); the info is cleared first when it changes. */
 static void eg_jam_refresh(void) {
     uintptr_t info = 0, ped = 0;
-    __try {
+    PV_TRY {
         info = *(const volatile uintptr_t *)eg_player_global;
         uint32_t h = info ? *(const uint32_t *)(info + 0x9c) : 0;
-        if (h) ped = ((uintptr_t (*)(uint32_t))(g_image_base + 0x050ab0d0u))(h);
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        if (h) ped = ((uintptr_t (TITLE_ABI *)(uint32_t))(g_image_base + 0x050ab0d0u))(h);
+    } PV_EXCEPT(EXCEPTION_EXECUTE_HANDLER) {
         info = ped = 0;
-    }
+    } PV_END
     if (eg_jam_info != info) eg_jam_ped = 0, eg_jam_info = info;
     eg_jam_ped = ped;
 }
@@ -1079,15 +1079,15 @@ static void eg_install_more(void) {
     static const uint8_t limit_read[24] = {0x0f, 0xb7, 0x48, 0x48, 0x48, 0x85, 0xc9, 0x74, 0x23, 0x48, 0x8b, 0x40,
                                            0x40, 0x31, 0xff, 0x8b, 0x50, 0x08, 0x81, 0xfa, 0x4a, 0xd4, 0xe2, 0xd7};
     if (eg.resolve && eg_match(0x04e24670u, var_comp, sizeof var_comp) && eg_match(0x0114d590u, apply_var, sizeof apply_var)) {
-        eg_variation_comp = (uintptr_t (*)(uint32_t))(g_image_base + 0x04e24670u);
-        eg_apply_variation = (void (*)(uintptr_t, uint8_t))(g_image_base + 0x0114d590u);
+        eg_variation_comp = (uintptr_t (TITLE_ABI *)(uint32_t))(g_image_base + 0x04e24670u);
+        eg_apply_variation = (void (TITLE_ABI *)(uintptr_t, uint8_t))(g_image_base + 0x0114d590u);
         if (eg_match(0x01755d40u, extras_wrap, sizeof extras_wrap) && eg_match(0x04db6340u, extras_comp, sizeof extras_comp) &&
             eg_match(0x04db6362u, extras_slot, sizeof extras_slot))
-            eg_extras_comp = (uintptr_t (*)(uint32_t))(g_image_base + 0x04db6340u);
+            eg_extras_comp = (uintptr_t (TITLE_ABI *)(uint32_t))(g_image_base + 0x04db6340u);
     }
     if (eg_match(0x00b1ed80u, def_find, sizeof def_find) && eg_match(0x03339ed9u, registry_read, sizeof registry_read) &&
         eg_rip(0x03339ed9u, 3, 7) == g_image_base + 0x0abb75a0u && eg_match(0x02eb6c56u, limit_read, sizeof limit_read))
-        eg_item_def_find = (uintptr_t (*)(uintptr_t, uint32_t))(g_image_base + 0x00b1ed80u);
+        eg_item_def_find = (uintptr_t (TITLE_ABI *)(uintptr_t, uint32_t))(g_image_base + 0x00b1ed80u);
     log_printf("engine: variation %s, extras check %s, wallet limit %s", eg_apply_variation ? "on" : "off",
                eg_extras_comp ? "on" : "off", eg_item_def_find ? "on" : "off");
 }

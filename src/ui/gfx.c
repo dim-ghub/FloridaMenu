@@ -3,17 +3,17 @@
 #include "core/game.h"
 #include "core/log.h"
 
-typedef uint8_t (*get_variable_fn)(void *root, gfx_value *out, const char *path);
-typedef void (*create_object_fn)(void *root, gfx_value *out, const char *cls, const gfx_value *args,
+typedef uint8_t (TITLE_ABI *get_variable_fn)(void *root, gfx_value *out, const char *path);
+typedef void (TITLE_ABI *create_object_fn)(void *root, gfx_value *out, const char *cls, const gfx_value *args,
                                  unsigned nargs);
-typedef uint8_t (*get_member_fn)(void *root, void *data, const char *name, gfx_value *out);
-typedef uint8_t (*set_member_fn)(void *root, void *data, const char *name, const gfx_value *v);
-typedef uint8_t (*invoke_fn)(void *root, void *data, gfx_value *result, const char *name, const gfx_value *args,
+typedef uint8_t (TITLE_ABI *get_member_fn)(void *root, void *data, const char *name, gfx_value *out);
+typedef uint8_t (TITLE_ABI *set_member_fn)(void *root, void *data, const char *name, const gfx_value *v);
+typedef uint8_t (TITLE_ABI *invoke_fn)(void *root, void *data, gfx_value *result, const char *name, const gfx_value *args,
                              size_t nargs);
 /* Managed GFx::Values sit in MovieImpl's intrusive list via link[0..1]; stack
  * values must be released before return or Scaleform unlinks stale stack memory. */
 #define RVA_OBJECT_RELEASE 0x00eaec00u
-typedef void (*object_release_fn)(gfx_value *val, void *data);
+typedef void (TITLE_ABI *object_release_fn)(gfx_value *val, void *data);
 static const uint8_t object_release_head[14] = {
     0x56, 0x57, 0x48, 0x83, 0xec, 0x28, 0xb8, 0x8f, 0x00, 0x00, 0x00, 0x23, 0x41, 0x18,
 };

@@ -75,14 +75,14 @@ static int nt_show(int kind, const char *text, const char *text2) {
     if (kind == 8) {
         void *om = nt_mgr(NT_OBJ_MGR_RVA);
         if (!om) return 0;
-        ((void (*)(void *, const char *))nt_fn(NT_OBJ))(om, text);
+        ((void (TITLE_ABI *)(void *, const char *))nt_fn(NT_OBJ))(om, text);
         nat_call(N_UILOG_PRINT_CACHED_OBJECTIVE, (uint64_t[1]){0}, 1, NULL);
         return 1;
     }
     if (!m) return 0;
-    if (kind == 0) return ((void (*)(void *, const char *))nt_fn(NT_HELP))(m, text), 1;
-    if (kind == 1) return ((void (*)(void *, float, const char *))nt_fn(NT_HELP_T))(m, 10.0f, text), 1;
-    if (kind == 2) return ((void (*)(void *, const char *))nt_fn(NT_TICK))(m, text), 1;
+    if (kind == 0) return ((void (TITLE_ABI *)(void *, const char *))nt_fn(NT_HELP))(m, text), 1;
+    if (kind == 1) return ((void (TITLE_ABI *)(void *, float, const char *))nt_fn(NT_HELP_T))(m, 10.0f, text), 1;
+    if (kind == 2) return ((void (TITLE_ABI *)(void *, const char *))nt_fn(NT_TICK))(m, text), 1;
     _Alignas(16) uint8_t rec[0xd0];
     memset(rec, 0, sizeof rec);
     int fn;
@@ -111,7 +111,7 @@ static int nt_show(int kind, const char *text, const char *text2) {
     } else {
         return 0;
     }
-    return ((int (*)(void *, void *))nt_fn(fn))(m, rec);
+    return ((int (TITLE_ABI *)(void *, void *))nt_fn(fn))(m, rec);
 }
 
 /* SND_PLAY_RVA / SND_OBJ_RVA defined in core/offsets.h */
@@ -125,7 +125,7 @@ static int snd_play(uint32_t sound) {
         if (!ok) log_printf("features: the sound function isn't the expected one");
     }
     if (!ok || !sound) return 0;
-    typedef void (*play_fn)(void *obj, uint32_t sound, uint32_t set, uint8_t a, uint8_t b, float vol);
+    typedef void (TITLE_ABI *play_fn)(void *obj, uint32_t sound, uint32_t set, uint8_t a, uint8_t b, float vol);
     ((play_fn)(g_image_base + SND_PLAY_RVA))((void *)(g_image_base + SND_OBJ_RVA), sound, 0xc39b8368u, 0, 0, -100.0f);
     return 1;
 }
@@ -234,8 +234,8 @@ static struct {
     int dof_saved, region_saved;
 } vx = {-1};
 
-typedef void *(*vx_lookup_fn)(void *map, uint32_t hash);
-typedef void (*vx_apply_fn)(void *mod, float strength, int idx);
+typedef void *(TITLE_ABI *vx_lookup_fn)(void *map, uint32_t hash);
+typedef void (TITLE_ABI *vx_apply_fn)(void *mod, float strength, int idx);
 
 /* Bloom hook: skips flare unless No Lens Flare is active, then applies bloom-off modifier. */
 static void vx_bloom_apply(void *mod, float strength, int idx) {

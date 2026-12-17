@@ -158,10 +158,10 @@ static int blip_release_by_owner(uint32_t h, int *found) {
         *(uintptr_t *)(vt + 0x98) != g_image_base + SCRIPT_RES_ADD_RVA ||
         *(uintptr_t *)(vt + 0xa8) != g_image_base + SCRIPT_RES_REL_RVA)
         return 0;
-    void *res = ((void *(*)(uintptr_t, uint16_t, uint32_t))(g_image_base + SCRIPT_RES_FIND_RVA))(owner, 0x10, h);
+    void *res = ((void *(TITLE_ABI *)(uintptr_t, uint16_t, uint32_t))(g_image_base + SCRIPT_RES_FIND_RVA))(owner, 0x10, h);
     *found = res != NULL;
     if (!res) return 0;
-    ((uint8_t (*)(uintptr_t, uint16_t, uint32_t, uint32_t, uint8_t))(g_image_base + SCRIPT_RES_REL_RVA))(owner, 0x10, h,
+    ((uint8_t (TITLE_ABI *)(uintptr_t, uint16_t, uint32_t, uint32_t, uint8_t))(g_image_base + SCRIPT_RES_REL_RVA))(owner, 0x10, h,
                                                                                                          0, 1);
     return 1;
 }
@@ -191,8 +191,8 @@ static int blip_release(uint32_t h) {
         if (!ok) log_printf("features: blip release: game code not as expected, scale 0 only");
     }
     if (ok) {
-        typedef void (*lock_fn)(void *);
-        typedef void (*rel_fn)(uint16_t, uint32_t);
+        typedef void (TITLE_ABI *lock_fn)(void *);
+        typedef void (TITLE_ABI *rel_fn)(uint16_t, uint32_t);
         void *lock = (void *)(g_image_base + SCRIPT_LOCK_RVA);
         ((lock_fn)(g_image_base + LOCK_ENTER_RVA))(lock);
         blip_release_by_owner(h, &owned);

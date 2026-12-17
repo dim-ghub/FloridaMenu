@@ -12,7 +12,7 @@
 #define SCR_JASON 0x072b3ff4u /* VI_GET_PLAYER_CHARACTER_HASH for Jason */
 #define SCR_SERIAL_DECOR 0x45eebd7du
 
-typedef int64_t (*scr_call_fn)(void *thread, void *fnref, uint32_t argc, const void *args, void *ret, uint32_t retc);
+typedef int64_t (TITLE_ABI *scr_call_fn)(void *thread, void *fnref, uint32_t argc, const void *args, void *ret, uint32_t retc);
 typedef struct {
     uint32_t offset, pad;
     uintptr_t program;
@@ -32,12 +32,12 @@ static struct {
 } reg;
 
 static int scr_rd(uintptr_t at, void *out, size_t n) {
-    __try {
+    PV_TRY {
         memcpy(out, (const void *)at, n);
         return 1;
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
+    } PV_EXCEPT(EXCEPTION_EXECUTE_HANDLER) {
         return 0;
-    }
+    } PV_END
 }
 static uintptr_t scr_ptr(uintptr_t at) {
     uintptr_t v = 0;
@@ -116,20 +116,20 @@ static int scr_call(uint32_t hash, uint32_t offset, const uint64_t *args, uint32
     scr_fnref ref = {offset, 0, prog};
     __declspec(align(16)) uint32_t saved[16] = {0};
     int entered = 0, ok = 1;
-    __try {
-        ((uint32_t * (*)(uint32_t *, uint32_t))(g_image_base + SCRIPT_HEAP_ENTER_RVA))(saved, 2);
+    PV_TRY {
+        ((uint32_t * (TITLE_ABI *)(uint32_t *, uint32_t))(g_image_base + SCRIPT_HEAP_ENTER_RVA))(saved, 2);
         entered = 1;
         *(uint8_t *)(t + 0x10) = 1; /* running: a call made while it is 2 (returned) does nothing */
         scr_orig((void *)t, &ref, argc, args, ret, retc);
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
+    } PV_EXCEPT(EXCEPTION_EXECUTE_HANDLER) {
         ok = 0;
-    }
+    } PV_END
     if (entered) {
-        __try {
-            ((int64_t(*)(uint32_t *))(g_image_base + SCRIPT_HEAP_LEAVE_RVA))(saved);
-        } __except (EXCEPTION_EXECUTE_HANDLER) {
+        PV_TRY {
+            ((int64_t(TITLE_ABI *)(uint32_t *))(g_image_base + SCRIPT_HEAP_LEAVE_RVA))(saved);
+        } PV_EXCEPT(EXCEPTION_EXECUTE_HANDLER) {
             ok = 0;
-        }
+        } PV_END
     }
     if (!ok) log_printf("pv_reg: script call %08x+0x%x faulted", hash, offset);
     return ok;
@@ -262,7 +262,7 @@ static void reg_step(void) {
     if (!scr_call(0x0e8e47d1u, 0x3b079c, args, 14, NULL, 0)) reg_finish("Game refused the swap");
 }
 
-static int64_t scr_call_hook(void *thread, void *fnref, uint32_t argc, const void *args, void *ret, uint32_t retc) {
+static TITLE_ABI int64_t scr_call_hook(void *thread, void *fnref, uint32_t argc, const void *args, void *ret, uint32_t retc) {
     scr_depth++;
     int64_t r = scr_orig(thread, fnref, argc, args, ret, retc);
     if (--scr_depth == 0 && reg.want && !scr_thread) {
@@ -270,13 +270,13 @@ static int64_t scr_call_hook(void *thread, void *fnref, uint32_t argc, const voi
         if (root && scr_u32(root + 0x10) == SCR_MAIN_STORY && InterlockedCompareExchange(&scr_busy, 1, 0) == 0) {
             scr_thread = (uintptr_t)thread;
             uint8_t state = *(volatile uint8_t *)((uintptr_t)thread + 0x10);
-            __try {
+            PV_TRY {
                 reg_step();
-            } __except (EXCEPTION_EXECUTE_HANDLER) {
+            } PV_EXCEPT(EXCEPTION_EXECUTE_HANDLER) {
                 log_printf("pv_reg: fault in the registration step");
                 InterlockedExchange(&reg.want, 0);
                 menu_note("Personal vehicle swap failed");
-            }
+            } PV_END
             *(volatile uint8_t *)((uintptr_t)thread + 0x10) = state; /* give the game its thread back as it left it */
             scr_thread = 0;
             InterlockedExchange(&scr_busy, 0);

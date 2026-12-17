@@ -703,7 +703,7 @@ static const uint8_t *cs_item_def(uint32_t item) {
     uintptr_t reg = 0, db = 0;
     if (!cs_code_ok() || !mem_read(g_image_base + CS_REG_RVA, &reg, 8) || !reg || !mem_read(reg + 0xc80, &db, 8) || !db)
         return NULL;
-    const uint8_t *def = ((const uint8_t *(*)(void *, uint32_t))(g_image_base + CS_LOOKUP_RVA))((void *)db, item);
+    const uint8_t *def = ((const uint8_t *(TITLE_ABI *)(void *, uint32_t))(g_image_base + CS_LOOKUP_RVA))((void *)db, item);
     return def && ptr_ok(def + 0x40) ? def : NULL;
 }
 
@@ -718,7 +718,7 @@ static uint32_t cs_tree(uint32_t item) {
     if (item == 0xeb2f2d22u) return 0xee7a5967u;
     if (item == 0x9323dac4u) return 0x208050a0u;
     uint32_t t = 0;
-    if (cs_code_ok()) ((void (*)(uint32_t *, uint32_t))(g_image_base + CS_TAG_RVA))(&t, item);
+    if (cs_code_ok()) ((void (TITLE_ABI *)(uint32_t *, uint32_t))(g_image_base + CS_TAG_RVA))(&t, item);
     return t;
 }
 

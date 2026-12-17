@@ -425,7 +425,7 @@ static uintptr_t blip_owner_now(void) {
         ok = g_image_base && ptr_ok((void *)(g_image_base + SCRIPT_HANDLER_NOW_RVA)) &&
              !memcmp((void *)(g_image_base + SCRIPT_HANDLER_NOW_RVA), b, sizeof b);
     }
-    return ok ? (uintptr_t)((void *(*)(void))(g_image_base + SCRIPT_HANDLER_NOW_RVA))() : 0;
+    return ok ? (uintptr_t)((void *(TITLE_ABI *)(void))(g_image_base + SCRIPT_HANDLER_NOW_RVA))() : 0;
 }
 static void map_blip_drop(int i) {
     if (map_blips[i].blip) blip_release((uint32_t)map_blips[i].blip);
