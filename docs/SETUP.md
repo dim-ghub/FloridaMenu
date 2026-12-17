@@ -2,8 +2,10 @@
 
 ## What you need
 
-- **larp, already working.** The menu is a mod for larp. Set up larp first,
-  following its own instructions, and make sure the game runs.
+- **larp or PengVIn, already working.** The menu is a mod for larp (a
+  Windows DLL) or for PengVIn (a native Linux library). Set the runner up
+  first, following its own instructions, and make sure the game runs. For
+  PengVIn, see [PengVIn](#pengvin) below.
 - **The supported game build.** The menu checks the game's code when it
   starts and switches off whatever doesn't match. It was made for the
   `game_scarlett_master.exe` with PE timestamp `0x6af783d4` (image size
@@ -39,6 +41,33 @@
 3. Start the game with larp as usual. larp's log should say
    `Mod florida loaded`.
 
+## PengVIn
+
+PengVIn runs the game natively on Linux. Florida is a native mod there
+(`florida.so`, PengVIn mod ABI v1), which needs PengVIn's **unstable** branch or
+newer: the stable release has no mod loader. All it needs to build is `clang`;
+no Windows SDK.
+
+1. Build and install:
+
+   ```bash
+   scripts/install_pengvin.sh
+   ```
+
+   This builds `build/pengvin/florida.so` and copies it, with a `mod.toml`, to
+   `~/.local/share/PengVIn/mods/florida/`, switched on in that folder's
+   `.pengvin/state.toml`. Set `PENGVIN_MODS` in `config.env` for another mods
+   folder. Release builds ship the same package as `florida-pengvin.zip`:
+   unzip it into the mods folder and switch it on in the launcher.
+
+2. Point PengVIn at the mods folder: pick it in the launcher's Mods tab, set
+   `mods = "<folder>"` under `[title]` in `~/.config/PengVIn/config.toml`, or
+   run `pengvin run --set title.mods=<folder>`.
+
+3. Start the game. PengVIn's log says `mods: loaded native mod mod_id="florida"`.
+   The menu's own log and files are in `<mods>/.pengvin/data/florida/`, not
+   in `build/`.
+
 ## Using the menu
 
 | | Keyboard | Pad |
@@ -52,7 +81,8 @@ The open buttons can be changed in the menu's Settings.
 
 ## Files the menu writes
 
-They all go next to the DLL, in `build/`:
+Under larp they go next to the DLL, in `build/`; under PengVIn they go in
+`<mods>/.pengvin/data/florida/`:
 
 | File | What it is |
 |---|---|
@@ -66,6 +96,8 @@ They all go next to the DLL, in `build/`:
 
 - **After changing the source:** run `scripts/build.sh`, or `scripts/install.sh`
   again, then restart the game.
+- **PengVIn:** run `scripts/install_pengvin.sh` again; it replaces the copy in
+  the mods folder.
 - **After updating or re-cloning larp:** run `scripts/install.sh` again. A
   fresh larp clone or `cargo clean` deletes larp's build folder, and the
   mods link with it.

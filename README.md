@@ -3,9 +3,12 @@
 **Florida** is an unofficial Xbox (Series) GTA VI mod menu built on a port of
 the PS5 Leonida v0.5b menu, extended with features from
 [ACDevkit/Kerosene](https://github.com/ACDevkit/Kerosene), running on PC through
-[larp](https://git.larpcity.xyz/larpcity/larp) / Vodka.
+[larp](https://git.larpcity.xyz/larpcity/larp) / Vodka, or natively on Linux
+through PengVIn (Radicle `rad:z2K8fticzSEZb5PF9YDFk2GHY3V3b`, no Wine).
 
-The menu is a Windows DLL loaded as a mod. It draws its own panel directly on
+The menu is a Windows DLL loaded as a mod under larp, and a native Linux
+library (`florida.so`) loaded as a mod under PengVIn; both come from the same
+source. It draws its own panel directly on
 the game's HUD and operates through the game's script natives (with a `.pdata`
 auto-resolver for runtime-verified native hashes) and verified 1.0.2.1 memory
 hooks.
@@ -43,10 +46,10 @@ hooks.
 - The version number shown in the menu HUD and logs is derived automatically
   from the latest git tag at build time (`FLORIDA_VERSION`).
 - Pushing a `v*` tag or running the **Release** GitHub Actions workflow
-  (`.github/workflows/release.yml`) builds `florida.dll`, generates menu-diff
+  (`.github/workflows/release.yml`) builds `florida.dll` and `florida.so`, generates menu-diff
   release notes via `scripts/gen_release_notes.py` (listing added, adjusted,
-  and removed menu items), and publishes a GitHub Release with `florida.dll`
-  and `SHA256SUMS.txt`.
+  and removed menu items), and publishes a GitHub Release with `florida.dll`,
+  `florida-pengvin.zip` (the PengVIn mod package) and `SHA256SUMS.txt`.
 
 ## Quick start
 
@@ -60,6 +63,15 @@ scripts/install.sh                # builds the menu and adds it to larp's mods
 Start the game with larp as usual. Open the menu with **F4**, or **RB + D-pad
 right** on a pad.
 
+**PengVIn** (unstable branch or newer, which has the native mod loader):
+
+```bash
+scripts/install_pengvin.sh        # builds florida.so and adds it to PengVIn's mods folder, switched on
+```
+
+Then point PengVIn at that folder (`~/.local/share/PengVIn/mods` by default) in
+the launcher's Mods tab, or run with `--set title.mods=<folder>`.
+
 Full instructions: [docs/SETUP.md](docs/SETUP.md).
 
 ## Folders
@@ -67,6 +79,7 @@ Full instructions: [docs/SETUP.md](docs/SETUP.md).
 | Folder | What's in it |
 |---|---|
 | `src/core`, `src/ui` | Loading, natives and game access; the menu, drawing and input |
+| `src/platform/pengvin` | The PengVIn mod entry and the Windows functions the menu uses, done on Linux |
 | `src/features` | The features, in folders by menu area (player, vehicles, world, menu), plus the self-tests |
 | `src/data` | Tables made from the PS5 menu: pages, vehicles, outfits, props, animations |
 | `scripts` | Build, install, headless test runner, checklist generator |

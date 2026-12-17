@@ -3,7 +3,7 @@ ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 BUILD=$ROOT/build
 
 if [ -f "$ROOT/config.env" ]; then
-  _keep=$(declare -p LARP_DIR XWIN_DIR STREAM_BUDGET 2>/dev/null || true)
+  _keep=$(declare -p LARP_DIR XWIN_DIR STREAM_BUDGET PENGVIN_MODS 2>/dev/null || true)
   # shellcheck source=/dev/null
   . "$ROOT/config.env"
   eval "$_keep"
