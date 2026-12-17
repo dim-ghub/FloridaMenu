@@ -60,7 +60,7 @@ jobs:
       - name: Install LLVM toolchain (clang-cl, lld-link, llvm-rc)
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends clang lld llvm
+          sudo apt-get install -y --no-install-recommends clang lld llvm zip
 
       - name: Cache Windows SDK (xwin)
         id: xwin-cache
@@ -86,7 +86,28 @@ jobs:
           chmod +x scripts/build.sh scripts/check.sh
           ./scripts/build.sh
           ./scripts/check.sh
-          (cd build && sha256sum florida.dll > SHA256SUMS.txt)
+
+      - name: Build florida.so (PengVIn native mod)
+        env:
+          FLORIDA_VERSION: ${{ steps.ver.outputs.tag }}
+        run: |
+          set -euo pipefail
+          chmod +x scripts/build_pengvin.sh
+          ./scripts/build_pengvin.sh
+          # The entry PengVIn looks for must be exported; ldd shows it needs only glibc.
+          nm -D --defined-only build/pengvin/florida.so | grep ' T ' | grep -q pengvin_mod_entry
+          ldd build/pengvin/florida.so
+          # The mod package PengVIn reads: florida/mod.toml + florida/florida.so.
+          VER="${FLORIDA_VERSION#v}"
+          mkdir -p build/pkg/florida
+          cp build/pengvin/florida.so build/pkg/florida/
+          printf '%s\n' 'name = "Florida"' "version = \"${VER}\"" 'author = "Florida contributors"' \
+            'description = "Mod menu (Leonida port + Kerosene additions). F4, or RB + D-pad right, opens it."' \
+            'library = "florida.so"' > build/pkg/florida/mod.toml
+          (cd build/pkg && zip -r ../florida-pengvin.zip florida)
+
+      - name: Checksums
+        run: (cd build && sha256sum florida.dll florida-pengvin.zip > SHA256SUMS.txt)
 
       - name: Generate menu-diff release notes
         run: |
@@ -99,10 +120,10 @@ jobs:
         run: |
           TAG="${{ steps.ver.outputs.tag }}"
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" build/florida.dll build/SHA256SUMS.txt --clobber
+            gh release upload "$TAG" build/florida.dll build/florida-pengvin.zip build/SHA256SUMS.txt --clobber
             gh release edit "$TAG" --notes-file release_notes.md
           else
-            gh release create "$TAG" build/florida.dll build/SHA256SUMS.txt \
+            gh release create "$TAG" build/florida.dll build/florida-pengvin.zip build/SHA256SUMS.txt \
               --title "Florida ${TAG}" \
               --notes-file release_notes.md
           fi
