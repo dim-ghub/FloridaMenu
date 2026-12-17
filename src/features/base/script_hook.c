@@ -1,4 +1,4 @@
-typedef void (*handler_fn)(void *ctx);
+typedef void (TITLE_ABI *handler_fn)(void *ctx);
 static handler_fn ppid_orig;
 static volatile LONG busy;
 static ULONGLONG last;
@@ -17,14 +17,14 @@ static int tick_filter(EXCEPTION_POINTERS *e) {
 static void note_thread(void);
 
 static void safe_tick(void) {
-    __try {
+    PV_TRY {
         note_thread();
         static int dog;
         if (!dog++) CloseHandle(CreateThread(NULL, 0, watchdog_thread, NULL, 0, NULL));
         g_tick_since = GetTickCount64();
         tick();
         g_tick_since = 0;
-    } __except (tick_filter(GetExceptionInformation())) {
+    } PV_EXCEPT(tick_filter(GetExceptionInformation())) {
         g_tick_since = 0;
         /* During self-test, skip up to 5 crashing tests instead of aborting the suite. */
         static int test_exceptions;
@@ -39,7 +39,7 @@ static void safe_tick(void) {
         broken = 1;
         log_printf("features: exception in the script tick; rows switched off (test %s step %d)",
                    st.count && st.at <= st.count ? test_names[st.queue[st.at < st.count ? st.at : st.count - 1]] : "-", st.step);
-    }
+    } PV_END
 }
 
 /* Debug override via florida_mode.txt: nohook, idle, ped, or full (default). */
@@ -64,12 +64,9 @@ static int read_mode(void) {
 /* Current script thread (TLS +0x1478) and its id ([thread+8]+0x348), or 0. */
 static uint32_t script_thread_id(uintptr_t *thread_out) {
     if (thread_out) *thread_out = 0;
-    uint32_t slot = larp_title_tls_index();
-    uintptr_t tls = (uintptr_t)__readgsqword(0x58);
-    uintptr_t block = 0, thr = 0, ctx = 0;
+    uintptr_t block = plat_title_tls_block(), thr = 0, ctx = 0;
     uint32_t id = 0;
-    if (!tls || slot == ~0u) return 0;
-    if (!mem_read(tls + (uintptr_t)slot * 8, &block, 8) || !block) return 0;
+    if (!block) return 0;
     if (!mem_read(block + 0x1478, &thr, 8)) return 0;
     if (thread_out) *thread_out = thr;
     if (thr < 0x10000 || thr > 0x00007fffffffffffULL) return 0;
@@ -91,7 +88,8 @@ static void note_thread(void) {
     log_printf("features: tick in script thread %p id %u (#%d seen)", (void *)thr, id, n);
 }
 
-static void script_hook(void *ctx) {
+/* One script tick: from the PLAYER_PED_ID hook (larp, VIctory) or PengVIn's tick callback. */
+void features_frame(void) {
     if (mode == MODE_PED && InterlockedCompareExchange(&busy, 1, 0) == 0) {
         ULONGLONG now = GetTickCount64();
         if (now - last >= 15) {
@@ -109,6 +107,10 @@ static void script_hook(void *ctx) {
         safe_preview(); /* runs once per frame flip */
         InterlockedExchange(&busy, 0);
     }
+}
+
+static TITLE_ABI void script_hook(void *ctx) {
+    features_frame();
     ppid_orig(ctx);
 }
 
@@ -123,6 +125,14 @@ void features_install(uintptr_t base) {
     static const char *const names[] = {"nohook", "idle", "ped", "full"};
     log_printf("features: mode %s", names[mode]);
     if (mode == MODE_NOHOOK) return;
+#ifdef FLORIDA_PENGVIN
+    /* PengVIn calls features_frame from its tick on the script thread: no hook needed. */
+    (void)script_hook;
+    find_rows();
+    pv_register_install();
+    log_printf("features: ticking from the PengVIn host");
+    return;
+#endif
     static const uint8_t head[14] = {0x56, 0x57, 0x53, 0x48, 0x83, 0xec, 0x30, 0x83, 0x79, 0x10, 0x00, 0x48, 0x89, 0xce};
     void *tramp = hook_code(nat_handler(N_PLAYER_PED_ID), head, sizeof head, (const void *)script_hook);
     if (!tramp) {

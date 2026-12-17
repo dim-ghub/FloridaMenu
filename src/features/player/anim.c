@@ -23,6 +23,13 @@ static int anims_load(void) {
     if (ab.d) return 1;
     if (ab.tried) return 0;
     ab.tried = 1;
+#ifdef FLORIDA_PENGVIN
+    extern const uint8_t florida_anims_bin[], florida_anims_bin_end[];
+    if (anims_take((uint8_t *)florida_anims_bin, (uint32_t)(florida_anims_bin_end - florida_anims_bin))) {
+        log_printf("features: anims: %u nodes, %u clip names (built in)", ab.nnode, ab.nclip);
+        return 1;
+    }
+#else
     HMODULE self = NULL;
     GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
                        (LPCWSTR)(void *)anims_load, &self);
@@ -32,6 +39,7 @@ static int anims_load(void) {
         log_printf("features: anims: %u nodes, %u clip names (built in)", ab.nnode, ab.nclip);
         return 1;
     }
+#endif
     wchar_t path[MAX_PATH];
     _snwprintf_s(path, MAX_PATH, _TRUNCATE, L"%sanims.bin", log_dir());
     HANDLE f = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, 0, NULL);
@@ -86,7 +94,7 @@ static uint32_t anim_remap(uint32_t h) {
         if (!ok) log_printf("features: anims: remap function not found");
     }
     if (!ok) return h;
-    typedef void (*remap_fn)(uint32_t *, uint32_t);
+    typedef void (TITLE_ABI *remap_fn)(uint32_t *, uint32_t);
     __declspec(align(16)) uint32_t out[4] = {h};
     ((remap_fn)(g_image_base + ANIM_REMAP_RVA))(out, h);
     return out[0] ? out[0] : h;
@@ -513,7 +521,11 @@ static void anim_stop(nat_ref ped) {
 
 static int anim_typed(const char *t, uint32_t *dict, uint32_t *clip) {
     char a[48], b[48];
+#ifdef FLORIDA_PENGVIN
+    if (sscanf(t, "%47s %47s", a, b) != 2) return 0;
+#else
     if (sscanf_s(t, "%47s %47s", a, (unsigned)sizeof a, b, (unsigned)sizeof b) != 2) return 0;
+#endif
     uint64_t x = typed_hex(a), y = typed_hex(b);
     *dict = x ? (uint32_t)x : joaat(a);
     *clip = y ? (uint32_t)y : joaat(b);

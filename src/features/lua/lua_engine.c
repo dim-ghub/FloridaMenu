@@ -348,6 +348,12 @@ static void lua_rebuild_page(void) {
 }
 
 static void lua_resolve_dir(void) {
+#ifdef FLORIDA_PENGVIN
+    /* The mod's data folder, where the log and settings go too. */
+    _snwprintf_s(g_lua.dir, MAX_PATH, _TRUNCATE, L"%sflorida_scripts", log_dir());
+    CreateDirectoryW(g_lua.dir, NULL);
+    return;
+#endif
     HMODULE self = NULL;
     GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
                        (LPCWSTR)(uintptr_t)lua_resolve_dir, &self);
