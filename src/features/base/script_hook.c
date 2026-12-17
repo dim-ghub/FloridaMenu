@@ -132,5 +132,6 @@ void features_install(uintptr_t base) {
     ppid_orig = (handler_fn)tramp;
     nat_set_handler(N_PLAYER_PED_ID, (uintptr_t)tramp); /* our own calls skip the hook */
     find_rows();
+    pv_register_install();
     log_printf("features: script hook on PLAYER_PED_ID");
 }

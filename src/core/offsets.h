@@ -57,6 +57,9 @@
 #define SCRIPT_RES_REL_RVA     0x00bd31e0u
 #define SCRIPT_HANDLER_NOW_RVA 0x00a54d90u
 #define SCRIPT_OLD_HEAP_RVA    0x0abce1e8u
+#define SCRIPT_CALL_RVA        0x03de1f10u /* script_call(thread, fnref, argc, args, ret, retc), from chiev-vi */
+#define SCRIPT_HEAP_ENTER_RVA  0x00644b10u /* (saved*, heap index) */
+#define SCRIPT_HEAP_LEAVE_RVA  0x00644920u /* (saved*) */
 
 /* ---- Weather / Snow / Water / Gore ---- */
 #define WX_RVA                 0x0ab45e80u

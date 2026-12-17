@@ -123,7 +123,7 @@ struct feature_rows {
     int ch_zombie, ch_zombies;
     int ex_cash, ex_bag, ex_animal, ex_spawn_an, ex_rain, ex_rain_max;
     int fg_shoot_veh, fg_shoot_ped, al_fly_ufo;
-    int v_spawn_name, v_fuel_refill, v_fuel_inf, v_fuel_empty, v_max_nb, v_allparts, v_make_pv;
+    int v_spawn_name, v_fuel_refill, v_fuel_inf, v_fuel_empty, v_max_nb, v_allparts, v_make_pv, v_register;
     int stn_reset;
     int wi_giveall, wi_putback, wi_remall, w_typename, ch_arm_nb, bg_give_w, bg_type_m, bg_type_w;
     int md_type, md_back, md_keepw, md_anim, md_lock;

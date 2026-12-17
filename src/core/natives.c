@@ -413,6 +413,9 @@ static const struct {
     [N_IS_PED_SPRINTING] = {"IS_PED_SPRINTING", 0xd3f03e97a81ba832ull, 0},
     [N_IS_PED_RUNNING] = {"IS_PED_RUNNING", 0xe890d75d3ad79003ull, 0},
     [N_IS_PED_WALKING] = {"IS_PED_WALKING", 0xd464f8e521b3e7b4ull, 0},
+    [N_DECOR_GET_INT] = {"DECOR_GET_INT", 0x889d0264bb249d8dull, 0x3cda430},
+    [N_GET_PLAYER_INDEX] = {"GET_PLAYER_INDEX", 0x26a8372bb81c7a4full, 0x4501320},
+    [N_VI_GET_PLAYER_CHARACTER_HASH] = {"VI_GET_PLAYER_CHARACTER_HASH", 0x6bb683fc651cce47ull, 0x4500a90},
 };
 
 static uintptr_t fn[N_COUNT];

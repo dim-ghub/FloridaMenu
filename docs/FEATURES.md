@@ -210,7 +210,8 @@ at run time (vehicle and model lists, places, ...) count as one item each.
 - [x] Lights *(list)* — ported, runs (`v_misc` checks it runs only)
 - [x] Open doors *(toggle)* — ported, runs (`v_misc` checks it runs only)
 - **Personal vehicle**
-- [x] Make personal vehicle *(action)* — ported, verified (`make_pv`)
+- [ ] Make personal vehicle *(action)* — makes the car you are in Jason's personal vehicle through the game's story vehicle service (from chiev-vi); Jason only; untested in game
+- [ ] Register vehicle *(action)* — marks the car as yours: owned, not stolen, no tracker, immobilizer or alarm; garage untouched; untested in game
 - **Destruction**
 - [x] Kill engine *(action)* — ported, verified (`v_kill`)
 - [x] Empty fuel *(action)* — ported, verified (`v_fuel`)

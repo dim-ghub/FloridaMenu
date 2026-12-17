@@ -3,6 +3,7 @@
 #include "world/entities.c"
 #include "player/self.c"
 #include "vehicles/vehicle.c"
+#include "vehicles/pv_register.c"
 #include "vehicles/vehicle_parts.c"
 #include "world/teleport.c"
 #include "world/world.c"

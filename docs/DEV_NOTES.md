@@ -1077,3 +1077,18 @@ All compile-checked only (scripts/check.sh), not run in game. Every address belo
 - vstance (unresolved): value 0 at 4 put cmn_statmod_suspension_raise_04 (6a52d3b9) over the stock suspension_lower_03 (31c205c7);
   0.9 s later the slot held suspension_lower_01 (5aac579b), which the menu never asks for. run12, same car / stock / part, held
   raise_04. Same code path as the PS5 (remove 0x6da0790, add 0x6d93a60). The test now names what the slot holds.
+
+## Make personal vehicle and Register vehicle (2026-12-17, untested in game)
+
+Register vehicle (`veh_register`) only marks the car: SET_ENTITY_AS_MISSION_ENTITY, SET_VEHICLE_HAS_BEEN_OWNED_BY_PLAYER
+(0x12C6...), SET_VEHICLE_IS_STOLEN false (0x200D...), alarm off, tracker removed, immobilizer off.
+
+Make personal vehicle replaces the old version (custom blip, then a script-heap PV record swap; neither did anything).
+`src/features/vehicles/pv_register.c`, ported from chiev-vi (Lechefdev/chiev-vi, GPL-3.0) "Replace Jason's
+personal vehicle". It detours script_call (`SCRIPT_CALL_RVA` 0x3de1f10, 14-byte prologue checked) and, after the
+game's outermost call on the main story thread (root program 0x5B5EEFFE) returns, runs one step of the
+registration: Jason's vehicle manager (08D17348 static 0x4868 -> +0x58), the equipped garage item's serial vs the
+car's decor 0x45EEBD7D, then 0E8E47D1+0x3B079C (the shop's grant, cost 0x8DDD3E99), confirmed through
+0E8E47D1+0x2373F9 and, if the tracking callback lags, finished with 0E8E47D1+0x3A1A82. Script calls run under
+script heap 2 (enter 0x644b10 / leave 0x644920). Programs are found through the root's import table (one level
+deeper too). Log lines start with `pv_reg:` / `veh_register:`. Jason only.

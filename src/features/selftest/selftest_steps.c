@@ -4372,84 +4372,12 @@ static int test_step(nat_ref ped, int t) {
                n, zeroed, back, nr.ok < 0 ? " (code not matched)" : "");
         return -1;
     }
-    case T_PVLIST: {
-        static nat_ref car;
-        static int idx, listed;
-        nat_ref v = my_vehicle(ped);
-        if (st.step == 0) {
-            if (!v.a) {
-                v = find_nearest_veh_kind(ped, 0.0f, 5);
-                if (v.a) warp_into_veh(ped, v);
-            }
-            return 800;
-        }
-        if (st.step == 1) {
-            if (!v.a) {
-                result("pv_list", 0, "not in a vehicle");
-                return -1;
-            }
-            car = v;
-            for (int i = 0; i < PV_SLOTS; i++)
-                if (pvs[i].blip && same(pvs[i].veh, v)) pv_drop(i, "test start");
-            press(ped, PG_VEHICLE, r.v_make_pv, 0);
-            return 1200;
-        }
-        if (st.step == 2) {
-            idx = -1;
-            for (int i = 0; i < (int)pvl.n; i++)
-                if (same(pvl.veh[i], car)) idx = i;
-            listed = idx >= 0;
-            if (listed) log_printf("selftest: pv_list: row %d \"%s\" of %d", idx, pvl.name[idx], (int)pvl.n);
-            ped_only(N_CLEAR_PED_TASKS_IMMEDIATELY, ped);
-            vec3 p = coords_of(car);
-            put_at(ped, (vec3){p.x + 6.0f, p.y, p.z + 0.5f});
-            return 800;
-        }
-        if (st.step == 3) {
-            if (idx >= 0) press(ped, PG_PV_LIST, 0, PVL_VAL + idx);
-            return 2500;
-        }
-        int in = same(my_vehicle(ped), car);
-        press(ped, PG_VEHICLE, r.v_make_pv, 0); /* removes it again (car = last vehicle) */
-        result("pv_list", listed && in, "listed %d (row %d), back in the car after picking it %d", listed, idx, in);
+    case T_PVLIST:
+    case T_MAKEPV:
+        /* Make personal vehicle goes through the game's story vehicle service on the main story thread and changes
+         * the save's garage, so it is tested by hand. */
+        result(t == T_PVLIST ? "pv_list" : "make_pv", 0, "manual test only (Make personal vehicle changes the garage)");
         return -1;
-    }
-    case T_MAKEPV: {
-        static int made, gone;
-        static uint32_t blip;
-        nat_ref v = my_vehicle(ped);
-        if (st.step == 0) {
-            if (!v.a) {
-                v = find_nearest_veh_kind(ped, 0.0f, 5);
-                if (v.a) warp_into_veh(ped, v);
-            }
-            return 800;
-        }
-        if (!v.a) {
-            result("make_pv", 0, "not in a vehicle");
-            return -1;
-        }
-        if (st.step == 1) {
-            for (int i = 0; i < PV_SLOTS; i++)
-                if (pvs[i].blip && same(pvs[i].veh, v)) pv_drop(i, "test start");
-            press(ped, PG_VEHICLE, r.v_make_pv, 0);
-            return 300;
-        }
-        if (st.step == 2) {
-            made = 0, blip = 0;
-            for (int i = 0; i < PV_SLOTS; i++)
-                if (pvs[i].blip && same(pvs[i].veh, v)) made = 1, blip = pvs[i].blip;
-            made = made && blip_in_pool(blip);
-            press(ped, PG_VEHICLE, r.v_make_pv, 0);
-            return 300;
-        }
-        gone = 1;
-        for (int i = 0; i < PV_SLOTS; i++)
-            if (pvs[i].blip && same(pvs[i].veh, v)) gone = 0;
-        result("make_pv", made && gone && !blip_in_pool(blip), "blip %x made %d (in pool), again removed %d, pool now %d", blip,
-               made, gone, blip ? blip_in_pool(blip) : 0);
-        return -1;
-    }
     case T_HDMEM: {
         static float e0, r0, e1, r1, o[HD_N], x[HD_N];
         nat_ref v = my_vehicle(ped);

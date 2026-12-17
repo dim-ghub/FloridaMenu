@@ -68,7 +68,8 @@ Most rows behave exactly as on the PS5. These work, but differently:
 | FOV, Driving camera | v0.5b hooks the camera update. The port runs its own camera that copies the game's every frame, then applies v0.5b's FOV and driving offsets. It can trail the real camera by about a frame. |
 | Customize (rims) | The rim type filter (Street, Muscle, Off-Road, Retro) isn't ported; the rim slots list all rims. |
 | Max out nearby cars | v0.5b skips certain cars by a flag that isn't mapped on Xbox, so every car in range is maxed. |
-| Make personal vehicle, Personal vehicles | The map icon always has the default name. The list shows the cars you made personal with the menu, not the game's own. |
+| Make personal vehicle | Jason only (the game's vehicle service for Lucia isn't mapped). Replacing the car can take the previous one out of Jason's garage. |
+| Personal vehicles | The list shows the menu's own slots, which nothing fills any more. |
 | Soft swap | The model's voice isn't copied. A swap left on can't be undone after the menu is reloaded. |
 | Lock outfit | Recognises the stored look by the worn items rather than the body components. |
 | Animal attack | Targets that have no attack animation aren't pushed, and the attack modes no row sets aren't ported. |

@@ -470,6 +470,7 @@ static void find_rows(void) {
     r.v_max_nb = stub(PG_VEHICLE, "Max out nearby cars (chrome)");
     r.v_allparts = stub(PG_VEHICLE, "All parts (modded)");
     r.v_make_pv = find(PG_VEHICLE, "Make personal vehicle");
+    r.v_register = find(PG_VEHICLE, "Register vehicle");
     r.stn_reset = find(PG_STANCE, "Reset to stock");
     r.wi_giveall = find(PG_WEAP_INV, "Give all weapons");
     r.wi_putback = find(PG_WEAP_INV, "Put moved weapons back");

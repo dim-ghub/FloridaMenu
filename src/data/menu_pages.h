@@ -321,6 +321,7 @@ static row rows_25[] = {
     {"Open doors", ROW_TOGGLE, 0x00, NULL, NULL, 0, 0, 0, 0},
     {"Personal vehicle", ROW_SECTION, 0x00, NULL, NULL, 0, 0, 0, 0},
     {"Make personal vehicle", ROW_ACTION, 0x00, NULL, NULL, 0, 0, 0, 0},
+    {"Register vehicle", ROW_ACTION, 0x00, NULL, NULL, 0, 0, 0, 0},
     {"Destruction", ROW_SECTION, 0x00, NULL, NULL, 0, 0, 0, 0},
     {"Kill engine", ROW_ACTION, 0x00, NULL, NULL, 0, 0, 0, 0},
     {"Empty fuel", ROW_ACTION, 0x00, NULL, NULL, 0, 0, 0, 0},
