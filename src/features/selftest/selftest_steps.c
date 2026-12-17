@@ -810,7 +810,6 @@ static int test_step(nat_ref ped, int t) {
             press(ped, PG_NEARBY, r.nb_kill_peds, 0);
             press(ped, PG_NEARBY, r.nb_explode_peds, 0);
             press(ped, PG_NEARBY, r.nb_flee, 1);
-            press(ped, PG_NEARBY, r.nb_alarms, 0);
             press(ped, PG_NEARBY, r.nb_burst_tyres, 0);
             press(ped, PG_NEARBY, r.nb_kill_eng, 0);
             press(ped, PG_NEARBY, r.nb_launch_vehs, 0);
@@ -3698,8 +3697,8 @@ static int test_step(nat_ref ped, int t) {
     case T_VEXIT: {
         /* Diagnostic: checks which vehicle row ejects the player. */
         static nat_ref v;
-        const int rows_[7] = {r.v_alarm, r.v_doors, r.v_dirt, r.v_lights, r.v_god, r.v_nodamage, r.v_boost};
-        static const char *names[7] = {"Alarm", "Open doors", "Dirt", "Lights", "God mode", "No visual damage", "Boost"};
+        const int rows_[6] = {r.v_doors, r.v_dirt, r.v_lights, r.v_god, r.v_nodamage, r.v_boost};
+        static const char *names[6] = {"Open doors", "Dirt", "Lights", "God mode", "No visual damage", "Boost"};
         if (st.step == 0) {
             v = my_vehicle(ped);
             if (!v.a) {
@@ -3715,7 +3714,7 @@ static int test_step(nat_ref ped, int t) {
             press(ped, PG_VEHICLE, rows_[k - 1], names[k - 1][0] == 'D' ? 0 : 0);
             if (!in.a && v.a) warp_into_veh(ped, v);
         }
-        if (k >= 7) {
+        if (k >= 6) {
             result("vexit", 1, "logged");
             return -1;
         }

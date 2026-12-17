@@ -1126,6 +1126,7 @@ static void tick(void) {
 }
 
 static void press(nat_ref ped, int pg, int row, int value) {
+    if (row < 0) return; /* row not in the menu */
     menu_set(pg, row, value);
     menu_event e = {pg, row, value};
     on_event(ped, &e);

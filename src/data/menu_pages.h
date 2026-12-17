@@ -318,7 +318,6 @@ static row rows_25[] = {
     {"Dirt (%)", ROW_SLIDER, 0x00, NULL, NULL, 0, 100, 10, 0},
     {"Lights", ROW_LIST, 0x00, opts_9, NULL, 0, 0, 0, 0},
     {"Open doors", ROW_TOGGLE, 0x00, NULL, NULL, 0, 0, 0, 0},
-    {"Alarm", ROW_TOGGLE, 0x00, NULL, NULL, 0, 0, 0, 0},
     {"Personal vehicle", ROW_SECTION, 0x00, NULL, NULL, 0, 0, 0, 0},
     {"Make personal vehicle", ROW_ACTION, 0x00, NULL, NULL, 0, 0, 0, 0},
     {"Destruction", ROW_SECTION, 0x00, NULL, NULL, 0, 0, 0, 0},
@@ -836,7 +835,6 @@ static row rows_d2[] = {
     {"Launch nearby vehicles", ROW_ACTION, 0x00, NULL, NULL, 0, 0, 0, 0},
     {"Kill nearby engines", ROW_ACTION, 0x00, NULL, NULL, 0, 0, 0, 0},
     {"Burst nearby tyres", ROW_ACTION, 0x00, NULL, NULL, 0, 0, 0, 0},
-    {"Set off car alarms", ROW_ACTION, 0x00, NULL, NULL, 0, 0, 0, 0},
     {"Disco lights", ROW_TOGGLE, 0x00, NULL, NULL, 0, 0, 0, 0},
 };
 static row rows_d3[] = {

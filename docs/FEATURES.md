@@ -209,7 +209,6 @@ at run time (vehicle and model lists, places, ...) count as one item each.
 - [x] Dirt (%) *(slider)* — ported, runs (`v_misc` checks it runs only)
 - [x] Lights *(list)* — ported, runs (`v_misc` checks it runs only)
 - [x] Open doors *(toggle)* — ported, runs (`v_misc` checks it runs only)
-- [x] Alarm *(toggle)* — ported, runs (`v_misc` checks it runs only)
 - **Personal vehicle**
 - [x] Make personal vehicle *(action)* — ported, verified (`make_pv`)
 - **Destruction**
@@ -673,7 +672,6 @@ at run time (vehicle and model lists, places, ...) count as one item each.
 - [x] Launch nearby vehicles *(action)* — ported, runs (`fun_nearby` checks it runs only)
 - [x] Kill nearby engines *(action)* — ported, runs (`fun_nearby` checks it runs only)
 - [x] Burst nearby tyres *(action)* — ported, runs (`fun_nearby` checks it runs only)
-- [x] Set off car alarms *(action)* — ported, runs (`fun_nearby` checks it runs only)
 - [x] Disco lights *(toggle)* — ported, runs (`fun_nearby` checks it runs only)
 
 #### Insanity (page 0xd3)

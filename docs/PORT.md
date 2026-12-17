@@ -111,6 +111,7 @@ These rows were omitted/removed from the Florida Xbox menu:
 | VI-Patches > No clothing | About 2 KB of inserted code in the outfit system, same reason. |
 | Layout > Row icons | v0.5b's row icons are pictures its PS5 loader provides; nothing links them to the game's own textures. |
 | Layout > Blur | Needs a copy of the game's frame behind the menu; the HUD layer can't read it, and no screen-blur function was found. |
+| Vehicle Menu > Alarm, Fun > Set off car alarms | SET_VEHICLE_ALARM only sets a general flag in this build and START_VEHICLE_ALARM isn't in it, so neither row made an alarm sound (chiev-vi found the same in game). |
 
 ### Known issues
 

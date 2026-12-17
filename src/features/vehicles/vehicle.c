@@ -3,7 +3,7 @@ static void on_vehicle_event(nat_ref ped, const menu_event *e, char *note, size_
     if (!v.a) {
         /* Toggles stay set and apply once you're in a vehicle. */
         int is_toggle = e->row == r.v_god || e->row == r.v_nodamage || e->row == r.v_tyres || e->row == r.v_autoflip ||
-                        e->row == r.v_lock || e->row == r.v_doors || e->row == r.v_alarm || e->row == r.v_dirt ||
+                        e->row == r.v_lock || e->row == r.v_doors || e->row == r.v_dirt ||
                         e->row == r.v_lights;
         if (!is_toggle) _snprintf_s(note, n, _TRUNCATE, "Not in a vehicle");
         return;
@@ -40,8 +40,6 @@ static void on_vehicle_event(nat_ref ped, const menu_event *e, char *note, size_
         veh_int(N_SET_VEHICLE_LIGHTS, v, e->value == 1 ? 1 : 0); /* "Auto", "Off" */
     } else if (row == r.v_doors) {
         doors(v, e->value);
-    } else if (row == r.v_alarm) {
-        veh_bool(N_SET_VEHICLE_ALARM, v, e->value);
     }
     if ((row == r.v_kill || row == r.v_burst || row == r.v_destroy) && menu_get(PG_VEHICLE, r.v_god)) {
         /* God mode would stop these */

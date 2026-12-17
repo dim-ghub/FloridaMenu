@@ -323,7 +323,7 @@ static int nearby_action(nat_ref ped, int row, float radius) {
     vec3 me = coords_of(ped);
     nat_ref mine = my_vehicle(ped);
     int is_veh = (row == r.nb_explode_vehs || row == r.nb_launch_vehs || row == r.nb_kill_eng ||
-                  row == r.nb_burst_tyres || row == r.nb_alarms);
+                  row == r.nb_burst_tyres);
     int n = nearby(ped, is_veh, list, 64);
     int hit = 0;
     float r2 = radius * radius;
@@ -356,8 +356,6 @@ static int nearby_action(nat_ref ped, int row, float radius) {
             engine_on(e, 0);
         } else if (row == r.nb_burst_tyres) {
             burst_tyres(e);
-        } else if (row == r.nb_alarms) {
-            veh_bool(N_SET_VEHICLE_ALARM, e, 1);
         }
     }
     return hit;

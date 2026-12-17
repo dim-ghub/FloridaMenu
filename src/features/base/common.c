@@ -128,7 +128,7 @@ static struct {
     int inf_health, focus, super_jump, jump_height, noclip, noclip_speed, walls, undetectable, forcefield;
     int possess_radius, possess_nearest, possess_return, possess_hold;
     int v_repair, v_engine, v_flip, v_wash, v_god, v_nodamage, v_tyres, v_autoflip, v_lock, v_boost, v_dirt, v_lights,
-        v_doors, v_alarm, v_kill, v_burst, v_destroy, v_explode;
+        v_doors, v_kill, v_burst, v_destroy, v_explode;
     int v_nocontact, v_nitro, v_infnitro, v_jump, v_fly, v_flyspeed, v_nospeedcap, v_r2boost, v_stick, v_air, v_water,
         v_speedo, v_maxperf, v_neon;
     int tp_save, tp_load;
@@ -137,7 +137,7 @@ static struct {
     int blackout, w_door_unlock, w_door_lock;
     int clr_radius, clr_veh, clr_peds, clr_animals, clr_objs, clr_go;
     int nb_radius, nb_kill_peds, nb_explode_peds, nb_sky_peds, nb_knock_peds, nb_fire_peds, nb_flee,
-        nb_explode_vehs, nb_launch_vehs, nb_kill_eng, nb_burst_tyres, nb_alarms, nb_disco;
+        nb_explode_vehs, nb_launch_vehs, nb_kill_eng, nb_burst_tyres, nb_disco;
     int cons_amt, cons_spawn, cons_hand;
     int st_rel, st_rel_pts, st_lucia0, st_jason0;
     int pv_t1, pv_t2, pv_s1, pv_s2, pv_s3, pv_l1, pv_act, pv_info, pv_reset, pv_sub_t, pv_sub_d;
@@ -371,7 +371,6 @@ static void find_rows(void) {
     r.v_dirt = find(PG_VEHICLE, "Dirt (%)");
     r.v_lights = find(PG_VEHICLE, "Lights");
     r.v_doors = find(PG_VEHICLE, "Open doors");
-    r.v_alarm = find(PG_VEHICLE, "Alarm");
     r.v_kill = find(PG_VEHICLE, "Kill engine");
     r.v_burst = find(PG_VEHICLE, "Burst tyres");
     r.v_destroy = find(PG_VEHICLE, "Destroy body");
@@ -408,7 +407,6 @@ static void find_rows(void) {
     r.nb_launch_vehs = find(PG_NEARBY, "Launch nearby vehicles");
     r.nb_kill_eng = find(PG_NEARBY, "Kill nearby engines");
     r.nb_burst_tyres = find(PG_NEARBY, "Burst nearby tyres");
-    r.nb_alarms = find(PG_NEARBY, "Set off car alarms");
     r.nb_disco = find(PG_NEARBY, "Disco lights");
     r.v_nocontact = find(PG_VEHICLE, "No contact (pass through cars)");
     r.v_nitro = find(PG_VEHICLE, "Nitro (fire with L3)");

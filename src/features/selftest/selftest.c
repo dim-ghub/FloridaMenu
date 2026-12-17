@@ -273,7 +273,6 @@ static int test_vehicle(nat_ref ped) {
         press(ped, PG_VEHICLE, r.v_lock, 0);
         int l2 = veh_get_int(N_GET_VEHICLE_DOOR_LOCK_STATUS, v);
         vcheck("v_lock", l == 2 && l2 == 1, "lock status with Lock doors on %d, off %d", l, l2);
-        press(ped, PG_VEHICLE, r.v_alarm, 1);
         press(ped, PG_VEHICLE, r.v_doors, 1);
         press(ped, PG_VEHICLE, r.v_dirt, 80);
         press(ped, PG_VEHICLE, r.v_lights, 1);
@@ -283,13 +282,12 @@ static int test_vehicle(nat_ref ped) {
         return 1500;
     }
     case 8:
-        press(ped, PG_VEHICLE, r.v_alarm, 0);
         press(ped, PG_VEHICLE, r.v_doors, 0);
         press(ped, PG_VEHICLE, r.v_wash, 0);
         press(ped, PG_VEHICLE, r.v_lights, 0);
         press(ped, PG_VEHICLE, r.v_nodamage, 0);
         press(ped, PG_VEHICLE, r.v_god, 0);
-        vcheck("v_misc", health(ped) > 0, "Alarm, Open doors, Dirt, Lights, God mode, No visual damage, Boost, Wash ran");
+        vcheck("v_misc", health(ped) > 0, "Open doors, Dirt, Lights, God mode, No visual damage, Boost, Wash ran");
         get_rotation(v, rot);
         set_rotation(v, 3.14159f, 0, rot[2]);
         return 300;
